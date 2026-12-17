@@ -363,12 +363,14 @@ static bool ThreadInIoThread()
 
 #endif //_PS3
 
+#if !defined(PLATFORM_64BITS)
 #if __DARWIN_64_BIT_INO_T
 #error badness
 #endif
 
 #if _DARWIN_FEATURE_64_BIT_INODE
 #error additional badness
+#endif
 #endif
 //-----------------------------------------------------------------------------
 

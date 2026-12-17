@@ -705,7 +705,7 @@ btSimdScalar operator-(const btSimdScalar &v1, const btSimdScalar &v2)
 */
 
 #else
-typedef btSimdScalar btScalar;
+typedef btScalar btSimdScalar;
 #endif
 
 #endif  //BT_SCALAR_H

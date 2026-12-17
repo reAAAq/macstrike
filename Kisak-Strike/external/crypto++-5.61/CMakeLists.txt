@@ -34,6 +34,8 @@ if(UNIX AND NOT APPLE)
 		# that it will be, causing crashes when writing to SSE local variables.
 		add_definitions( -mstackrealign)
 	endif()
+elseif(APPLE)
+	add_definitions(-std=gnu++14 -O2 -fpic -Wno-narrowing -Wno-deprecated-declarations -Wno-macro-redefined -Wno-null-dereference)
 endif()
 
 set(cryptopp_VERSION_MAJOR 5)

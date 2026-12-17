@@ -38,7 +38,7 @@
 //-----------------------------------------------------------------------------
 // Global interfaces
 //-----------------------------------------------------------------------------
-#if defined( _PS3 ) || defined( _OSX )
+#if defined( _PS3 )
 #include "shaderapidx9/hardwareconfig.h"
 #else
 extern IMaterialSystemHardwareConfig *g_pHardwareConfig;

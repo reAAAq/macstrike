@@ -29,7 +29,7 @@
 // NOTE: This must be the last file included!
 #include "tier0/memdbgon.h"
 
-#if defined( _PS3 ) || defined( _OSX )
+#if defined( _PS3 )
 #define g_pShaderAPI ShaderAPI()
 #define ShaderApiParam( x ) g_pShaderAPIDX8
 #else
@@ -312,10 +312,10 @@ void CShaderSystem::LoadAllShaderDLLs( )
 	// Add the shaders to the dictionary of shaders...
 	SetupShaderDictionary( i );
 
-#if defined( _PS3 ) || defined( _OSX )
+#if defined( _PS3 )
 	LoadShaderDLL( "stdshader_dx9" DLL_EXT_STRING );
-#else // _PS3 || _OSX
-#ifndef __e2k__ // Don't load stdshader_dbg module on Elbrus (prevent "Module stdshader_dbg failed to load! Error: ((null))" message)
+#else // _PS3
+#if !defined( __e2k__ ) && !defined( OSX ) // Don't load stdshader_dbg module on Elbrus/OSX (prevent "Module stdshader_dbg failed to load!" message)
 	// 360 has the the debug shaders in its dx9 dll
 	if ( IsPC() || !IsX360() )
 	{
@@ -417,7 +417,7 @@ bool CShaderSystem::LoadShaderDLL( const char *pFullPath )
 //-----------------------------------------------------------------------------
 bool CShaderSystem::LoadShaderDLL( const char *pFullPath, const char *pPathID, bool bModShaderDLL )
 {
-#if !defined( _PS3 ) && !defined( _OSX )
+#if !defined( _PS3 )
 	if ( !pFullPath && !pFullPath[0] )
 		return true;
 
