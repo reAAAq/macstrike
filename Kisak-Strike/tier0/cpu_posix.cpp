@@ -7,7 +7,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
-//#include <sys/sysctl.h> // lwss: deprecated header
+#ifdef OSX
+#include <sys/sysctl.h>
+#endif
 #include <sys/time.h>
 #include <unistd.h>
 #include <tier0/platform.h>
@@ -85,6 +87,12 @@ uint64 GetCPUFreqFromPROC()
 
 uint64 CalculateCPUFreq()
 {
+#if defined( __aarch64__ )
+	uint64 freq = 0;
+	__asm__ __volatile__ ( "mrs %0, cntfrq_el0" : "=r" (freq) );
+	if ( freq > 0 )
+		return freq;
+#endif
 #ifdef LINUX
 	char const *pFreq = getenv("CPU_MHZ");
 	if ( pFreq )

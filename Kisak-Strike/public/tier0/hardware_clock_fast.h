@@ -4,12 +4,17 @@
 
 #include "tier0/platform.h"
 
-#if defined GNUC && !defined __e2k__
+#if defined GNUC && !defined __e2k__ && !defined __aarch64__ && !defined __arm__
 inline int GetHardwareClockFast( void )
 {
 	unsigned long long int nRet;
 	__asm__ volatile (".byte 0x0f, 0x31" : "=A" (nRet)); // rdtsc
 	return ( int ) nRet;
+}
+#elif defined( __aarch64__ ) || defined( __arm__ )
+inline int GetHardwareClockFast( void )
+{
+	return ( int )Plat_Rdtsc();
 }
 
 #else

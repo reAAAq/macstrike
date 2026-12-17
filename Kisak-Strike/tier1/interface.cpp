@@ -317,7 +317,7 @@ static HMODULE Sys_LoadLibraryGuts( const char *pLibraryName )
 	if ( ! ret )
 	{
 		const char *pError = dlerror();
-		if ( pError && ( strstr( pError, "No such file" ) == 0 ) && ( strstr( pError, "image not found") == 0 ) )
+		if ( pError && ( Q_stristr( pError, "no such file" ) == 0 ) && ( Q_stristr( pError, "image not found" ) == 0 ) )
 		{
 			Msg( " failed to dlopen %s error=%s\n", str, pError );
 
@@ -450,7 +450,13 @@ CSysModule *Sys_LoadModule( const char *pModuleName )
 		}
 		else
 		{
+#if defined( PLATFORM_64BITS ) && defined( OSX )
+			Q_snprintf( szAbsoluteModuleName, sizeof(szAbsoluteModuleName), "%s/bin/osx64/%s", szCwd, pModuleName );
+#elif defined( PLATFORM_64BITS ) && defined( LINUX )
+			Q_snprintf( szAbsoluteModuleName, sizeof(szAbsoluteModuleName), "%s/bin/linux64/%s", szCwd, pModuleName );
+#else
 			Q_snprintf( szAbsoluteModuleName, sizeof(szAbsoluteModuleName), "%s/bin/%s", szCwd, pModuleName );
+#endif
 		}
 		hDLL = Sys_LoadLibrary( szAbsoluteModuleName );
 #endif // _PS3

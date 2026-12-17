@@ -30,7 +30,7 @@ PLATFORM_INTERFACE int64 GetHardwareClockReliably();
 #include <x86intrin.h>
 #endif
 
-#if (defined(_LINUX) || defined( OSX )) && !defined(__e2k__)
+#if (defined(_LINUX) || defined( OSX )) && !defined(__e2k__) && !defined(__aarch64__) && !defined(__arm__)
 inline unsigned long long GetTimebaseRegister( void )
 {
 #ifdef PLATFORM_64BITS
@@ -54,8 +54,8 @@ inline int64 GetTimebaseRegister()
 	// The timebase frequency on PS/3 is 79.8 MHz, see sys_time_get_timebase_frequency()
 	// this works out to 40.10025 clock ticks per timebase tick
 	return __mftb();
-#elif defined( OSX )
-	return GetTimebaseRegister();
+#elif defined( __aarch64__ ) || defined( __arm__ ) || defined( OSX )
+	return (int64)Plat_Rdtsc();
 #else
 	return __rdtsc();
 #endif

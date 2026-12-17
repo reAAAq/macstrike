@@ -235,8 +235,10 @@ inline void ThreadPause()
 #if defined( COMPILER_PS3 )
 	__db16cyc();
 #elif defined( COMPILER_GCC )
-	#ifdef __e2k__
+	#if defined(__e2k__)
 		__asm__ __volatile__ ("nop" : : );
+	#elif defined(__aarch64__) || defined(__arm__)
+		__asm__ __volatile__ ("yield" ::: "memory");
 	#else
 		__asm __volatile( "pause" );
 	#endif
@@ -310,7 +312,7 @@ inline int32 ThreadInterlockedDecrement( int32 volatile *p )
 inline int32 ThreadInterlockedExchange( int32 volatile *p, int32 value )
 {
 	Assert( (size_t)p % 4 == 0 );
-#ifdef __e2k__
+#if defined(__e2k__) || defined(__aarch64__) || defined(__arm__)
 	return __sync_lock_test_and_set( p, value );
 #else
 	int32 nRet;

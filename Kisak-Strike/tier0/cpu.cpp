@@ -45,7 +45,7 @@ struct CpuIdResult_t
 
 static bool cpuid( unsigned long function, CpuIdResult_t &out )
 {
-#if defined( _X360 ) || defined( _PS3 ) || defined( __e2k__ )
+#if defined( _X360 ) || defined( _PS3 ) || defined( __e2k__ ) || defined( __aarch64__ ) || defined( __arm__ )
 	return false;
 #elif defined(GNUC)
 	unsigned long out_eax,out_ebx,out_ecx,out_edx;
@@ -124,7 +124,7 @@ static bool cpuid( unsigned long function, CpuIdResult_t &out )
 
 static bool cpuidex( unsigned long function, unsigned long subfunction, CpuIdResult_t &out )
 {
-#if defined( _X360 ) || defined( _PS3 ) || defined( __e2k__ )
+#if defined( _X360 ) || defined( _PS3 ) || defined( __e2k__ ) || defined( __aarch64__ ) || defined( __arm__ )
 	return false;
 #elif defined(GNUC)
 	unsigned long out_eax, out_ebx, out_ecx, out_edx;
@@ -264,12 +264,8 @@ static bool CheckMMXTechnology(void)
 {
 #if defined( _X360 ) || defined( _PS3 )
 	return false;
-#elif defined( __e2k__ )
-	#if defined( __MMX__ )
-		return true;
-	#else
-		return false;
-	#endif
+#elif defined( __e2k__ ) || defined( __aarch64__ ) || defined( __arm__ )
+	return false;
 #else
 	return ( cpuid( 1 ).edx & 0x800000 ) != 0;	// bit 23 of EDX
 #endif
@@ -278,6 +274,8 @@ static bool CheckMMXTechnology(void)
 static bool CheckSSETechnology(void)
 {
 #if defined( _X360 ) || defined( _PS3 )
+	return true;
+#elif defined( __aarch64__ ) || defined( __arm__ )
 	return true;
 #elif defined( __e2k__ )
 	#if defined( __SSE__ )
@@ -299,6 +297,8 @@ static bool CheckSSE2Technology(void)
 {
 #if defined( _X360 ) || defined( _PS3 )
 	return false;
+#elif defined( __aarch64__ ) || defined( __arm__ )
+	return true;
 #elif defined( __e2k__ )
 	#if defined( __SSE2__ )
 		return true;
@@ -314,6 +314,8 @@ bool CheckSSE3Technology(void)
 {
 #if defined( _X360 ) || defined( _PS3 )
 	return false;
+#elif defined( __aarch64__ ) || defined( __arm__ )
+	return true;
 #elif defined(__e2k__ )
 	#if defined( __SSE3__ )
 		return true;
@@ -329,6 +331,8 @@ bool CheckSSSE3Technology(void)
 {
 #if defined( _X360 ) || defined( _PS3 )
 	return false;
+#elif defined( __aarch64__ ) || defined( __arm__ )
+	return true;
 #elif defined( __e2k__ )
 	#if defined( __SSSE3__ )
 		return true;
@@ -346,6 +350,8 @@ bool CheckSSE41Technology(void)
 {
 #if defined( _X360 ) || defined( _PS3 )
 	return false;
+#elif defined( __aarch64__ ) || defined( __arm__ )
+	return true;
 #elif defined( __e2k__ )
 	#if defined( __SSE4_1__ )
 		return true;
@@ -364,6 +370,8 @@ bool CheckSSE42Technology(void)
 {
 #if defined( _X360 ) || defined( _PS3 )
 	return false;
+#elif defined( __aarch64__ ) || defined( __arm__ )
+	return true;
 #elif defined( __e2k__ )
 	#if defined( __SSE4_2__ )
 		return true;
@@ -385,12 +393,8 @@ bool CheckAVXTechnology(void)
 {
 #if defined( _X360 ) || defined( _PS3 )
 	return false;
-#elif defined( __e2k__ )
-	#if defined( __AVX__ )
-		return true;
-	#else
-		return false;
-	#endif
+#elif defined( __e2k__ ) || defined( __aarch64__ ) || defined( __arm__ )
+	return false;
 #else
 	return ( cpuid( 1 ).ecx & ( 1 << 28 ) ) != 0;	// bit 28 of ECX
 #endif
@@ -400,12 +404,8 @@ bool CheckSSE4aTechnology(void)
 {
 #if defined( _X360 ) || defined( _PS3 )
 	return false;
-#elif defined( __e2k__ )
-	#if defined( __SSE4A__ )
-		return true;
-	#else
-		return false;
-	#endif
+#elif defined( __e2k__ ) || defined( __aarch64__ ) || defined( __arm__ )
+	return false;
 #else
 	// SSE 4a is an AMD-only feature
 
@@ -421,12 +421,8 @@ static bool Check3DNowTechnology(void)
 {
 #if defined( _X360 ) || defined( _PS3 )
 	return false;
-#elif defined( __e2k__ )
-	#if defined( __3dNOW__ )
-		return true;
-	#else
-		return false;
-	#endif
+#elif defined( __e2k__ ) || defined( __aarch64__ ) || defined( __arm__ )
+	return false;
 #else
 	if ( cpuid( 0x80000000 ).eax > 0x80000000L )
     {
@@ -438,7 +434,7 @@ static bool Check3DNowTechnology(void)
 
 static bool CheckCMOVTechnology(void)
 {
-#if defined( _X360 ) || defined( _PS3 ) || defined( __e2k__ )
+#if defined( _X360 ) || defined( _PS3 ) || defined( __e2k__ ) || defined( __aarch64__ ) || defined( __arm__ )
 	return false;
 #else
 	return ( cpuid( 1 ).edx & ( 1 << 15 ) ) != 0;
@@ -447,7 +443,7 @@ static bool CheckCMOVTechnology(void)
 
 static bool CheckFCMOVTechnology(void)
 {
-#if defined( _X360 ) || defined( _PS3 ) || defined( __e2k__ )
+#if defined( _X360 ) || defined( _PS3 ) || defined( __e2k__ ) || defined( __aarch64__ ) || defined( __arm__ )
 	return false;
 #else
 	return ( cpuid( 1 ).edx & ( 1 << 16 ) ) != 0;
@@ -458,7 +454,7 @@ static bool CheckRDTSCTechnology(void)
 {
 #if defined( _X360 ) || defined( _PS3 )
 	return false;
-#elif defined( __e2k__ )
+#elif defined( __e2k__ ) || defined( __aarch64__ ) || defined( __arm__ )
 	return true;
 #else
 	return ( cpuid( 1 ).edx & 0x10 ) != 0;
@@ -486,6 +482,8 @@ const tchar* GetProcessorVendorId()
 	return "PPC";
 #elif defined( __e2k__ )
 	return "MCST";
+#elif defined( __aarch64__ ) || defined( __arm__ )
+	return "Apple";
 #else
 	if ( s_bCpuVendorIdInitialized )
 	{
@@ -530,6 +528,18 @@ const tchar* GetProcessorBrand()
 #elif defined( __e2k__ )
 	return __builtin_cpu_name();
 	// e.g. "elbrus-8c"
+#elif defined( __aarch64__ ) && defined( OSX )
+	if ( !s_bCpuBrandInitialized )
+	{
+		s_bCpuBrandInitialized = true;
+		memset( &s_CpuBrand, 0, sizeof( s_CpuBrand ) );
+		size_t sz = sizeof( s_CpuBrand.name ) - 1;
+		if ( sysctlbyname( "machdep.cpu.brand_string", s_CpuBrand.name, &sz, NULL, 0 ) != 0 || !s_CpuBrand.name[0] )
+		{
+			V_tier0_strncpy( s_CpuBrand.name, "Apple Silicon ARM64", sizeof( s_CpuBrand.name ) );
+		}
+	}
+	return s_CpuBrand.name;
 #else
 	if ( s_bCpuBrandInitialized )
 	{
@@ -565,7 +575,7 @@ static bool HTSupported(void)
 	// not entirtely sure about the semantic of HT support, it being an intel name
 	// are we asking about HW threads or HT?
 	return true;
-#elif defined( __e2k__ )
+#elif defined( __e2k__ ) || defined( __aarch64__ ) || defined( __arm__ )
 	return false;
 #else
 	enum {
@@ -599,8 +609,12 @@ static uint8 LogicalProcessorsPerPackage(void)
 {
 #if defined( _X360 )
 	return 2;
+#elif defined( __aarch64__ ) && defined( OSX )
+	int num_log_cpu = 1;
+	size_t len = sizeof( num_log_cpu );
+	sysctlbyname( "hw.logicalcpu", &num_log_cpu, &len, NULL, 0 );
+	return (uint8)( num_log_cpu > 0 ? num_log_cpu : 1 );
 #elif defined( __e2k__ )
-	if( __builtin_cpu_is("elbrus-16c") )
 	{
 		return 16;
 	}
@@ -930,8 +944,8 @@ const CPUInformation& GetCPUInformation()
 
 #endif
 
-#if defined(__e2k__)
-	// e2k CPU don't have CPUID
+#if defined(__e2k__) || defined(__aarch64__) || defined(__arm__)
+	// Non-x86 CPUs don't have x86 CPUID
 
 	// Determine Processor Features:
 	pi.m_bRDTSC = CheckRDTSCTechnology();

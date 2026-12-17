@@ -213,6 +213,11 @@
   #define __RADDETECTEDPROC__ __RADE2K__
   #define __RADLITTLEENDIAN__
 #endif
+#if defined(__aarch64__) || defined(__arm__)
+  #define __RADARM__ 7
+  #define __RADDETECTEDPROC__ __RADARM__
+  #define __RADLITTLEENDIAN__
+#endif
 
 #if !defined(__RADDETECTEDPROC__)
   #error "radtypes.h did not detect your processor type."
