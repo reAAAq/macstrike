@@ -2,7 +2,11 @@ include("${CMAKE_MODULE_PATH}/common_functions.cmake")
 include("${CMAKE_MODULE_PATH}/platform_dirs.cmake") #defines PLATSUBDIR
 include("${CMAKE_MODULE_PATH}/source_base.cmake")
 
-MacroRequired(OUTDLLEXT ".so")
+if(APPLE)
+    MacroRequired(OUTDLLEXT ".dylib")
+else()
+    MacroRequired(OUTDLLEXT ".so")
+endif()
 
 add_definitions(-DCSTRIKE15)
 

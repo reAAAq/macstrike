@@ -15,9 +15,11 @@ if( GL )
 endif()
 if( SDL )
     add_definitions(-DUSE_SDL)
-    #Use system SDL2 for linux.
+    #Use system SDL2 for linux and macOS Homebrew.
     if( LINUXALL )
         include_directories("/usr/include/SDL2")
+    elseif( OSXALL AND EXISTS "/opt/homebrew/include/SDL2" )
+        include_directories("/opt/homebrew/include/SDL2")
     else()
         include_directories("${SRCDIR}/thirdparty/SDL2")
     endif()

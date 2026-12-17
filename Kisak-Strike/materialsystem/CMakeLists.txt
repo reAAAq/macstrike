@@ -14,6 +14,8 @@ set(OUTBINDIR ${SRCDIR}/../game/bin)
 include(${CMAKE_MODULE_PATH}/detect_platform.cmake)
 include(${CMAKE_MODULE_PATH}/source_dll_base.cmake)
 
+include_directories(${CMAKE_CURRENT_SOURCE_DIR})
+
 set(SHADERAPIDX9DIR "shaderapidx9")
 set(SHADERLIBDIR "shaderlib")
 set(STDSHADERSDIR "stdshaders")

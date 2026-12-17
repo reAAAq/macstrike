@@ -28,6 +28,9 @@ bld/
 .idea/
 
 # Ignore cmake-build, but keep placeholder.
+build/
+build-*/
+.DS_Store
 cmake-build/*
 cmake-dev-test/*
 !cmake-build/placeholder.txt

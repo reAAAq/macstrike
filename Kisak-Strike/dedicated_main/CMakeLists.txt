@@ -34,9 +34,9 @@ include(${CMAKE_MODULE_PATH}/source_exe_base.cmake)
 target_sources(${OUTBINNAME} PRIVATE main.cpp)
 target_sources(${OUTBINNAME} PRIVATE ${SRCDIR}/common/SteamAppStartup.cpp)
 
-if( LINUXALL )
+if( LINUXALL OR OSXALL )
     #        $Lib     "$SRCDIR/thirdparty/telemetry/lib/libtelemetryx86.link" [$LINUX]
-    target_link_libraries(${OUTBINNAME} dl) #link for dlopen
+    target_link_libraries(${OUTBINNAME} dl pthread) #link for dlopen
 
     #valve snuck these in the linux makefiles instead of VPC
     target_link_libraries(${OUTBINNAME} libtier0_client libvstdlib_client)

@@ -27,7 +27,7 @@ if( WINDOWS )
     #$AdditionalDependencies				"$BASE wsock32.lib odbc32.lib odbccp32.lib winmm.lib" [$WINDOWS]
 endif()
 if( OSXALL )
-    #$SystemLibraries                     "iconv" [$OSXALL]
+    target_link_libraries(${OUTBINNAME} iconv)
 endif()
 
 #Source
