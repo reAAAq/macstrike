@@ -1800,7 +1800,7 @@ bool CModAppSystemGroup::AddLegacySystems()
 	if ( !AddSystems( appSystems ) ) 
 		return false;
 
-#if !defined( _LINUX ) && !defined( _GAMECONSOLE )
+#if !defined( _LINUX ) && !defined( _GAMECONSOLE ) && !defined( DEDICATED )
 //	if ( CommandLine()->FindParm( "-tools" ) )
 	{
 		AppModule_t toolFrameworkModule = LoadModule( "engine" DLL_EXT_STRING );
@@ -2326,7 +2326,7 @@ bool CModAppSystemGroup::Create()
 	if ( !AddSystems( systems.Base() ) ) 
 		return false;
 
-#if !defined( _LINUX ) && !defined( _GAMECONSOLE )
+#if !defined( _LINUX ) && !defined( _GAMECONSOLE ) && !defined( DEDICATED )
 //	if ( CommandLine()->FindParm( "-tools" ) )
 	{
 		AppModule_t toolFrameworkModule = LoadModule( "engine" DLL_EXT_STRING );

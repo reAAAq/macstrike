@@ -3017,7 +3017,7 @@ bool CBaseClientState::SVCMsg_UpdateStringTable( const CSVCMsg_UpdateStringTable
 
 bool CBaseClientState::SVCMsg_SetView( const CSVCMsg_SetView& msg )
 {
-#if !defined( LINUX )
+#if !defined( LINUX ) && !defined( DEDICATED )
 	// dkorus: may need this for online split screen
 	ASSERT_LOCAL_PLAYER_RESOLVABLE();
 #endif

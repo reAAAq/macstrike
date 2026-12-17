@@ -4073,7 +4073,7 @@ void _Host_RunFrame (float time)
 		numticks = 0;	// how many ticks we will simulate this frame
 		
 		// If we're using sv_alternateticks, make sure there are at least 2 ticks worth of host_remainder time to consume
-#if defined( LINUX )
+#if defined( LINUX ) || defined( DEDICATED )
 		bool bAlternateTicks = false;
 #else
 		bool bAlternateTicks = sv_alternateticks.GetBool() && ( GetBaseLocalClient().m_nMaxClients == 1 );

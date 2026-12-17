@@ -121,7 +121,11 @@ int APIENTRY WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 int main( int argc, char *argv[] )
 {
 	// Must add 'bin' to the path....
+#if defined( OSX )
+	char* pPath = getenv("DYLD_LIBRARY_PATH");
+#else
 	char* pPath = getenv("LD_LIBRARY_PATH");
+#endif
 	char szBuffer[4096];
 	char cwd[ MAX_PATH ];
 	if ( !getcwd( cwd, sizeof(cwd)) )
@@ -129,7 +133,13 @@ int main( int argc, char *argv[] )
 		printf( "getcwd failed (%s)", strerror(errno));
 	}
 	
+#if defined( OSX ) && defined( PLATFORM_64BITS )
+	snprintf( szBuffer, sizeof( szBuffer ) - 1, "DYLD_LIBRARY_PATH=%s/bin/osx64%s%s", cwd, pPath ? ":" : "", pPath ? pPath : "" );
+#elif defined( LINUX ) && defined( PLATFORM_64BITS )
+	snprintf( szBuffer, sizeof( szBuffer ) - 1, "LD_LIBRARY_PATH=%s/bin/linux64%s%s", cwd, pPath ? ":" : "", pPath ? pPath : "" );
+#else
 	snprintf( szBuffer, sizeof( szBuffer ) - 1, "LD_LIBRARY_PATH=%s/bin:%s", cwd, pPath );
+#endif
 	printf( "%s\n", szBuffer );
 	int ret = putenv( szBuffer );
 	if ( ret )	

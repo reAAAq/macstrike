@@ -72,7 +72,7 @@ float GetAlpha( BYTE byte )
 }
 
 
-#if !defined( LINUX )
+#if !defined( LINUX ) && !defined( DEDICATED )
 // draw a surface in random color
 void DebugDrawSurface( SurfaceHandle_t surfID )
 {
@@ -1165,7 +1165,7 @@ void ProjectPointOntoSurfaceTexture( const SurfaceCtx_t& ctx, SurfaceHandle_t su
 
 bool ComputePaintRect( SurfaceHandle_t surfID, const Vector &vPosition, float flSphereRadius, PaintRect_t& paintRect )
 {
-#if !defined( LINUX )
+#if !defined( LINUX ) && !defined( DEDICATED )
 	// find dist from plane
 	VPlane forwardFacingPlane = MSurf_GetForwardFacingPlane( surfID );
 	float distFromPlane = forwardFacingPlane.DistTo( vPosition );

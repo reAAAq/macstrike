@@ -78,7 +78,7 @@ inline ScriptFunctionBindingStorageType_t ScriptConvertFreeFuncPtrToVoid( FUNCPT
 #if defined(_PS3) || defined(POSIX)
 	COMPILE_TIME_ASSERT( sizeof( FUNCPTR_TYPE ) == sizeof( void* ) * 2 || sizeof( FUNCPTR_TYPE ) == sizeof( void* ) );
 	
-	if ( sizeof( FUNCPTR_TYPE ) == 4 )
+	if ( sizeof( FUNCPTR_TYPE ) == sizeof( void* ) )
 	{
 		union FuncPtrConvertMI
 		{
@@ -105,8 +105,16 @@ inline ScriptFunctionBindingStorageType_t ScriptConvertFreeFuncPtrToVoid( FUNCPT
 		FuncPtrConvertMI convert;
 		convert.fn8.iToc = 0;
 		convert.pFunc = pFunc;
+#if defined( __aarch64__ )
+		// ARM64 C++ ABI stores the virtual flag in bit 0 of adj (iToc = 2*thisAdj + isVirtual),
+		// while ptr (stype) is 4-byte aligned (code) or 8-byte aligned (vtable byte offset).
+		// Pack bit 0 of iToc into bit 0 of stype when thisAdj == 0.
+		if ( ( convert.fn8.iToc & ~(intptr_t)1 ) == 0 && ( ( (uintptr_t)convert.fn8.stype & 1 ) == 0 ) )
+			return (ScriptFunctionBindingStorageType_t)( (uintptr_t)convert.fn8.stype | ( (uintptr_t)convert.fn8.iToc & 1 ) );
+#else
 		if ( !convert.fn8.iToc )
 			return convert.fn8.stype;
+#endif
 		
 		Assert( 0 );
 		DebuggerBreak();
@@ -123,7 +131,7 @@ inline FUNCPTR_TYPE ScriptConvertFreeFuncPtrFromVoid( ScriptFunctionBindingStora
 #if defined(_PS3) || defined(POSIX)
 	COMPILE_TIME_ASSERT( sizeof( FUNCPTR_TYPE ) == sizeof(void*)*2 || sizeof( FUNCPTR_TYPE ) == sizeof(void*) );
 
-	if ( sizeof( FUNCPTR_TYPE ) == 4 )
+	if ( sizeof( FUNCPTR_TYPE ) == sizeof( void* ) )
 	{
 		union FuncPtrConvertMI
 		{
@@ -150,8 +158,14 @@ inline FUNCPTR_TYPE ScriptConvertFreeFuncPtrFromVoid( ScriptFunctionBindingStora
 
 		FuncPtrConvertMI convert;
 		convert.pFunc = 0;
+#if defined( __aarch64__ )
+		uintptr_t raw = (uintptr_t)p;
+		convert.fn8.stype = (ScriptFunctionBindingStorageType_t)( raw & ~(uintptr_t)1 );
+		convert.fn8.iToc = (intptr_t)( raw & 1 );
+#else
 		convert.fn8.stype = p;
 		convert.fn8.iToc = 0;
+#endif
 		return convert.pFunc;
 	}
 
