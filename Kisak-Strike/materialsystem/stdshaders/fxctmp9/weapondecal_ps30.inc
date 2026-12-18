@@ -99,7 +99,7 @@ private:
 public:
 	void SetDECALSTYLE( int i )
 	{
-		Assert( i >= 0 && i <= 5 );
+		Assert( i >= 0 && i <= 6 );
 		m_nDECALSTYLE = i;
 #ifdef _DEBUG
 		m_bDECALSTYLE = true;
@@ -107,7 +107,7 @@ public:
 	}
 	void SetDECALSTYLE( bool i )
 	{
-		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 5 );
+		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 6 );
 		m_nDECALSTYLE = i ? 1 : 0;
 #ifdef _DEBUG
 		m_bDECALSTYLE = true;
@@ -246,7 +246,7 @@ public:
 		bool bAllStaticVarsDefined = m_bPHONG && m_bPHONGEXPONENTTEXTURE && m_bCUBEMAP && m_bDECALSTYLE && m_bTHIRDPERSON && m_bCASCADED_SHADOW_MAPPING && m_bALPHAMASK && m_bDESATBASETINT;
 		Assert( bAllStaticVarsDefined );
 #endif // _DEBUG
-		return ( 60 * m_nPHONG ) + ( 120 * m_nPHONGEXPONENTTEXTURE ) + ( 240 * m_nCUBEMAP ) + ( 480 * m_nDECALSTYLE ) + ( 2880 * m_nTHIRDPERSON ) + ( 5760 * m_nCASCADED_SHADOW_MAPPING ) + ( 11520 * m_nALPHAMASK ) + ( 23040 * m_nDESATBASETINT ) + 0;
+		return ( 60 * m_nPHONG ) + ( 120 * m_nPHONGEXPONENTTEXTURE ) + ( 240 * m_nCUBEMAP ) + ( 480 * m_nDECALSTYLE ) + ( 3360 * m_nTHIRDPERSON ) + ( 6720 * m_nCASCADED_SHADOW_MAPPING ) + ( 13440 * m_nALPHAMASK ) + ( 26880 * m_nDESATBASETINT ) + 0;
 	}
 };
 #define shaderStaticTest_weapondecal_ps30 psh_forgot_to_set_static_PHONG + psh_forgot_to_set_static_PHONGEXPONENTTEXTURE + psh_forgot_to_set_static_CUBEMAP + psh_forgot_to_set_static_DECALSTYLE + psh_forgot_to_set_static_THIRDPERSON + psh_forgot_to_set_static_CASCADED_SHADOW_MAPPING + psh_forgot_to_set_static_ALPHAMASK + psh_forgot_to_set_static_DESATBASETINT + 0

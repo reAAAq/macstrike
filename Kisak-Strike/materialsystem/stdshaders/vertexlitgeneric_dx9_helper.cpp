@@ -1690,6 +1690,42 @@ bool bDistanceAlphaFromDetail = false;
 			{
 				pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant4( 4, 1.0f, 1.0f, 1.0f, fBlendFactor );
 			}
+
+			// 1.38.x vertexlit_and_unlit_generic_ps30 uses c43..c46 for $gradientmodulation.
+			// Always initialize c43..c46 in semi-static state so prior shaders (e.g. character.cpp / lightmappedgeneric)
+			// writing c46.x > 0 do not inadvertently activate black gradient modulation on UnlitGeneric/VertexLitGeneric.
+			if ( !bHasBump && !bHasDiffuseWarp )
+			{
+				bool bGradientModulation = IsBoolSet( info.m_nGradientModulation, params );
+				if ( bGradientModulation &&
+					 ( info.m_nGradientColorStop0 != -1 ) && params[info.m_nGradientColorStop0]->IsDefined() &&
+					 ( info.m_nGradientColorStop1 != -1 ) && params[info.m_nGradientColorStop1]->IsDefined() &&
+					 ( info.m_nGradientColorStop2 != -1 ) && params[info.m_nGradientColorStop2]->IsDefined() )
+				{
+					float vStop0[4] = { 1.0f, 1.0f, 1.0f, 0.0f };
+					float vStop1[4] = { 1.0f, 1.0f, 1.0f, 0.5f };
+					float vStop2[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+					params[info.m_nGradientColorStop0]->GetVecValue( vStop0, 4 );
+					params[info.m_nGradientColorStop1]->GetVecValue( vStop1, 4 );
+					params[info.m_nGradientColorStop2]->GetVecValue( vStop2, 4 );
+
+					float flPos0 = vStop0[3];
+					float flPos1 = MAX( vStop1[3], flPos0 + 0.001f );
+					float flPos2 = MAX( vStop2[3], flPos1 + 0.001f );
+
+					pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant4( 43, SrgbGammaToLinear( vStop0[0] ), SrgbGammaToLinear( vStop0[1] ), SrgbGammaToLinear( vStop0[2] ), 1.0f );
+					pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant4( 44, SrgbGammaToLinear( vStop1[0] ), SrgbGammaToLinear( vStop1[1] ), SrgbGammaToLinear( vStop1[2] ), 1.0f );
+					pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant4( 45, SrgbGammaToLinear( vStop2[0] ), SrgbGammaToLinear( vStop2[1] ), SrgbGammaToLinear( vStop2[2] ), 1.0f );
+					pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant4( 46, 1.0f, flPos0, flPos1, flPos2 );
+				}
+				else
+				{
+					pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant4( 43, 1.0f, 1.0f, 1.0f, 1.0f );
+					pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant4( 44, 1.0f, 1.0f, 1.0f, 1.0f );
+					pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant4( 45, 1.0f, 1.0f, 1.0f, 1.0f );
+					pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant4( 46, 0.0f, 0.0f, 0.5f, 1.0f );
+				}
+			}
 			pContextData->m_SemiStaticCmdsOut.End();
 		}
 	}

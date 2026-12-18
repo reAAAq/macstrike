@@ -70,7 +70,7 @@ public:
 		bool bAllStaticVarsDefined = m_bDOPIXELFOG && m_bHARDWAREFOGBLEND;
 		Assert( bAllStaticVarsDefined );
 #endif // _DEBUG
-		return ( 4 * m_nDOPIXELFOG ) + ( 8 * m_nHARDWAREFOGBLEND ) + 0;
+		return ( 28 * m_nDOPIXELFOG ) + ( 56 * m_nHARDWAREFOGBLEND ) + 0;
 	}
 };
 #define shaderStaticTest_cs_grass_vs20 0

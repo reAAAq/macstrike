@@ -185,6 +185,11 @@ struct VertexLitGeneric_DX9_Vars_t
 
 	int m_nTintMaskTexture;
 	int m_nEnvMapMaskInTintMaskTexture;
+
+	int m_nGradientModulation;
+	int m_nGradientColorStop0;
+	int m_nGradientColorStop1;
+	int m_nGradientColorStop2;
 };
 
 void InitParamsVertexLitGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params, const char *pMaterialName, bool bVertexLitGeneric, VertexLitGeneric_DX9_Vars_t &info );

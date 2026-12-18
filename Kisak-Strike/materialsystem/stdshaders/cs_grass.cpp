@@ -16,6 +16,7 @@
 #include "tier0/memdbgon.h"
 
 #include "cs_grass_vs20.inc"
+#include "cs_grass_vs30.inc"
 #include "cs_grass_ps20.inc"
 #include "cs_grass_ps20b.inc"
 #include "cs_grass_ps30.inc"
@@ -52,6 +53,9 @@ BEGIN_VS_SHADER( Grass, "Help for Grass" )
 		IShaderShadow *pShaderShadow = s_pShaderShadow;
 		pShaderShadow->EnableTexture( SHADER_SAMPLER0, true );
 		pShaderShadow->EnableSRGBRead( SHADER_SAMPLER0, true );
+		pShaderShadow->EnableTexture( SHADER_SAMPLER4, true );
+		pShaderShadow->EnableSRGBRead( SHADER_SAMPLER4, true );
+		pShaderShadow->EnableTexture( SHADER_SAMPLER15, true );
 
 		bool bCSMEnabled;
 		int	nCSMQualityComboValue = 0;
@@ -82,11 +86,11 @@ BEGIN_VS_SHADER( Grass, "Help for Grass" )
 
 		DefaultFog();
 
-		DECLARE_STATIC_VERTEX_SHADER( cs_grass_vs20 );
-		SET_STATIC_VERTEX_SHADER( cs_grass_vs20 );
-
 		if ( g_pHardwareConfig->SupportsPixelShaders_3_0() )
 		{
+			DECLARE_STATIC_VERTEX_SHADER( cs_grass_vs30 );
+			SET_STATIC_VERTEX_SHADER( cs_grass_vs30 );
+
 			DECLARE_STATIC_PIXEL_SHADER( cs_grass_ps30 );
 			SET_STATIC_PIXEL_SHADER_COMBO( CASCADED_SHADOW_MAPPING, bCSMEnabled );
 			SET_STATIC_PIXEL_SHADER_COMBO( CSM_MODE, nCSMQualityComboValue);
@@ -94,11 +98,17 @@ BEGIN_VS_SHADER( Grass, "Help for Grass" )
 		}
 		else if ( g_pHardwareConfig->SupportsPixelShaders_2_b() )
 		{
+			DECLARE_STATIC_VERTEX_SHADER( cs_grass_vs20 );
+			SET_STATIC_VERTEX_SHADER( cs_grass_vs20 );
+
 			DECLARE_STATIC_PIXEL_SHADER( cs_grass_ps20b );
 			SET_STATIC_PIXEL_SHADER( cs_grass_ps20b );
 		}
 		else
 		{
+			DECLARE_STATIC_VERTEX_SHADER( cs_grass_vs20 );
+			SET_STATIC_VERTEX_SHADER( cs_grass_vs20 );
+
 			DECLARE_STATIC_PIXEL_SHADER( cs_grass_ps20 );
 			SET_STATIC_PIXEL_SHADER( cs_grass_ps20 );
 		}
@@ -110,6 +120,7 @@ BEGIN_VS_SHADER( Grass, "Help for Grass" )
 		IShaderDynamicAPI *pShaderAPI = s_pShaderAPI;
 
 		BindTexture( SHADER_SAMPLER0, TEXTURE_BINDFLAGS_SRGBREAD, BASETEXTURE, FRAME );
+		BindTexture( SHADER_SAMPLER4, TEXTURE_BINDFLAGS_SRGBREAD, BASETEXTURE, FRAME );
 
 		//LoadModelViewMatrixIntoVertexShaderConstant( VERTEX_SHADER_SHADER_SPECIFIC_CONST_0 );
 		//LoadProjectionMatrixIntoVertexShaderConstant( VERTEX_SHADER_SHADER_SPECIFIC_CONST_3 );
@@ -117,7 +128,7 @@ BEGIN_VS_SHADER( Grass, "Help for Grass" )
 		float flTime = pShaderAPI->CurrentTime();//sin( pShaderAPI->CurrentTime() ) + sin( pShaderAPI->CurrentTime() * 2 );
 
 		float flConst[4]={ flTime, cl_detail_scale.GetFloat(), 0, 0 };
-		pShaderAPI->SetVertexShaderConstant( VERTEX_SHADER_SHADER_SPECIFIC_CONST_0, flConst, 4 );
+		pShaderAPI->SetVertexShaderConstant( VERTEX_SHADER_SHADER_SPECIFIC_CONST_0, flConst, 1 );
 		
 		static ConVarRef sv_dangerzone_enabled( "sv_dangerzone_enabled" );
 		static ConVarRef sv_dangerzone_radius( "sv_dangerzone_radius" );
@@ -135,12 +146,21 @@ BEGIN_VS_SHADER( Grass, "Help for Grass" )
 			flConst[2] = sv_dangerzone_z.GetFloat();
 			flConst[3] = sv_dangerzone_radius.GetFloat();
 
-			pShaderAPI->SetVertexShaderConstant( VERTEX_SHADER_SHADER_SPECIFIC_CONST_3, flConst, 4 );
+			pShaderAPI->SetVertexShaderConstant( VERTEX_SHADER_SHADER_SPECIFIC_CONST_3, flConst, 1 );
 		}
 
-		DECLARE_DYNAMIC_VERTEX_SHADER( cs_grass_vs20 );
-		SET_DYNAMIC_VERTEX_SHADER_COMBO( DZONE, bCullGrassOusideDangerRadius );
-		SET_DYNAMIC_VERTEX_SHADER( cs_grass_vs20 );
+		if ( g_pHardwareConfig->SupportsPixelShaders_3_0() )
+		{
+			DECLARE_DYNAMIC_VERTEX_SHADER( cs_grass_vs30 );
+			SET_DYNAMIC_VERTEX_SHADER_COMBO( DZONE, bCullGrassOusideDangerRadius );
+			SET_DYNAMIC_VERTEX_SHADER( cs_grass_vs30 );
+		}
+		else
+		{
+			DECLARE_DYNAMIC_VERTEX_SHADER( cs_grass_vs20 );
+			SET_DYNAMIC_VERTEX_SHADER_COMBO( DZONE, bCullGrassOusideDangerRadius );
+			SET_DYNAMIC_VERTEX_SHADER( cs_grass_vs20 );
+		}
 
 
 

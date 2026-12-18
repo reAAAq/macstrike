@@ -187,6 +187,10 @@ BEGIN_VS_SHADER( VertexLitGeneric, "Help for VertexLitGeneric" )
 
 		SHADER_PARAM( TINTMASKTEXTURE, SHADER_PARAM_TYPE_TEXTURE, "", "Separate tint mask texture (as opposed to using basetexture alpha)" )
 		SHADER_PARAM( ENVMAPMASKINTINTMASKTEXTURE, SHADER_PARAM_TYPE_BOOL, "0", "Envmap mask is stored in ting mask texture (instead of normal map alpha)" )
+		SHADER_PARAM( GRADIENTMODULATION, SHADER_PARAM_TYPE_BOOL, "0", "Enable 3-stop vertical gradient modulation" )
+		SHADER_PARAM( GRADIENTCOLORSTOP0, SHADER_PARAM_TYPE_VEC4, "[1 1 1 0]", "Gradient color stop 0 (RGB + position)" )
+		SHADER_PARAM( GRADIENTCOLORSTOP1, SHADER_PARAM_TYPE_VEC4, "[1 1 1 0.5]", "Gradient color stop 1 (RGB + position)" )
+		SHADER_PARAM( GRADIENTCOLORSTOP2, SHADER_PARAM_TYPE_VEC4, "[1 1 1 1]", "Gradient color stop 2 (RGB + position)" )
 
 	END_SHADER_PARAMS
 
@@ -318,6 +322,10 @@ BEGIN_VS_SHADER( VertexLitGeneric, "Help for VertexLitGeneric" )
 
 		info.m_nTintMaskTexture = TINTMASKTEXTURE;
 		info.m_nEnvMapMaskInTintMaskTexture = ENVMAPMASKINTINTMASKTEXTURE;
+		info.m_nGradientModulation = GRADIENTMODULATION;
+		info.m_nGradientColorStop0 = GRADIENTCOLORSTOP0;
+		info.m_nGradientColorStop1 = GRADIENTCOLORSTOP1;
+		info.m_nGradientColorStop2 = GRADIENTCOLORSTOP2;
 	}
 
 	// Cloak Pass

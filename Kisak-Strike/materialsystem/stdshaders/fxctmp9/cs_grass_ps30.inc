@@ -57,6 +57,14 @@ public:
 		m_bCSM_MODE = true;
 #endif
 	}
+private:
+	int m_nMASKS;
+	int m_nWORLDSPACETINT;
+public:
+	void SetMASKS( int i ) { Assert( i >= 0 && i <= 1 ); m_nMASKS = i; }
+	void SetMASKS( bool i ) { m_nMASKS = i ? 1 : 0; }
+	void SetWORLDSPACETINT( int i ) { Assert( i >= 0 && i <= 1 ); m_nWORLDSPACETINT = i; }
+	void SetWORLDSPACETINT( bool i ) { m_nWORLDSPACETINT = i ? 1 : 0; }
 public:
 	// CONSTRUCTOR
 	cs_grass_ps30_Static_Index( IShaderShadow *pShaderShadow, IMaterialVar **params )
@@ -69,6 +77,8 @@ public:
 		m_bCSM_MODE = false;
 #endif // _DEBUG
 		m_nCSM_MODE = 0;
+		m_nMASKS = 0;
+		m_nWORLDSPACETINT = 0;
 	}
 	int GetIndex()
 	{
@@ -78,7 +88,7 @@ public:
 		bool bAllStaticVarsDefined = m_bCASCADED_SHADOW_MAPPING && m_bCSM_MODE;
 		Assert( bAllStaticVarsDefined );
 #endif // _DEBUG
-		return ( 4 * m_nCASCADED_SHADOW_MAPPING ) + ( 8 * m_nCSM_MODE ) + 0;
+		return ( 4 * m_nCASCADED_SHADOW_MAPPING ) + ( 8 * m_nCSM_MODE ) + ( 32 * m_nMASKS ) + ( 64 * m_nWORLDSPACETINT ) + 0;
 	}
 };
 #define shaderStaticTest_cs_grass_ps30 psh_forgot_to_set_static_CASCADED_SHADOW_MAPPING + psh_forgot_to_set_static_CSM_MODE + 0

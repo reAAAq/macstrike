@@ -43,7 +43,7 @@ private:
 public:
 	void SetLIGHTING_PREVIEW( int i )
 	{
-		Assert( i >= 0 && i <= 3 );
+		Assert( i >= 0 && i <= 2 );
 		m_nLIGHTING_PREVIEW = i;
 #ifdef _DEBUG
 		m_bLIGHTING_PREVIEW = true;
@@ -51,7 +51,7 @@ public:
 	}
 	void SetLIGHTING_PREVIEW( bool i )
 	{
-		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 3 );
+		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 2 );
 		m_nLIGHTING_PREVIEW = i ? 1 : 0;
 #ifdef _DEBUG
 		m_bLIGHTING_PREVIEW = true;
@@ -65,7 +65,7 @@ private:
 public:
 	void SetCROSSHAIR_MODE( int i )
 	{
-		Assert( i >= 0 && i <= 1 );
+		Assert( i >= 0 && i <= 5 );
 		m_nCROSSHAIR_MODE = i;
 #ifdef _DEBUG
 		m_bCROSSHAIR_MODE = true;
@@ -104,7 +104,7 @@ public:
 		bool bAllStaticVarsDefined = m_bTRANSLUCENT && m_bLIGHTING_PREVIEW && m_bCROSSHAIR_MODE;
 		Assert( bAllStaticVarsDefined );
 #endif // _DEBUG
-		return ( 4 * m_nTRANSLUCENT ) + ( 8 * m_nLIGHTING_PREVIEW ) + ( 32 * m_nCROSSHAIR_MODE ) + 0;
+		return ( 4 * m_nTRANSLUCENT ) + ( 8 * m_nLIGHTING_PREVIEW ) + ( 24 * m_nCROSSHAIR_MODE ) + 0;
 	}
 };
 #define shaderStaticTest_unlittwotexture_ps20b psh_forgot_to_set_static_TRANSLUCENT + psh_forgot_to_set_static_LIGHTING_PREVIEW + psh_forgot_to_set_static_CROSSHAIR_MODE + 0
@@ -189,8 +189,8 @@ static const ShaderComboInformation_t s_DynamicComboArray_unlittwotexture_ps20b[
 static const ShaderComboInformation_t s_StaticComboArray_unlittwotexture_ps20b[3] = 
 {
 	{ "TRANSLUCENT", 0, 1 },
-	{ "LIGHTING_PREVIEW", 0, 3 },
-	{ "CROSSHAIR_MODE", 0, 1 },
+	{ "LIGHTING_PREVIEW", 0, 2 },
+	{ "CROSSHAIR_MODE", 0, 5 },
 };
 static const ShaderComboSemantics_t unlittwotexture_ps20b_combos =
 {
