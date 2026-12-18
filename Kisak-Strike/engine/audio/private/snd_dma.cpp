@@ -832,6 +832,9 @@ void S_GetAudioDeviceList( CUtlVector<audio_device_description_t> &audioList )
 
 eSubSystems_t GetDefaultAudioSubsystem()
 {
+#if defined( USE_SDL )
+	return AUDIO_SUBSYSTEM_SDL;
+#endif
 	eSubSystems_t nSubsystem = AUDIO_SUBSYSTEM_XAUDIO;
 #if IS_WINDOWS_PC
 	if ( CommandLine()->CheckParm( "-directsound" ) )

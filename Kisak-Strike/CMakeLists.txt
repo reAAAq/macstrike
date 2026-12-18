@@ -91,6 +91,7 @@ add_subdirectory(studiorender)
 if( NOT DEDICATED )
     add_subdirectory(togl)
     add_subdirectory(vguimatsurface)
+    add_subdirectory(engine/voice_codecs/minimp3)
 endif()
 add_subdirectory(vscript)
 
