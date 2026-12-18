@@ -32,7 +32,7 @@ img {{ width: {size}; height: {size}; }}
     player("attacker")
     ET.SubElement(item, "img", {"class": "weapon", "src": "equipment_knife.tga",
                                 "data-if": "entry.known", "data-attr-src": "entry.icon"})
-    ET.SubElement(item, "span", {"data-if": "!entry.known && !entry.suicide"}).text = "{{entry.gun_name}}"
+    ET.SubElement(item, "span", {"data-if": "!(entry.known || entry.suicide)"}).text = "{{entry.gun_name}}"
     for name, member in (("HeadShot", "headshot"), ("Penetrate", "wallbang"), ("NoScopeIcon", "noscope"),
                          ("ThroughSmokeIcon", "smoke"), ("AttackerBlindIcon", "blind"), ("Suicide", "suicide")):
         ET.SubElement(item, "img", {"src": p.icon(p.find(name).get("src")), "data-if": "entry." + member})

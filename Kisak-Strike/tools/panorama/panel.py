@@ -122,7 +122,7 @@ div, img { position: absolute; }
     def save(self):
         ET.indent(self.doc)
         # RmlUi 4 reads quoted attributes verbatim, including comparison operators.
-        rml = ET.tostring(self.doc, encoding="utf-8").replace(b"&gt;", b">").replace(b"&amp;&amp;", b"&&")
+        rml = ET.tostring(self.doc, encoding="utf-8").replace(b"&gt;", b">")
         document = self.name + ".rml"
         publish(self.output / document, rml)
         # RmlUi caches failed texture loads for the process lifetime. Publish

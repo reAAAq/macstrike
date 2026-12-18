@@ -29,7 +29,7 @@ def hudteamcounter(p):
             style=f"color: {color}; line-height: 1.45; font-size: 0.32rem;").text = "{{" + team + "_alive}}"
         for j in range(5):
             tile = box(p.root, start + j*51*direction, 0, 48, 48, cls="tile",
-                       data_if=f"!counts && {team}_total > {j}",
+                       data_if=f"!(counts || !({team}_total > {j}))",
                        style=f"border-bottom: 2px {color};")
             box(tile, 4, 4, 40, 40, src=p.icon(p.find("Bot").get("src")),
                 data_if=f"{team}_alive > {j}", style=f"image-color: {color};")
