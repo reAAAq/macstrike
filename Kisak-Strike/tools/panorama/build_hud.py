@@ -52,7 +52,7 @@ def health_armor(panel):
             attrs = {"data_if": show[kind]} if kind in show else {}
             cx = px(".hud-HA-icon-container", "x") + px(".hud-HA-icon-container", "width") / 2
             box(group_out, cx - size / 2, (height - size) / 2, size, size,
-                src=panel.icon(icon), cls="ink " + kind + "-icon",
+                src=panel.icon(icon.attrib["src"]), cls="ink " + kind + "-icon",
                 style=f"opacity: {panel.rules['.hud-HA-icon']['opacity']};", **attrs)
 
         size = px(".hud-HA-text Label", "font-size")
@@ -72,7 +72,80 @@ def health_armor(panel):
             fill.set("data-class-damaged", "damaged")
 
 
-PANELS = {"hudhealtharmor": health_armor}
+def weapon_panel(panel):
+    px = panel.px
+    height = px("#WeaponPanelBottom", "height")
+    text_w = px(".Ammo", "width")
+    bullets_w = px(".AmmoAnim", "width")
+    width = text_w + bullets_w
+    panel.root.set("style", f"right: 0.08rem; bottom: 0.08rem; width: {rem(width)}; height: {rem(height)};")
+    panel.root.set("data-class-compact", "simple_hud")
+    panel.style.text += f"""
+.ammo {{ top: 0; left: 0; width: {rem(width)}; height: {rem(height)}; }}
+.compact .ammo {{ left: {rem(-px('.WeaponPanel--Simple .AmmoAnim', 'margin-right'))}; }}
+.ammo .low .ink {{ image-color: #ff2924; }}
+"""
+    kit = panel.find("DefuseIcon")
+    kit_h = px(".WeaponPanelTop__Icon--Defuse", "height")
+    box(panel.root, width - px(".WeaponPanelTop", "width") + px(".WeaponPanelTop__Icon--Defuse", "x"),
+        -kit_h + px(".WeaponPanelTop__Icon--Defuse", "y"), kit_h * 1.12, kit_h,
+        id=kit.attrib["id"], src=panel.icon(kit.attrib["src"]), data_if="defuser")
+
+    # Restrict the background to the portion of WeaponPanelBottom ported here.
+    hud = ET.SubElement(panel.root, "div", {"class": "ammo", "data-if": "show_ammo"})
+    bg = gradient(panel.rules["#WeaponPanelBottomBG"]["background-color"])
+    box(hud, -42, 0, width + 42, height, src=panel.texture("ammo_bg.tga", bg),
+        data_style_opacity="bg_alpha")
+    for key in ("AmmoTextClip", "AmmoTextTotal"):
+        node = panel.find(key)
+        selector = "." + node.attrib["class"].split()[0]
+        clip = key == "AmmoTextClip"
+        x = px(selector, "x")
+        if not clip:
+            # Keep three-digit reserves clear of the right-aligned clip.
+            x = max(x, px(".Ammo__Clip", "x") + px(".Ammo__Clip", "width") + 4)
+        align = "right" if clip else "left"
+        label = box(hud, x, px(selector, "y"), px(selector, "width"), height, id=key,
+                    cls="ink digits",
+                    style=f"font-size: {rem(px(selector, 'font-size'))}; text-align: {align};")
+        label.text = "{{ammo}}" if clip else "/ {{ammo_reserve}}"
+        if not clip:
+            label.set("data-if", "has_clip")
+            label.set("style", label.get("style") + " opacity: 0.75;")
+
+    details = box(hud, 0, 0, width, height, data_if="!simple_hud")
+    bullets = box(details, text_w, 0, bullets_w, height, data_if="has_clip",
+                  data_class_low="low_ammo", id="AmmoAnimBullets")
+    for index, bullet in enumerate(panel.find("AmmoAnimBullets")):
+        pos = "." + bullet.attrib["class"].split()[-1]
+        size = px(".AmmoAnim__BulletIcon", "width")
+        box(bullets, px(pos, "x"), px(".AmmoAnim__BulletIcon", "y"), size, size,
+            src=panel.icon(bullet.attrib["src"]), cls="ink", data_if=f"ammo > {index}")
+    shell = panel.find("AmmoAnim__ShellIcon")
+    size = px(".AmmoAnim__ShellIcon", "width")
+    for index in range(6):
+        box(bullets, px(".AmmoAnim__ShellIcon", "x"), px(".AmmoAnim__ShellIcon", "y"),
+            size, size, src=panel.icon(shell.attrib["src"]), cls="ink",
+            id=f"shell{index}", style="opacity: 0;")
+
+    for mode, selector in ((1, ".Ammo__Burst--Single .Ammo__BurstIcon"), (2, ".Ammo__BurstIcon")):
+        url = panel.rules[selector]["background-image"].split('"')[1]
+        size = px(".Ammo__BurstIcon", "width")
+        for j, _ in enumerate(panel.find("AmmoBurstIcons")):
+            box(details, px(".Ammo__Burst", "x") + px(".Ammo__Burst", "margin-left") + j * size,
+                px(".Ammo__Burst", "y") + size, size, size, src=panel.icon(url),
+                cls="ink", data_if=f"burst_mode == {mode}")
+
+    grenade_url = panel.find("AmmoAnim_GrenadeIcon").attrib["src"]
+    for kind in ("hegrenade", "flashbang", "smokegrenade", "molotov", "incgrenade", "decoy"):
+        src = panel.icon(grenade_url.replace("hegrenade.svg", kind + ".svg"))
+        grenades = box(details, text_w, 0, bullets_w, height, data_if=f"grenade_type == '{kind}'")
+        for j, _ in enumerate(panel.find("AmmoAnimGrenades")):
+            box(grenades, 10 + j * 22, 9, px(".AmmoAnim_GrenadeIcon", "width"), 32,
+                src=src, cls="ink", data_if=f"ammo > {j}")
+
+
+PANELS = {"hudhealtharmor": health_armor, "hudweaponpanel": weapon_panel}
 
 
 def build(game, output):

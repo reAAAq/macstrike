@@ -104,8 +104,7 @@ div, img { position: absolute; }
         publish(self.output / name, out.getvalue())
         return name
 
-    def icon(self, node):
-        url = node.attrib["src"]
+    def icon(self, url):
         if url not in self.textures:
             stem = Path(url).stem
             self.textures[url] = self.texture(stem + ".tga", self.images.raster(url))
@@ -113,7 +112,9 @@ div, img { position: absolute; }
 
     def save(self):
         ET.indent(self.doc)
-        publish(self.output / (self.name + ".rml"), ET.tostring(self.doc, encoding="utf-8"))
+        # RmlUi 4 reads quoted attributes verbatim, including comparison operators.
+        rml = ET.tostring(self.doc, encoding="utf-8").replace(b"&gt;", b">")
+        publish(self.output / (self.name + ".rml"), rml)
 
 
 def box(parent, x, y, width, height, *, src=None, cls="", style="", **attrs):
@@ -123,5 +124,5 @@ def box(parent, x, y, width, height, *, src=None, cls="", style="", **attrs):
     if cls:
         attrs["class"] = cls
     attrs["style"] = (f"left: {rem(x)}; top: {rem(y)}; width: {rem(width)}; "
-                      f"height: {rem(height)}; {style}")
+                      f"height: {rem(height)}; {style}").rstrip()
     return ET.SubElement(parent, "img" if src else "div", attrs)
