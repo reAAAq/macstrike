@@ -925,8 +925,9 @@ static void SyncShaderCache()
 void CShaderManager::Init()
 {
 	// incompatible with the 360, violates loading system
-	// only used by PC to help tools reduce d3d footprint
-	m_bCreateShadersOnDemand = IsPC() && ( ShaderUtil()->InEditorMode() || CommandLine()->CheckParm( "-shadersondemand" ) );
+	// On OpenGL/ToGL (macOS Metal OpenGL translator), compiling all 48-576 dynamic GLSL combos eagerly
+	// stalls startup and map load for 60+ seconds; unpack VCS blocks at load and translate active combos on demand.
+	m_bCreateShadersOnDemand = IsPC() && ( ( IsOpenGL() && !CommandLine()->CheckParm( "-noshadersondemand" ) ) || ShaderUtil()->InEditorMode() || CommandLine()->CheckParm( "-shadersondemand" ) );
 
 #ifdef DYNAMIC_SHADER_COMPILE
 
@@ -3411,8 +3412,11 @@ bool CShaderManager::LoadAndCreateShaders( ShaderLookup_t &lookup, bool bVertexS
 	}
 
 	// align offsets for unbuffered optimal i/o - fastest i/o possible
-	unsigned nOffsetAlign, nSizeAlign, nBufferAlign;
-	g_pFullFileSystem->GetOptimalIOConstraints( hFile, &nOffsetAlign, &nSizeAlign, &nBufferAlign );
+	unsigned nOffsetAlign = 1, nSizeAlign = 1, nBufferAlign = 1;
+	if ( !g_pFullFileSystem->GetOptimalIOConstraints( hFile, &nOffsetAlign, &nSizeAlign, &nBufferAlign ) )
+	{
+		nOffsetAlign = nSizeAlign = nBufferAlign = 1;
+	}
 	unsigned int nAlignedOffset = AlignValue( ( nStartingOffset - nOffsetAlign ) + 1, nOffsetAlign );
 	unsigned int nAlignedBytesToRead = AlignValue( nEndingOffset - nAlignedOffset, nSizeAlign );
 

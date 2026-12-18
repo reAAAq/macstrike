@@ -2973,6 +2973,23 @@ void CBaseFileSystem::AddSearchPath( const char *pPath, const char *pathID, Sear
 			break;
 		}
 	}
+	// CS:GO 2020+ platform directory packs shaders (.vcs) and UI materials in platform_pak01_dir.vpk
+	for( int i = 1 ; i < 99; i++ )
+	{
+		char newVPK[MAX_PATH];
+		sprintf( newVPK, "%s/platform_pak%02d_dir.vpk", pPath, i );
+		FILE *pstdiofile = fopen( newVPK, "rb" );
+		if ( pstdiofile )
+		{
+			fclose( pstdiofile );
+			sprintf( newVPK, "%s/platform_pak%02d.vpk", pPath, i );
+			AddVPKFile( newVPK );
+		}
+		else
+		{
+			break;
+		}
+	}
 #endif
 
 	if ( IsGameConsole() && 

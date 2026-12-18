@@ -668,13 +668,14 @@ bool CFileSystem_Stdio::GetOptimalIOConstraints( FileHandle_t hFile, unsigned *p
 	unsigned sectorSize;
 	
 	CFileHandle *fh = ( CFileHandle *)hFile;
+	bool bIsVPK = false;
 #ifdef SUPPORT_VPK
-	if ( fh && fh->m_VPKHandle  )
+	if ( fh && fh->m_VPKHandle )
 	{
-		return false;
+		bIsVPK = true;
 	}
 #endif
-	if ( hFile && UseOptimalBufferAllocation() )
+	if ( hFile && !bIsVPK && UseOptimalBufferAllocation() )
 	{
 		sectorSize = fh->GetSectorSize();
 		
