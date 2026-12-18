@@ -9,7 +9,7 @@ from catalog import catalog
 from chat import hudchat
 from equipment import equipment
 from events import hudalerts, hudprogressbar, hudspecplayer, hudwinpanel
-from inventory import hudmoney, hudweaponselection
+from inventory import hudgameicons, hudmoney, hudweaponselection, kill_count
 from menus import loadingscreen, mainmenu, pausemenu, settings, teamselectmenu
 from notices import huddeathnotice
 from radar import hudradar
@@ -86,6 +86,7 @@ def health_armor(panel):
 
 
 def weapon_panel(panel):
+    kill_count(panel)
     px = panel.px
     height = px("#WeaponPanelBottom", "height")
     text_w = px(".Ammo", "width")
@@ -162,7 +163,7 @@ PANELS = {
     "hudhealtharmor": health_armor,
     "hudweaponpanel": weapon_panel,
     **{fn.__name__: fn for fn in (
-        hudmoney, hudweaponselection, hudradar, hudchat, hudteamcounter, huddeathnotice,
+        hudgameicons, hudmoney, hudweaponselection, hudradar, hudchat, hudteamcounter, huddeathnotice,
         hudalerts, hudprogressbar, hudspecplayer, hudwinpanel, huddamageindicator,
         hudfreezepanel, hudhinttext, hudradio, hudvoicestatus, hudvote, scoreboard,
         loadingscreen, teamselectmenu, buymenu, pausemenu, mainmenu, settings,

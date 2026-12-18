@@ -4,6 +4,7 @@
 #include "hud_macros.h"
 #include "rkhud_chat.h"
 #include "c_cs_player.h"
+#include "c_cs_playerresource.h"
 #include "legacy_ui.h"
 
 #include <tier0/valve_minmax_off.h> // included to fix an error with min/max and rocketui
@@ -14,12 +15,16 @@ DECLARE_HUDELEMENT( RkHudInfoBar );
 
 extern ConVar cl_hud_color;
 extern ConVar cl_hud_radar_scale;
+extern ConVar cl_hud_bomb_under_radar;
 extern ConVar cl_hud_background_alpha;
 extern ConVar cl_hud_healthammo_style;
 
 // Struct layout for data-binding model.
 struct InfoBarData
 {
+    int roundKills, headshots;
+    bool carryBomb;
+    int hostage0, hostage1, hostage2, hostage3;
     int cash;
     int activeSlot;
     bool inBuyZone, gain, loss;
@@ -60,6 +65,13 @@ struct InfoBarData
     template<typename Visitor>
     static void ForEachField( Visitor visit )
     {
+        visit( "round_kills", &InfoBarData::roundKills );
+        visit( "headshots", &InfoBarData::headshots );
+        visit( "carry_bomb", &InfoBarData::carryBomb );
+        visit( "hostage0", &InfoBarData::hostage0 );
+        visit( "hostage1", &InfoBarData::hostage1 );
+        visit( "hostage2", &InfoBarData::hostage2 );
+        visit( "hostage3", &InfoBarData::hostage3 );
         visit( "cash", &InfoBarData::cash );
         visit( "active_slot", &InfoBarData::activeSlot );
         visit( "in_buy_zone", &InfoBarData::inBuyZone );
@@ -108,7 +120,7 @@ struct InfoBarData
 };
 
 static InfoBarData infoBarData;
-static LegacyUI::Overlay money, selection;
+static LegacyUI::Overlay money, selection, objectives;
 static float cashUntil;
 
 static Rml::String InventoryIcon( const Rml::String &name, const Rml::String &previous,
@@ -128,6 +140,18 @@ static int UpdateInfoFromPlayer( C_CSPlayer &pPlayer, Rml::DataModelHandle model
     next.hudColor = clamp( cl_hud_color.GetInt(), 0, 11 );
     next.bgAlpha = cl_hud_background_alpha.GetFloat();
     next.simpleHud = cl_hud_healthammo_style.GetBool();
+    next.roundKills = pPlayer.GetNumRoundKills();
+    next.headshots = pPlayer.GetNumRoundKillsHeadshots();
+    if( objectives.document && CSGameRules()->IsHostageRescueMap() )
+    {
+        if( auto *resources = GetCSResources() )
+        {
+            int *slots[] = { &next.hostage0, &next.hostage1, &next.hostage2, &next.hostage3 };
+            for( int i = 0; i < ARRAYSIZE(slots); ++i )
+                if( resources->IsHostageAlive( i ) )
+                    *slots[i] = resources->IsHostageFollowingSomeone( i ) ? 2 : 1;
+        }
+    }
     next.cash = pPlayer.GetAccount();
     next.inBuyZone = pPlayer.IsInBuyZone() && !CSGameRules()->IsBuyTimeElapsed();
     if( !samePlayer )
@@ -221,6 +245,7 @@ static int UpdateInfoFromPlayer( C_CSPlayer &pPlayer, Rml::DataModelHandle model
     next.hasFlash = ( flashbangAmount == 1 );
     next.hasFlashPair = ( flashbangAmount >= 2 );
 
+    next.carryBomb = next.hasC4 && cl_hud_bomb_under_radar.GetBool();
     next.primary = next.primaryString != " ";
     next.secondary = next.secondaryString != " ";
     next.knife = next.knifeString != " ";
@@ -398,6 +423,7 @@ void RkHudInfoBar::UnloadPanels()
     if( m_healthPanel )
         ReserveChatSpace( 0 );
     money.Close();
+    objectives.Close();
     selection.Close();
     LegacyUI::ClosePanel( m_healthPanel );
     LegacyUI::ClosePanel( m_weaponPanel );
@@ -409,17 +435,20 @@ void RkHudInfoBar::UnloadPanels()
 
 void RkHudInfoBar::SyncPanels( bool visible )
 {
-    const bool openingMoney = !money.document;
-    if( money.Sync( "hudmoney", visible ) )
-    {
-        static float top = 0;
+    auto alignUnderRadar = [&]( LegacyUI::Overlay &panel, const char *name, float &top ) {
+        const bool opening = !panel.document;
+        if( !panel.Sync( name, visible ) )
+            return;
         const float target = 3.14f * cl_hud_radar_scale.GetFloat() * LegacyUI::Size();
-        if( target != top || openingMoney )
+        if( target != top || opening )
         {
             top = target;
-            money.document->GetElementById( "hudmoney" )->SetProperty( Rml::PropertyId::Top, Rml::Property( top, Rml::Property::PX ) );
+            panel.document->GetElementById( name )->SetProperty( Rml::PropertyId::Top, Rml::Property( top, Rml::Property::PX ) );
         }
-    }
+    };
+    static float moneyTop, iconsTop;
+    alignUnderRadar( money, "hudmoney", moneyTop );
+    alignUnderRadar( objectives, "hudgameicons", iconsTop );
     const bool hadSelection = selection.document != nullptr;
     const bool showSelection = selection.Sync( "hudweaponselection", visible );
     const int requested = LegacyUI::Enabled() ? 3 : LegacyUI::Mode();

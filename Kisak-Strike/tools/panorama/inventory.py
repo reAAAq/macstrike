@@ -49,3 +49,26 @@ def hudweaponselection(p):
                     src=p.icon(f"file://{{images}}/icons/equipment/{key}.svg"), cls="ink")
         else:
             box(row, 387, 9, 64, 50, src=p.icon("file://{images}/icons/equipment/c4.svg"), cls="ink")
+
+
+def hudgameicons(p):
+    p.root.set("style", "left: 1.99rem; top: 3.14rem; width: 1.6rem; height: 0.48rem;")
+    images = {node.get("src").split("/")[-1].split(".")[0]: node.get("src")
+              for node in p.xml.iter("Image") if node.get("src")}
+    box(p.root, 0, 2, 46, 44, src=p.icon(images["c4"]), data_if="carry_bomb", cls="ink")
+    for index in range(4):
+        for code, state in ((1, "alive"), (2, "transit")):
+            box(p.root, index*35, 4, 33, 39, src=p.icon(images["hostage_"+state]),
+                data_if=f"hostage{index} == {code}", cls="ink")
+
+
+def kill_count(p):
+    size = p.px(".Kills__Icon", "width")
+    normal = p.icon(p.rules[".Kills__Icon"]["background-image"].split('"')[1])
+    head = p.icon(p.rules[".Kills__Icon--Headshot"]["background-image"].split('"')[1])
+    for j, _ in enumerate(p.find("KillCountIcons")):
+        cell = box(p.root, -38 - j*(size+1), 17, size, size, data_if=f"round_kills > {j}")
+        box(cell, 0, 0, size, size, src=normal, data_if=f"!(headshots > {j})", cls="ink")
+        box(cell, 0, 0, size, size, src=head, data_if=f"headshots > {j}", cls="ink")
+    box(p.root, -230, 11, 58, 48, data_if="round_kills > 5",
+        style="font-size: 0.31rem; text-align: right;", cls="digits ink").text = "{{round_kills}}"
