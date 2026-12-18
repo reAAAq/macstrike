@@ -72,6 +72,8 @@ class InstalledGameTests(unittest.TestCase):
             build(game, out, verify=True)
             index = json.loads((out / "catalog.json").read_text())
             self.assertEqual(set(index["native"]), set(PANELS))
+            english = (game / "resource/csgo_english.txt").read_text(encoding="utf-16")
+            labels = {key.casefold() for key in re.findall(r'^\s*"([^"]+)"\s*"', english, re.M)}
             for name, panel in index["native"].items():
                 with self.subTest(panel=name):
                     self.assertIn("resources/" + panel["source"], index["resources"])
@@ -89,6 +91,10 @@ class InstalledGameTests(unittest.TestCase):
                     for img in doc.iter("img"):
                         self.assertIn(img.get("src"), files)
                     for node in doc.iter():
+                        for attribute, token in node.attrib.items():
+                            if attribute == "token" or attribute.endswith("-token"):
+                                self.assertTrue(token.startswith("#"), token)
+                                self.assertIn(token[1:].casefold(), labels, f"No English label for {token}")
                         if "data-for" in node.attrib:
                             self.assertNotIn("class", node.attrib,
                                              "RmlUi 4 drops classes on data-for templates")
