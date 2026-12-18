@@ -3,6 +3,8 @@
 #include "cbase.h"
 #include "hud_macros.h"
 #include "c_cs_player.h"
+#include "legacy_ui.h"
+#include "c_playerresource.h"
 
 #include <tier0/valve_minmax_off.h> // included to fix an error with min/max and rocketui
 
@@ -13,11 +15,15 @@ DECLARE_HUDELEMENT( RkHudKillfeed );
 
 ConVar rocket_hud_killfeed_linger_time( "rocket_hud_killfeed_linger_time", "5", 0, "How long in seconds to keep each killfeed entry on screen." );
 
+static LegacyUI::Overlay notices;
+
 struct KillfeedEntry
 {
     Rml::String attackerName;
     Rml::String gunName;
     Rml::String victimName;
+    Rml::String icon;
+    bool known, attacker_ct, victim_ct, local, smoke, blind, noscope, suicide;
     bool headshot;
     bool wallbang;
     float noticeSpawnTime;
@@ -31,24 +37,36 @@ struct KillFeedData
 
 void RkHudKillfeed::OnPlayerDeath( IGameEvent *event )
 {
-    KillfeedEntry entry;
+    KillfeedEntry entry{};
     int nAttacker = engine->GetPlayerForUserID( event->GetInt( "attacker" ) );
     int nVictim = engine->GetPlayerForUserID( event->GetInt( "userid" ) );
 
-    CCSPlayer* attacker = ToCSPlayer( ClientEntityList().GetBaseEntity( nAttacker ) );
-    CCSPlayer* victim = ToCSPlayer( ClientEntityList().GetBaseEntity( nVictim ) );
-
-    if( !attacker || !victim )
+    if( !m_dataModel || !g_PR || nVictim < 1 || !g_PR->IsConnected( nVictim ) )
         return;
 
-    entry.victimName = victim->GetPlayerName();
-    entry.attackerName = attacker->GetPlayerName();
+    entry.victimName = g_PR->GetPlayerName( nVictim );
+    entry.victim_ct = g_PR->GetTeam( nVictim ) == TEAM_CT;
+    entry.suicide = nAttacker == nVictim || nAttacker < 1 || !g_PR->IsConnected( nAttacker );
+    if( !entry.suicide )
+    {
+        entry.attackerName = g_PR->GetPlayerName( nAttacker );
+        entry.attacker_ct = g_PR->GetTeam( nAttacker ) == TEAM_CT;
+    }
+    entry.local = nAttacker == engine->GetLocalPlayer() || nVictim == engine->GetLocalPlayer();
     entry.gunName = event->GetString( "weapon" );
+    char icon[128];
+    entry.known = LegacyUI::Equipment( entry.gunName.c_str(), icon, sizeof(icon) ) && !entry.suicide;
+    entry.icon = icon;
+    entry.smoke = event->GetBool( "thrusmoke" );
+    entry.blind = event->GetBool( "attackerblind" );
+    entry.noscope = event->GetBool( "noscope" );
     entry.headshot = ( event->GetInt( "headshot" ) > 0 );
     entry.wallbang = ( event->GetInt( "penetrated" ) > 0 );
 
     entry.noticeSpawnTime = gpGlobals->curtime;
 
+    if( killFeedData.entries.size() >= 6 )
+        killFeedData.entries.pop_front();
     killFeedData.entries.push_back( entry );
 
     m_dataModel.DirtyVariable( "killfeed_entries");
@@ -86,6 +104,7 @@ static void UnloadRkKillFeed()
     Rml::Context *hudCtx = RocketUI()->AccessHudContext();
     if( hudCtx )
     {
+        notices.Close();
         hudCtx->RemoveDataModel( "killfeed_model" );
         pKillFeed ->m_dataModel = nullptr;
     }
@@ -135,6 +154,15 @@ static void LoadRkKillFeed()
         killfeedentry_handle.RegisterMember( "attacker_name", &KillfeedEntry::attackerName );
         killfeedentry_handle.RegisterMember( "gun_name", &KillfeedEntry::gunName );
         killfeedentry_handle.RegisterMember( "victim_name", &KillfeedEntry::victimName );
+        killfeedentry_handle.RegisterMember( "icon", &KillfeedEntry::icon );
+        killfeedentry_handle.RegisterMember( "known", &KillfeedEntry::known );
+        killfeedentry_handle.RegisterMember( "attacker_ct", &KillfeedEntry::attacker_ct );
+        killfeedentry_handle.RegisterMember( "victim_ct", &KillfeedEntry::victim_ct );
+        killfeedentry_handle.RegisterMember( "local", &KillfeedEntry::local );
+        killfeedentry_handle.RegisterMember( "smoke", &KillfeedEntry::smoke );
+        killfeedentry_handle.RegisterMember( "blind", &KillfeedEntry::blind );
+        killfeedentry_handle.RegisterMember( "noscope", &KillfeedEntry::noscope );
+        killfeedentry_handle.RegisterMember( "suicide", &KillfeedEntry::suicide );
         killfeedentry_handle.RegisterMember( "headshot", &KillfeedEntry::headshot );
         killfeedentry_handle.RegisterMember( "wallbang", &KillfeedEntry::wallbang );
     }
@@ -191,23 +219,16 @@ void RkHudKillfeed::ShowPanel(bool bShow, bool force)
     if( !m_pInstance )
         return;
 
+    const bool converted = notices.Sync( "huddeathnotice", bShow );
+    const bool base = bShow && !converted;
+    if( base != m_bVisible )
+        LegacyUI::Show( m_pInstance, base );
+    m_bVisible = base;
     if( bShow )
     {
-        if( !m_bVisible )
-        {
-            m_pInstance->Show();
-        }
         CheckForOldEntries();
+        m_dataModel.Update();
     }
-    else
-    {
-        if( m_bVisible )
-        {
-            m_pInstance->Hide();
-        }
-    }
-
-    m_bVisible = bShow;
 }
 
 void RkHudKillfeed::SetActive(bool bActive)
