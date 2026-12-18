@@ -92,6 +92,9 @@ typedef int SOCKET;
 #endif
 
 // NOTE: This has to be the last file included!
+#if defined(OSX) && defined(DX_TO_GL_ABSTRACTION)
+#include "tometal/tometal.h"
+#endif
 #include "tier0/memdbgon.h"
 
 // mapping from vcs file basename to shader combo semantics information.
@@ -3718,6 +3721,11 @@ int __cdecl KeyValueNameCompare( const PKEYVALUES *pLeft, const PKEYVALUES *pRig
 
 void	CShaderManager::SaveShaderCache( char *cacheName )
 {
+#if defined(OSX) && defined(DX_TO_GL_ABSTRACTION)
+	// Metal maintains its own binary archive. Leave the GL cache untouched.
+	if ( ToMetal_IsEnabled() )
+		return;
+#endif
 #ifdef DX_TO_GL_ABSTRACTION	// must ifdef, it uses calls which don't exist in the real DX9 interface
 
 	KeyValues *pProgramCache = new KeyValues( "glshadercache" );
@@ -4682,6 +4690,11 @@ void CShaderManager::AddShaderComboInformation( const ShaderComboSemantics_t *pS
 #if defined( DX_TO_GL_ABSTRACTION )
 void	CShaderManager::DoStartupShaderPreloading()
 {
+#if defined(OSX) && defined(DX_TO_GL_ABSTRACTION)
+	// Metal maintains its own binary archive. Leave the GL cache untouched.
+	if ( ToMetal_IsEnabled() )
+		return;
+#endif
 	if (mat_autoload_glshaders.GetInt())
 	{
 #if defined( OSX )

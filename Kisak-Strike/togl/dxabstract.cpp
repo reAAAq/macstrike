@@ -5319,9 +5319,11 @@ HRESULT IDirect3DDevice9::QueryShaderPair( int index, GLMShaderPairInfo *infoOut
 #ifdef OSX
 	if ( m_pMetalCtx )
 	{
-		if ( infoOut )
-			memset( infoOut, 0, sizeof( *infoOut ) );
-		return E_FAIL;
+		if ( !infoOut )
+			return D3DERR_INVALIDCALL;
+		memset( infoOut, 0, sizeof( *infoOut ) );
+		infoOut->m_status = -1; // End of the GL shader pair enumeration.
+		return S_OK;
 	}
 #endif
 	// these are really GLSL "shaders" not "programs" ...
