@@ -191,7 +191,8 @@ void RkHudBuyMenu::UpdateBuyMenu()
         entry.itemName = name;
         const char *shortName = strchr( name, '_' ) + 1;
         char path[128];
-        entry.known = LegacyUI::Equipment( shortName, path, sizeof(path) );
+        const char *sprite = i == ITEM_HEAVYASSAULTSUIT ? "heavy_armor" : shortName;
+        entry.known = LegacyUI::Equipment( sprite, path, sizeof(path) );
         entry.icon = path;
         entry.title = shortName;
         if( const wchar_t *title = g_pVGuiLocalize->Find( info->szPrintName ) )
