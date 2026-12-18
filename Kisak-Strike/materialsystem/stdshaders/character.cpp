@@ -702,10 +702,9 @@ BEGIN_VS_SHADER( Character, "Help for Character Shader" )
             SET_STATIC_VERTEX_SHADER_COMBO( FLATTEN_STATIC_CONTROL_FLOW, !bUseStaticControlFlow );
 			SET_STATIC_VERTEX_SHADER( character_vs30 );
 
-			// Pixel Shader
+			// Pixel Shader (1.38.x 18-bit static combo layout: MASKS1/MASKS2/DOPREVIEW/USEPATTERN removed)
 			DECLARE_STATIC_PIXEL_SHADER( character_ps30 );
-			SET_STATIC_PIXEL_SHADER_COMBO( MASKS1, bHasMasks1 );
-			SET_STATIC_PIXEL_SHADER_COMBO( MASKS2, bHasMasks2 );
+			SET_STATIC_PIXEL_SHADER_COMBO( CSM_MODE, bSupportsCSM ? nCSMQualityComboValue : 0 );
 			SET_STATIC_PIXEL_SHADER_COMBO( FRESNELRANGESTEXTURE, bHasFresnelRangesTexture );
 			SET_STATIC_PIXEL_SHADER_COMBO( PHONGWARPTEXTURE, bHasPhongWarpTexture );
 			SET_STATIC_PIXEL_SHADER_COMBO( ENVMAP, bHasEnvmap );
@@ -719,9 +718,6 @@ BEGIN_VS_SHADER( Character, "Help for Character Shader" )
 			SET_STATIC_PIXEL_SHADER_COMBO( BASEALPHASELFILLUMMASK, bBaseAlphaSelfIllumMask );
 			SET_STATIC_PIXEL_SHADER_COMBO( FAKERIM, bHasFakeRim && !bHasFlashlight );
 			SET_STATIC_PIXEL_SHADER_COMBO( CASCADED_SHADOW_MAPPING, bSupportsCSM );
-			SET_STATIC_PIXEL_SHADER_COMBO( CSM_MODE, nCSMQualityComboValue);
-			SET_STATIC_PIXEL_SHADER_COMBO( DOPREVIEW, bPreview );
-			SET_STATIC_PIXEL_SHADER_COMBO( USEPATTERN, bPattern + bHasCustomPaint + ( 2 * bHasAlloverPaint ) );
 			SET_STATIC_PIXEL_SHADER_COMBO( FLASHLIGHT, bHasFlashlight );
 			SET_STATIC_PIXEL_SHADER_COMBO( FLASHLIGHTDEPTHFILTERMODE, nShadowFilterMode );
 			SET_STATIC_PIXEL_SHADER( character_ps30 );
@@ -730,10 +726,8 @@ BEGIN_VS_SHADER( Character, "Help for Character Shader" )
 			pShaderShadow->EnableTexture( SHADER_SAMPLER0, true );
 			// Bump map
 			pShaderShadow->EnableTexture( SHADER_SAMPLER1, true );
-			if ( bHasMasks2 )
-			{
-				pShaderShadow->EnableTexture( SHADER_SAMPLER3, true );
-			}
+			// Masks2 is always sampled in 1.38.x character_ps30
+			pShaderShadow->EnableTexture( SHADER_SAMPLER3, true );
 			if ( bHasFresnelRangesTexture )
 			{
 				pShaderShadow->EnableTexture( SHADER_SAMPLER4, true );
@@ -750,50 +744,15 @@ BEGIN_VS_SHADER( Character, "Help for Character Shader" )
 			pShaderShadow->EnableTexture( SHADER_SAMPLER5, true );
 			// CSM sampler
 			pShaderShadow->EnableTexture( SHADER_SAMPLER8, true );
-
-			if ( bHasMaterialMask )
+			// 1.38.x Masks1 (s10) and Agent Patch decal samplers (s9, s13, s14, s15)
+			pShaderShadow->EnableTexture( SHADER_SAMPLER9, true );
+			pShaderShadow->EnableTexture( SHADER_SAMPLER10, true );
+			pShaderShadow->EnableTexture( SHADER_SAMPLER13, true );
+			pShaderShadow->EnableTexture( SHADER_SAMPLER14, true );
+			pShaderShadow->EnableTexture( SHADER_SAMPLER15, true );
+			if ( bHasFlashlight )
 			{
-				pShaderShadow->EnableTexture( SHADER_SAMPLER9, true );
-			}
-			if ( bPreview )
-			{
-				if ( bHasMasks1 )
-				{
-					pShaderShadow->EnableTexture(SHADER_SAMPLER2, true);
-				}
-				if ( bHasAO )
-				{
-					pShaderShadow->EnableTexture( SHADER_SAMPLER10, true );
-				}
-				if ( bHasGrunge )
-				{
-					pShaderShadow->EnableTexture( SHADER_SAMPLER11, true );
-				}
-				if ( bHasDetail )
-				{
-					pShaderShadow->EnableTexture( SHADER_SAMPLER12, true );
-				}
-				if ( bHasDetailNormal )
-				{
-					pShaderShadow->EnableTexture( SHADER_SAMPLER13, true );
-				}
-				if ( bPattern )
-				{
-					pShaderShadow->EnableTexture( SHADER_SAMPLER14, true );
-				}
-				// noise for color modulation
-				pShaderShadow->EnableTexture( SHADER_SAMPLER15, true );
-			}
-			else
-			{
-				if ( bHasMasks1 )
-				{
-					pShaderShadow->EnableTexture( SHADER_SAMPLER10, true );
-				}
-				if ( bHasFlashlight )
-				{
-					pShaderShadow->EnableTexture( SHADER_SAMPLER11, true );
-				}
+				pShaderShadow->EnableTexture( SHADER_SAMPLER11, true );
 			}
 
 			if ( bIsTranslucent || IsAlphaModulating() )
@@ -843,19 +802,26 @@ BEGIN_VS_SHADER( Character, "Help for Character Shader" )
 			}
 			if ( bHasMasks1 )
 			{
-				if ( bPreview )
-				{
-					BindTexture( SHADER_SAMPLER2, TEXTURE_BINDFLAGS_NONE, MASKS1, -1 );
-				}
-				else
-				{
-					BindTexture(SHADER_SAMPLER10, TEXTURE_BINDFLAGS_NONE, MASKS1, -1);
-				}
+				BindTexture( SHADER_SAMPLER10, TEXTURE_BINDFLAGS_NONE, MASKS1, -1 );
+			}
+			else
+			{
+				pShaderAPI->BindStandardTexture( SHADER_SAMPLER10, TEXTURE_BINDFLAGS_NONE, TEXTURE_BLACK );
 			}
 			if ( bHasMasks2 )
 			{
 				BindTexture( SHADER_SAMPLER3, TEXTURE_BINDFLAGS_NONE, MASKS2, -1 );
 			}
+			else
+			{
+				// Default Masks2=(1,1,1,1): shadowSaturationMask=1, envmapLightScale=1, retroReflectivity=1-1=0
+				pShaderAPI->BindStandardTexture( SHADER_SAMPLER3, TEXTURE_BINDFLAGS_NONE, TEXTURE_WHITE );
+			}
+			// Default 1.38.x Agent Patch decal textures (s9, s13, s14, s15) to transparent black
+			pShaderAPI->BindStandardTexture( SHADER_SAMPLER9, TEXTURE_BINDFLAGS_NONE, TEXTURE_BLACK );
+			pShaderAPI->BindStandardTexture( SHADER_SAMPLER13, TEXTURE_BINDFLAGS_NONE, TEXTURE_BLACK );
+			pShaderAPI->BindStandardTexture( SHADER_SAMPLER14, TEXTURE_BINDFLAGS_NONE, TEXTURE_BLACK );
+			pShaderAPI->BindStandardTexture( SHADER_SAMPLER15, TEXTURE_BINDFLAGS_NONE, TEXTURE_BLACK );
 			if ( bHasFresnelRangesTexture )
 			{
 				BindTexture( SHADER_SAMPLER4, TEXTURE_BINDFLAGS_NONE, FRESNELRANGESTEXTURE, -1 );
@@ -963,32 +929,24 @@ BEGIN_VS_SHADER( Character, "Help for Character Shader" )
 				bWriteWaterFogToAlpha = false;
 			}
 
-			int nNumLights = lightState.m_nNumLights;
-            
-            nNumLights = bUseStaticControlFlow ? nNumLights : MIN( 2, nNumLights );
-            
-			// need to turn off some features for shadercompile to complete, otherwise it runs out of memory before all combos are compiled
-			if ( bPreview )
-				nNumLights = clamp( nNumLights, 0, 1 );
-
-			#if defined( CHARACTER_LIMIT_LIGHTS_WITH_PHONGWARP )
-				if ( bHasPhongWarpTexture ) 
-					nNumLights = clamp( nNumLights, 0, 3 );
-			#endif
+			int nPSNumLights = clamp( lightState.m_nNumLights, 0, 4 );
+			int nVSNumLights = bUseStaticControlFlow ? 0 : clamp( lightState.m_nNumLights, 0, 2 );
 
 			// Vertex Shader
 			DECLARE_DYNAMIC_VERTEX_SHADER( character_vs30 );
 			SET_DYNAMIC_VERTEX_SHADER_COMBO( SKINNING, numBones > 0 );
 			SET_DYNAMIC_VERTEX_SHADER_COMBO( COMPRESSED_VERTS, (int)vertexCompression );
-			SET_DYNAMIC_VERTEX_SHADER_COMBO( NUM_LIGHTS, nNumLights );
+			SET_DYNAMIC_VERTEX_SHADER_COMBO( NUM_LIGHTS, nVSNumLights );
 			SET_DYNAMIC_VERTEX_SHADER( character_vs30 );
 			
 			SetVertexShaderConstant( VERTEX_SHADER_SHADER_SPECIFIC_CONST_0, AMBIENTREFLECTIONBOUNCECENTER );
 			SetVertexShaderConstant( VERTEX_SHADER_SHADER_SPECIFIC_CONST_1, ENTITYORIGIN );
+			float vShadowRimMinMax[4] = { 0.01f, 0.05f, 0.0f, 0.0f };
+			pShaderAPI->SetVertexShaderConstant( VERTEX_SHADER_SHADER_SPECIFIC_CONST_2, vShadowRimMinMax, 1 );
 
 			// Pixel Shader
 			DECLARE_DYNAMIC_PIXEL_SHADER( character_ps30 );
-			SET_DYNAMIC_PIXEL_SHADER_COMBO( NUM_LIGHTS, nNumLights );
+			SET_DYNAMIC_PIXEL_SHADER_COMBO( NUM_LIGHTS, nPSNumLights );
 			SET_DYNAMIC_PIXEL_SHADER_COMBO( DYN_CSM_ENABLED, (bCSMEnabled) );
 			SET_DYNAMIC_PIXEL_SHADER_COMBO( WRITE_DEPTH_TO_DESTALPHA, bWriteDepthToAlpha );
 			SET_DYNAMIC_PIXEL_SHADER_COMBO( WRITEWATERFOGTODESTALPHA, bWriteWaterFogToAlpha );
@@ -1059,6 +1017,9 @@ BEGIN_VS_SHADER( Character, "Help for Character Shader" )
 			//26-27 used
 
 			SetPixelShaderConstant( 33, RIMHALOBOUNDS );
+
+			float vZeroDecalConsts[24] = { 0 };
+			pShaderAPI->SetPixelShaderConstant( 110, vZeroDecalConsts, 6 );
 
 			if ( bPreview )
 			{

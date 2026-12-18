@@ -133,7 +133,7 @@ public:
 #ifdef _DEBUG
 		m_bDOPIXELFOG = true;
 #endif // _DEBUG
-		m_nDOPIXELFOG = ( g_pHardwareConfig->SupportsPixelShaders_2_b() && !IS_FLAG_SET( MATERIAL_VAR_VERTEXFOG ) ) ? 1 : 0 ;
+		m_nDOPIXELFOG = 0 ;
 #ifdef _DEBUG
 		m_bHARDWAREFOGBLEND = true;
 #endif // _DEBUG
@@ -147,7 +147,7 @@ public:
 		bool bAllStaticVarsDefined = m_bUSEBOUNCECOLOR && m_bFLASHLIGHT && m_bFLATTEN_STATIC_CONTROL_FLOW && m_bDOPIXELFOG && m_bHARDWAREFOGBLEND;
 		Assert( bAllStaticVarsDefined );
 #endif // _DEBUG
-		return ( 40 * m_nUSEBOUNCECOLOR ) + ( 80 * m_nFLASHLIGHT ) + ( 160 * m_nFLATTEN_STATIC_CONTROL_FLOW ) + ( 320 * m_nDOPIXELFOG ) + ( 640 * m_nHARDWAREFOGBLEND ) + 0;
+		return ( 24 * m_nUSEBOUNCECOLOR ) + ( 48 * m_nFLASHLIGHT ) + ( 96 * m_nFLATTEN_STATIC_CONTROL_FLOW ) + ( 192 * m_nDOPIXELFOG ) + ( 384 * m_nHARDWAREFOGBLEND ) + 0;
 	}
 };
 #define shaderStaticTest_character_vs30 vsh_forgot_to_set_static_USEBOUNCECOLOR + vsh_forgot_to_set_static_FLASHLIGHT + vsh_forgot_to_set_static_FLATTEN_STATIC_CONTROL_FLOW + 0
@@ -205,7 +205,7 @@ private:
 public:
 	void SetNUM_LIGHTS( int i )
 	{
-		Assert( i >= 0 && i <= 4 );
+		Assert( i >= 0 && i <= 2 );
 		m_nNUM_LIGHTS = i;
 #ifdef _DEBUG
 		m_bNUM_LIGHTS = true;
@@ -213,7 +213,7 @@ public:
 	}
 	void SetNUM_LIGHTS( bool i )
 	{
-		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 4 );
+		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 2 );
 		m_nNUM_LIGHTS = i ? 1 : 0;
 #ifdef _DEBUG
 		m_bNUM_LIGHTS = true;
@@ -270,7 +270,7 @@ public:
 		bool bAllDynamicVarsDefined = m_bCOMPRESSED_VERTS && m_bSKINNING && m_bNUM_LIGHTS && m_bDOWATERFOG;
 		Assert( bAllDynamicVarsDefined );
 #endif // _DEBUG
-		return ( 1 * m_nCOMPRESSED_VERTS ) + ( 2 * m_nSKINNING ) + ( 4 * m_nNUM_LIGHTS ) + ( 20 * m_nDOWATERFOG ) + 0;
+		return ( 1 * m_nCOMPRESSED_VERTS ) + ( 2 * m_nSKINNING ) + ( 4 * m_nNUM_LIGHTS ) + ( 12 * m_nDOWATERFOG ) + 0;
 	}
 };
 #define shaderDynamicTest_character_vs30 vsh_forgot_to_set_dynamic_COMPRESSED_VERTS + vsh_forgot_to_set_dynamic_SKINNING + vsh_forgot_to_set_dynamic_NUM_LIGHTS + 0
@@ -279,7 +279,7 @@ static const ShaderComboInformation_t s_DynamicComboArray_character_vs30[4] =
 {
 	{ "COMPRESSED_VERTS", 0, 1 },
 	{ "SKINNING", 0, 1 },
-	{ "NUM_LIGHTS", 0, 4 },
+	{ "NUM_LIGHTS", 0, 2 },
 	{ "DOWATERFOG", 0, 1 },
 };
 

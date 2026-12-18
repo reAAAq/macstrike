@@ -1,86 +1,26 @@
-// ALL SKIP STATEMENTS THAT AFFECT THIS SHADER!!!
-// ( $AMBIENTREFLECTION == 0 ) && ( $USEBOUNCECOLOR == 1 )
-// ( $BASEALPHAENVMASK == 1 ) && ( $ENVMAP == 0 )
-// ( $BUMPALPHAENVMASK == 1 ) && ( $ENVMAP == 0 )
-// ( $BASEALPHAENVMASK == 1 ) && ( $BUMPALPHAENVMASK == 1 )
-// ( $BASEALPHASELFILLUMMASK == 1) && ( $BASEALPHAENVMASK == 1 )
-// ( $BASEALPHASELFILLUMMASK == 1) && ( $BASEALPHAPHONGMASK == 1 )
-// ( $BASEALPHAENVMASK == 1 ) && ( $BASEALPHASELFILLUMMASK )
-// ( $CASCADED_SHADOW_MAPPING == 0 ) && ( $DYN_CSM_ENABLED == 1 )
-// ( $CASCADED_SHADOW_MAPPING == 0 ) && ( $CSM_MODE != 0 ) 
-// ( $DOPREVIEW == 0 ) && ( $USEPATTERN != 0 )
-// ( $DOPREVIEW == 1 ) && ( $USEBOUNCECOLOR == 1 )
-// ( $DOPREVIEW == 1 ) && ( $BASEALPHASELFILLUMMASK == 1)
-// ( $DOPREVIEW == 1 ) && ( $FAKERIM == 1 )
-// ( $DOPREVIEW == 1 ) && ( $CSM_MODE > 0 )
-// ( $DOPREVIEW == 1 ) && ( $DYN_CSM_ENALBED == 1 )
-// ( $DOPREVIEW == 1 ) && ( $NUM_LIGHTS > 1 )
-// ( $DOPREVIEW == 1 ) && ( $FLASHLIGHT == 1 )
-// ( $CASCADED_SHADOW_MAPPING > 0) && ( $FLASHLIGHT == 1 )
-// ( $DYN_CSM_ENALBED == 1 ) && ( $FLASHLIGHT == 1 )
-// ( $CSM_MODE > 0 ) && ( $FLASHLIGHT == 1 )
-// ( $FLASHLIGHTDEPTHFILTERMODE > 0 ) && ( $FLASHLIGHT == 0 )
-// ( $FLASHLIGHT == 1 ) && ( $FAKERIM == 1 )
-// defined $PIXELFOGTYPE && defined $WRITEWATERFOGTODESTALPHA && ( $PIXELFOGTYPE != 1 ) && $WRITEWATERFOGTODESTALPHA
-// defined $LIGHTING_PREVIEW && defined $FASTPATHENVMAPTINT && $LIGHTING_PREVIEW && $FASTPATHENVMAPTINT
-// defined $LIGHTING_PREVIEW && defined $FASTPATHENVMAPCONTRAST && $LIGHTING_PREVIEW && $FASTPATHENVMAPCONTRAST
-// defined $LIGHTING_PREVIEW && defined $FASTPATH && $LIGHTING_PREVIEW && $FASTPATH
-// ($FLASHLIGHT || $FLASHLIGHTSHADOWS) && $LIGHTING_PREVIEW
-// defined $PIXELFOGTYPE && defined $WRITEWATERFOGTODESTALPHA && ( $PIXELFOGTYPE != 1 ) && $WRITEWATERFOGTODESTALPHA
-// defined $LIGHTING_PREVIEW && defined $FASTPATHENVMAPTINT && $LIGHTING_PREVIEW && $FASTPATHENVMAPTINT
-// defined $LIGHTING_PREVIEW && defined $FASTPATHENVMAPCONTRAST && $LIGHTING_PREVIEW && $FASTPATHENVMAPCONTRAST
-// defined $LIGHTING_PREVIEW && defined $FASTPATH && $LIGHTING_PREVIEW && $FASTPATH
-// ($FLASHLIGHT || $FLASHLIGHTSHADOWS) && $LIGHTING_PREVIEW
-// defined $PIXELFOGTYPE && defined $WRITEWATERFOGTODESTALPHA && ( $PIXELFOGTYPE != 1 ) && $WRITEWATERFOGTODESTALPHA
-// defined $LIGHTING_PREVIEW && defined $FASTPATHENVMAPTINT && $LIGHTING_PREVIEW && $FASTPATHENVMAPTINT
-// defined $LIGHTING_PREVIEW && defined $FASTPATHENVMAPCONTRAST && $LIGHTING_PREVIEW && $FASTPATHENVMAPCONTRAST
-// defined $LIGHTING_PREVIEW && defined $FASTPATH && $LIGHTING_PREVIEW && $FASTPATH
-// ($FLASHLIGHT || $FLASHLIGHTSHADOWS) && $LIGHTING_PREVIEW
 #include "shaderlib/cshader.h"
 class character_ps30_Static_Index
 {
 private:
-	int m_nMASKS1;
+	int m_nCSM_MODE;
 #ifdef _DEBUG
-	bool m_bMASKS1;
+	bool m_bCSM_MODE;
 #endif
 public:
-	void SetMASKS1( int i )
+	void SetCSM_MODE( int i )
 	{
-		Assert( i >= 0 && i <= 1 );
-		m_nMASKS1 = i;
+		Assert( i >= 0 && i <= 3 );
+		m_nCSM_MODE = i;
 #ifdef _DEBUG
-		m_bMASKS1 = true;
+		m_bCSM_MODE = true;
 #endif
 	}
-	void SetMASKS1( bool i )
+	void SetCSM_MODE( bool i )
 	{
-		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 1 );
-		m_nMASKS1 = i ? 1 : 0;
+		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 3 );
+		m_nCSM_MODE = i ? 1 : 0;
 #ifdef _DEBUG
-		m_bMASKS1 = true;
-#endif
-	}
-private:
-	int m_nMASKS2;
-#ifdef _DEBUG
-	bool m_bMASKS2;
-#endif
-public:
-	void SetMASKS2( int i )
-	{
-		Assert( i >= 0 && i <= 1 );
-		m_nMASKS2 = i;
-#ifdef _DEBUG
-		m_bMASKS2 = true;
-#endif
-	}
-	void SetMASKS2( bool i )
-	{
-		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 1 );
-		m_nMASKS2 = i ? 1 : 0;
-#ifdef _DEBUG
-		m_bMASKS2 = true;
+		m_bCSM_MODE = true;
 #endif
 	}
 private:
@@ -370,72 +310,6 @@ public:
 #endif
 	}
 private:
-	int m_nCSM_MODE;
-#ifdef _DEBUG
-	bool m_bCSM_MODE;
-#endif
-public:
-	void SetCSM_MODE( int i )
-	{
-		Assert( i >= 0 && i <= 3 );
-		m_nCSM_MODE = i;
-#ifdef _DEBUG
-		m_bCSM_MODE = true;
-#endif
-	}
-	void SetCSM_MODE( bool i )
-	{
-		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 3 );
-		m_nCSM_MODE = i ? 1 : 0;
-#ifdef _DEBUG
-		m_bCSM_MODE = true;
-#endif
-	}
-private:
-	int m_nDOPREVIEW;
-#ifdef _DEBUG
-	bool m_bDOPREVIEW;
-#endif
-public:
-	void SetDOPREVIEW( int i )
-	{
-		Assert( i >= 0 && i <= 1 );
-		m_nDOPREVIEW = i;
-#ifdef _DEBUG
-		m_bDOPREVIEW = true;
-#endif
-	}
-	void SetDOPREVIEW( bool i )
-	{
-		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 1 );
-		m_nDOPREVIEW = i ? 1 : 0;
-#ifdef _DEBUG
-		m_bDOPREVIEW = true;
-#endif
-	}
-private:
-	int m_nUSEPATTERN;
-#ifdef _DEBUG
-	bool m_bUSEPATTERN;
-#endif
-public:
-	void SetUSEPATTERN( int i )
-	{
-		Assert( i >= 0 && i <= 4 );
-		m_nUSEPATTERN = i;
-#ifdef _DEBUG
-		m_bUSEPATTERN = true;
-#endif
-	}
-	void SetUSEPATTERN( bool i )
-	{
-		Assert( ( i ? 1 : 0 ) >= 0 && ( i ? 1 : 0 ) <= 4 );
-		m_nUSEPATTERN = i ? 1 : 0;
-#ifdef _DEBUG
-		m_bUSEPATTERN = true;
-#endif
-	}
-private:
 	int m_nFLASHLIGHT;
 #ifdef _DEBUG
 	bool m_bFLASHLIGHT;
@@ -480,17 +354,12 @@ public:
 #endif
 	}
 public:
-	// CONSTRUCTOR
 	character_ps30_Static_Index( IShaderShadow *pShaderShadow, IMaterialVar **params )
 	{
 #ifdef _DEBUG
-		m_bMASKS1 = false;
+		m_bCSM_MODE = false;
 #endif // _DEBUG
-		m_nMASKS1 = 0;
-#ifdef _DEBUG
-		m_bMASKS2 = false;
-#endif // _DEBUG
-		m_nMASKS2 = 0;
+		m_nCSM_MODE = 0;
 #ifdef _DEBUG
 		m_bFRESNELRANGESTEXTURE = false;
 #endif // _DEBUG
@@ -544,18 +413,6 @@ public:
 #endif // _DEBUG
 		m_nCASCADED_SHADOW_MAPPING = 0;
 #ifdef _DEBUG
-		m_bCSM_MODE = false;
-#endif // _DEBUG
-		m_nCSM_MODE = 0;
-#ifdef _DEBUG
-		m_bDOPREVIEW = false;
-#endif // _DEBUG
-		m_nDOPREVIEW = 0;
-#ifdef _DEBUG
-		m_bUSEPATTERN = false;
-#endif // _DEBUG
-		m_nUSEPATTERN = 0;
-#ifdef _DEBUG
 		m_bFLASHLIGHT = false;
 #endif // _DEBUG
 		m_nFLASHLIGHT = 0;
@@ -566,16 +423,14 @@ public:
 	}
 	int GetIndex()
 	{
-		// Asserts to make sure that we aren't using any skipped combinations.
-		// Asserts to make sure that we are setting all of the combination vars.
 #ifdef _DEBUG
-		bool bAllStaticVarsDefined = m_bMASKS1 && m_bMASKS2 && m_bFRESNELRANGESTEXTURE && m_bPHONGWARPTEXTURE && m_bENVMAP && m_bAMBIENTREFLECTION && m_bUSEBOUNCECOLOR && m_bANISOTROPY && m_bBASEALPHAPHONGMASK && m_bBASEALPHAENVMASK && m_bBUMPALPHAENVMASK && m_bSHADOWSATURATION && m_bBASEALPHASELFILLUMMASK && m_bFAKERIM && m_bCASCADED_SHADOW_MAPPING && m_bCSM_MODE && m_bDOPREVIEW && m_bUSEPATTERN && m_bFLASHLIGHT && m_bFLASHLIGHTDEPTHFILTERMODE;
+		bool bAllStaticVarsDefined = m_bCSM_MODE && m_bFRESNELRANGESTEXTURE && m_bPHONGWARPTEXTURE && m_bENVMAP && m_bAMBIENTREFLECTION && m_bUSEBOUNCECOLOR && m_bANISOTROPY && m_bBASEALPHAPHONGMASK && m_bBASEALPHAENVMASK && m_bBUMPALPHAENVMASK && m_bSHADOWSATURATION && m_bBASEALPHASELFILLUMMASK && m_bFAKERIM && m_bCASCADED_SHADOW_MAPPING && m_bFLASHLIGHT && m_bFLASHLIGHTDEPTHFILTERMODE;
 		Assert( bAllStaticVarsDefined );
 #endif // _DEBUG
-		return ( 40 * m_nMASKS1 ) + ( 80 * m_nMASKS2 ) + ( 160 * m_nFRESNELRANGESTEXTURE ) + ( 320 * m_nPHONGWARPTEXTURE ) + ( 640 * m_nENVMAP ) + ( 1280 * m_nAMBIENTREFLECTION ) + ( 2560 * m_nUSEBOUNCECOLOR ) + ( 5120 * m_nANISOTROPY ) + ( 10240 * m_nBASEALPHAPHONGMASK ) + ( 20480 * m_nBASEALPHAENVMASK ) + ( 40960 * m_nBUMPALPHAENVMASK ) + ( 81920 * m_nSHADOWSATURATION ) + ( 163840 * m_nBASEALPHASELFILLUMMASK ) + ( 327680 * m_nFAKERIM ) + ( 655360 * m_nCASCADED_SHADOW_MAPPING ) + ( 1310720 * m_nCSM_MODE ) + ( 5242880 * m_nDOPREVIEW ) + ( 10485760 * m_nUSEPATTERN ) + ( 52428800 * m_nFLASHLIGHT ) + ( 104857600 * m_nFLASHLIGHTDEPTHFILTERMODE ) + 0;
+		return ( 40 * m_nCSM_MODE ) + ( 160 * m_nFRESNELRANGESTEXTURE ) + ( 320 * m_nPHONGWARPTEXTURE ) + ( 640 * m_nENVMAP ) + ( 1280 * m_nAMBIENTREFLECTION ) + ( 2560 * m_nUSEBOUNCECOLOR ) + ( 5120 * m_nANISOTROPY ) + ( 10240 * m_nBASEALPHAPHONGMASK ) + ( 20480 * m_nBASEALPHAENVMASK ) + ( 40960 * m_nBUMPALPHAENVMASK ) + ( 81920 * m_nSHADOWSATURATION ) + ( 163840 * m_nBASEALPHASELFILLUMMASK ) + ( 327680 * m_nFAKERIM ) + ( 655360 * m_nCASCADED_SHADOW_MAPPING ) + ( 1310720 * m_nFLASHLIGHT ) + ( 2621440 * m_nFLASHLIGHTDEPTHFILTERMODE ) + 0;
 	}
 };
-#define shaderStaticTest_character_ps30 psh_forgot_to_set_static_MASKS1 + psh_forgot_to_set_static_MASKS2 + psh_forgot_to_set_static_FRESNELRANGESTEXTURE + psh_forgot_to_set_static_PHONGWARPTEXTURE + psh_forgot_to_set_static_ENVMAP + psh_forgot_to_set_static_AMBIENTREFLECTION + psh_forgot_to_set_static_USEBOUNCECOLOR + psh_forgot_to_set_static_ANISOTROPY + psh_forgot_to_set_static_BASEALPHAPHONGMASK + psh_forgot_to_set_static_BASEALPHAENVMASK + psh_forgot_to_set_static_BUMPALPHAENVMASK + psh_forgot_to_set_static_SHADOWSATURATION + psh_forgot_to_set_static_BASEALPHASELFILLUMMASK + psh_forgot_to_set_static_FAKERIM + psh_forgot_to_set_static_CASCADED_SHADOW_MAPPING + psh_forgot_to_set_static_CSM_MODE + psh_forgot_to_set_static_DOPREVIEW + psh_forgot_to_set_static_USEPATTERN + psh_forgot_to_set_static_FLASHLIGHT + psh_forgot_to_set_static_FLASHLIGHTDEPTHFILTERMODE + 0
+#define shaderStaticTest_character_ps30 psh_forgot_to_set_static_CSM_MODE + psh_forgot_to_set_static_FRESNELRANGESTEXTURE + psh_forgot_to_set_static_PHONGWARPTEXTURE + psh_forgot_to_set_static_ENVMAP + psh_forgot_to_set_static_AMBIENTREFLECTION + psh_forgot_to_set_static_USEBOUNCECOLOR + psh_forgot_to_set_static_ANISOTROPY + psh_forgot_to_set_static_BASEALPHAPHONGMASK + psh_forgot_to_set_static_BASEALPHAENVMASK + psh_forgot_to_set_static_BUMPALPHAENVMASK + psh_forgot_to_set_static_SHADOWSATURATION + psh_forgot_to_set_static_BASEALPHASELFILLUMMASK + psh_forgot_to_set_static_FAKERIM + psh_forgot_to_set_static_CASCADED_SHADOW_MAPPING + psh_forgot_to_set_static_FLASHLIGHT + psh_forgot_to_set_static_FLASHLIGHTDEPTHFILTERMODE + 0
 class character_ps30_Dynamic_Index
 {
 private:
@@ -735,10 +590,9 @@ static const ShaderComboInformation_t s_DynamicComboArray_character_ps30[5] =
 	{ "PIXELFOGTYPE", 0, 1 },
 };
 
-static const ShaderComboInformation_t s_StaticComboArray_character_ps30[20] = 
+static const ShaderComboInformation_t s_StaticComboArray_character_ps30[16] = 
 {
-	{ "MASKS1", 0, 1 },
-	{ "MASKS2", 0, 1 },
+	{ "CSM_MODE", 0, 3 },
 	{ "FRESNELRANGESTEXTURE", 0, 1 },
 	{ "PHONGWARPTEXTURE", 0, 1 },
 	{ "ENVMAP", 0, 1 },
@@ -752,15 +606,12 @@ static const ShaderComboInformation_t s_StaticComboArray_character_ps30[20] =
 	{ "BASEALPHASELFILLUMMASK", 0, 1 },
 	{ "FAKERIM", 0, 1 },
 	{ "CASCADED_SHADOW_MAPPING", 0, 1 },
-	{ "CSM_MODE", 0, 3 },
-	{ "DOPREVIEW", 0, 1 },
-	{ "USEPATTERN", 0, 4 },
 	{ "FLASHLIGHT", 0, 1 },
 	{ "FLASHLIGHTDEPTHFILTERMODE", 0, 3 },
 };
 static const ShaderComboSemantics_t character_ps30_combos =
 {
-	"character_ps30", s_DynamicComboArray_character_ps30, 5, s_StaticComboArray_character_ps30, 20 
+	"character_ps30", s_DynamicComboArray_character_ps30, 5, s_StaticComboArray_character_ps30, 16 
 };
 
 class ConstructMe_character_ps30
