@@ -59,3 +59,23 @@ def hudvote(p):
     for i, name in enumerate(("checkbox", "cancel")):
         box(p.root, 22+i*210, 94, 27, 27, src=p.icon(f"file://{{images}}/icons/ui/{name}.svg"))
         box(p.root, 67+i*210, 95, 140, 38, id=f"option{i}", cls="digits", style="font-size: 0.22rem;")
+
+
+@binding(None)
+def hudradio(p):
+    p.find("RadioPanel")
+    p.root.set("style", "left: 0.2rem; top: 4.7rem; width: 3.7rem; height: 3.8rem;")
+    groups = (
+        ("RADIO COMMANDS", ("Cover me", "You take the point", "Hold this position",
+                            "Regroup team", "Follow me", "Taking fire")),
+        ("GROUP COMMANDS", ("Go, go, go!", "Fall back", "Stick together team",
+                            "Get in position", "Storm the front", "Report in team")),
+        ("RESPONSES", ("Roger", "Enemy spotted", "Need backup", "Sector clear", "In position",
+                       "Reporting in", "Get out of there", "Negative", "Enemy down")))
+    for index, (title, choices) in enumerate(groups):
+        panel = box(p.root, 0, 0, 370, 88 + 32*len(choices), id=f"group{index+1}",
+                    style="background-color: #0b1520db;")
+        box(panel, 17, 10, 330, 32, style="color: #a8d4ec; font-size: 0.24rem;").text = title
+        for j, choice in enumerate(choices + ("Cancel",)):
+            key = j + 1 if j < len(choices) else 0
+            box(panel, 18, 48 + j*32, 335, 31, style="font-size: 0.21rem;").text = f"{key}    {choice}"

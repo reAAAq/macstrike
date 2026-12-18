@@ -53,6 +53,7 @@ public:
 
     CUserMessageBinder m_UMCMsgSayText2;
     CUserMessageBinder m_UMCMsgTextMsg;
+    CUserMessageBinder m_UMCMsgRadioText;
 };
 
 

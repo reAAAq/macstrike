@@ -23,6 +23,9 @@
 #include "Scaleform/HUD/sfhud_radio.h"
 #endif
 #include "cs_gamerules.h"
+#ifdef INCLUDE_ROCKETUI
+#include "RocketUI/legacy_radio.h"
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -48,6 +51,21 @@ static ConCommand radio1( "radio1", radio1_f, "Opens a radio menu" );
 static ConCommand radio2( "radio2", radio2_f, "Opens a radio menu" );
 static ConCommand radio3( "radio3", radio3_f, "Opens a radio menu" );
 static int g_whichMenu = 0;
+#ifdef INCLUDE_ROCKETUI
+int LegacyUI::RadioGroup() { return g_whichMenu; }
+void LegacyUI::CloseRadio()
+{
+	g_whichMenu = 0;
+}
+
+bool LegacyUI::RadioSlot( int slot )
+{
+	if ( !g_whichMenu || slot < 1 || slot > 10 )
+		return false;
+	engine->ClientCmd_Unrestricted( VarArgs( "menuselect %d", slot ) );
+	return true;
+}
+#endif
 
 //
 //--------------------------------------------------------------
@@ -77,6 +95,11 @@ void OpenRadioMenu( int index )
 		pRadio->ShowRadioGroup( index );
 		g_whichMenu = index;
 	}
+#elif defined( INCLUDE_ROCKETUI )
+	C_CSPlayer *player = C_CSPlayer::GetLocalCSPlayer();
+	if ( player && player->IsAlive() && CSGameRules() && !CSGameRules()->IsPlayingTraining() &&
+		LegacyUI::OpenRadio( index ) )
+		g_whichMenu = index;
 #endif
 }
 

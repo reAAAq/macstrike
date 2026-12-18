@@ -6,6 +6,9 @@
 //=============================================================================//
 #include "cbase.h"
 #include "weapon_selection.h"
+#if defined( CSTRIKE15 ) && defined( INCLUDE_ROCKETUI )
+#include "cstrike15/RocketUI/legacy_radio.h"
+#endif
 #include "hud_macros.h"
 #include "history_resource.h"
 #include "menu.h"
@@ -440,6 +443,10 @@ bool CBaseHudWeaponSelection::IsHudMenuTakingInput()
 //-----------------------------------------------------------------------------
 bool CBaseHudWeaponSelection::HandleHudMenuInput( int iSlot )
 {
+#if defined( CSTRIKE15 ) && defined( INCLUDE_ROCKETUI )
+	if ( LegacyUI::RadioSlot( iSlot ) )
+		return true;
+#endif
 	CHudMenu *pHudMenu = GET_HUDELEMENT( CHudMenu );
 	if ( !pHudMenu || !pHudMenu->IsMenuOpen() )
 		return false;

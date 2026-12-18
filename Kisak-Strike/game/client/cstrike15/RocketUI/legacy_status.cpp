@@ -2,6 +2,7 @@
 #include "cbase.h"
 #include "hud_macros.h"
 #include "legacy_ui.h"
+#include "legacy_radio.h"
 #include "c_cs_player.h"
 #include "c_playerresource.h"
 #include "voice_status.h"
@@ -10,11 +11,12 @@
 
 namespace
 {
-LegacyUI::Overlay damage, freeze, voice, hint, vote;
+LegacyUI::Overlay damage, freeze, voice, hint, vote, radio;
 struct Status
 {
     float damageUntil[4]{};
     float hintUntil = 0, voteUntil = 0, nextVoice = 0;
+    float radioUntil = 0;
     int killer = 0;
     int yes = 0, no = 0;
     bool voting = false;
@@ -124,6 +126,22 @@ bool __MsgFunc_VoteFailed( const CCSUsrMsg_VoteFailed &msg )
 }
 }
 
+bool LegacyUI::OpenRadio( int group )
+{
+    if( !Enabled() || !radio.document || group < 1 || group > 3 )
+        return false;
+    if( RadioGroup() == group )
+    {
+        CloseRadio();
+        return false;
+    }
+    status.radioUntil = gpGlobals->curtime + 8;
+    for( int i = 1; i <= 3; ++i )
+        if( auto *panel = radio.document->GetElementById( "group" + std::to_string( i ) ) )
+            panel->SetProperty( "visibility", group == i ? "visible" : "hidden" );
+    return true;
+}
+
 void RkHudRoundTimer::HookStatus()
 {
     status = Status{};
@@ -155,12 +173,18 @@ void RkHudRoundTimer::CloseStatus()
 {
     for( auto *panel : { &damage, &freeze, &voice, &hint, &vote } )
         panel->Close();
+    LegacyUI::CloseRadio();
+    radio.Close();
     status.nextVoice = 0;
 }
 
 void RkHudRoundTimer::UpdateStatus( bool visible )
 {
     const float now = gpGlobals->curtime;
+    if( LegacyUI::RadioGroup() && (!visible || !LegacyUI::Enabled() || status.radioUntil < now ||
+        !C_CSPlayer::GetLocalCSPlayer() || !C_CSPlayer::GetLocalCSPlayer()->IsAlive()) )
+        LegacyUI::CloseRadio();
+    radio.Sync( "hudradio", visible && LegacyUI::RadioGroup(), false );
     bool hit = false;
     for( float until : status.damageUntil )
         hit |= now < until;

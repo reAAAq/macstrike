@@ -3,6 +3,7 @@
 #include "cbase.h"
 #include "cs_gamerules.h"
 #include "legacy_ui.h"
+#include "voice_status.h"
 #include "hud_macros.h"
 #include "text_message.h"
 #include "c_cs_playerresource.h"
@@ -29,6 +30,30 @@ CON_COMMAND_F( rocket_hud_chat_clear, "Clears the Chat History", FCVAR_NONE )
     if( !pChat )
         return;
     pChat->ClearChatHistory();
+}
+
+static bool __MsgFunc_RadioText( const CCSUsrMsg_RadioText &msg )
+{
+    auto *chat = GET_HUDELEMENT( RkHudChat );
+    auto *voice = GetClientVoiceMgr();
+    int index = msg.client();
+    if( !chat || index <= 0 || index > gpGlobals->maxClients || msg.params_size() < 3 ||
+        (voice && (voice->IsPlayerBlocked( index ) || voice->ShouldHideCommunicationFromPlayer( index ))) )
+        return true;
+    auto localized = []( const char *token ) -> Rml::String {
+        if( const wchar_t *text = g_pVGuiLocalize->Find( token ) )
+        {
+            char buffer[512];
+            V_UnicodeToUTF8( text, buffer, sizeof(buffer) );
+            return buffer;
+        }
+        return token;
+    };
+    Rml::String name = msg.params( 0 ).c_str();
+    if( !msg.params( 1 ).empty() )
+        name += " @ " + localized( msg.params( 1 ).c_str() );
+    chat->AddChatString( name.c_str(), localized( msg.params( 2 ).c_str() ).c_str(), RkHudChat::FRIEND );
+    return true;
 }
 
 static bool __MsgFunc_SayText2( const CCSUsrMsg_SayText2 &msg )
@@ -170,11 +195,10 @@ static bool __MsgFunc_TextMsg( const CCSUsrMsg_TextMsg &msg )
         }
     }
 
-    //TODO: right now this is just ascii
     int len;
     RkHudChat* pChat;
     g_pVGuiLocalize->ConstructString( outputBuf, sizeof( outputBuf), szBuf[0], 4, szBuf[1], szBuf[2], szBuf[3], szBuf[4] );
-    g_pVGuiLocalize->ConvertUnicodeToANSI( outputBuf, szString, sizeof( szString) );
+    V_UnicodeToUTF8( outputBuf, szString, sizeof( szString) );
     len = strlen( szString );
     if ( len && szString[len-1] != '\n' && szString[len-1] != '\r' )
     {
@@ -330,6 +354,7 @@ void RkHudChat::LevelInit( void )
 {
     HOOK_MESSAGE( SayText2 );
     HOOK_MESSAGE( TextMsg );
+    HOOK_MESSAGE( RadioText );
 
     LoadRkChat();
 }
