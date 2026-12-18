@@ -257,7 +257,9 @@ void RkHudScoreboard::Update()
     {
         int ct = scoreboardData.ctScore, t = scoreboardData.tScore;
         scoreboardData.victor = ct == t ? 0 : (ct > t ? 1 : 2);
-        scoreboardData.result = ct == t ? "DRAW" : (ct > t ? "COUNTER-TERRORISTS WIN" : "TERRORISTS WIN");
+        scoreboardData.result = ct == t ? LegacyUI::Localized( "#winpanel_draw", "DRAW" )
+            : ct > t ? LegacyUI::Localized( "#SFUI_WinPanel_CT_Win", "COUNTER-TERRORISTS WIN" )
+                     : LegacyUI::Localized( "#SFUI_WinPanel_T_Win", "TERRORISTS WIN" );
         m_dataModel.DirtyVariable( "victor" );
         m_dataModel.DirtyVariable( "result" );
     }

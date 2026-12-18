@@ -18,16 +18,6 @@ static int winningTeam;
 static float winUntil, alertUntil;
 static Rml::String mvpName, alertText;
 
-static Rml::String Localized( const char *token, const char *fallback )
-{
-    const wchar_t *value = g_pVGuiLocalize->Find( token );
-    if( !value )
-        return fallback;
-    char text[256];
-    V_UnicodeToUTF8( value, text, sizeof(text) );
-    return text;
-}
-
 struct RoundTimerData
 {
     Rml::String win_text, mvp, action, alert, observed;
@@ -190,8 +180,8 @@ void RkHudRoundTimer::FireGameEvent( IGameEvent *event )
     else if( !V_strcmp( name, "bomb_planted" ) || !V_strcmp( name, "bomb_defused" ) )
     {
         alertUntil = gpGlobals->curtime + 4;
-        alertText = !V_strcmp( name, "bomb_planted" ) ? Localized( "#Time_Bomb_Planted", "Bomb planted" )
-            : Localized( "#SFUI_Notice_Bomb_Defused", "The bomb has been defused." );
+        alertText = !V_strcmp( name, "bomb_planted" ) ? LegacyUI::Localized( "#Time_Bomb_Planted", "Bomb planted" )
+            : LegacyUI::Localized( "#SFUI_Notice_Bomb_Defused", "The bomb has been defused." );
     }
 }
 
@@ -239,8 +229,8 @@ void RkHudRoundTimer::ShowPanel(bool bShow, bool force)
     {
         if( winningTeam != roundTimerData.winner )
         {
-            const auto text = winningTeam == TEAM_CT ? Localized( "#SFUI_WinPanel_CT_Win", "Counter-Terrorists Win" )
-                : Localized( "#SFUI_WinPanel_T_Win", "Terrorists Win" );
+            const auto text = winningTeam == TEAM_CT ? LegacyUI::Localized( "#SFUI_WinPanel_CT_Win", "Counter-Terrorists Win" )
+                : LegacyUI::Localized( "#SFUI_WinPanel_T_Win", "Terrorists Win" );
             update( "win_text", roundTimerData.win_text, text );
             update( "winner", roundTimerData.winner, winningTeam );
         }

@@ -21,7 +21,8 @@ playerrow:nth-child(even) .player { background-color: #ffffff0a; }
 """
     header = ET.SubElement(p.root, "div", {"class": "section", "style": "background-color: #060b0ebb;"})
     box(header, 24, 19, 780, 32, cls="digits").text = "{{map_name}}"
-    box(header, 795, 19, 260, 32, style="text-align: right;").text = "Spectators  {{num_specs}}"
+    box(header, 760, 19, 244, 32, style="text-align: right;").text = "Spectators"
+    box(header, 1015, 19, 43, 32, cls="digits").text = "{{num_specs}}"
     cells = (("Money", "balance", 480, 140), ("K", "kills", 620, 75), ("A", "assists", 695, 75),
              ("D", "deaths", 770, 75), ("Ping", "ping", 845, 95), ("Score", "score", 940, 120))
     for team, color in TEAMS:

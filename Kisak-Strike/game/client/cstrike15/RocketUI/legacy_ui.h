@@ -1,9 +1,11 @@
 #pragma once
 
 #include <rocketui/rocketui.h>
+#include <string>
 
 namespace LegacyUI
 {
+    std::string Localized( const char *token, const char *fallback );
     int Mode();
     bool Enabled();
     bool MatchEnded();

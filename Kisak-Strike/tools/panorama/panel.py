@@ -76,6 +76,13 @@ TOKENS = {
     "SMG": "SFUI_WPNHUD_SMG",
     "EQUIPMENT": "LoadoutSlot_Equipment",
     "GAME": "settings_game",
+    "Spectators": "SFUI_Scoreboard_Title_Spectators",
+    "Money": "SFUI_CT_Money_Text",
+    "K": "SFUI_Kills_Text",
+    "A": "SFUI_Assists_Text",
+    "D": "SFUI_Death_Text",
+    "Ping": "SFUI_Ping_Text",
+    "Score": "SFUI_CT_Score_Text",
 }
 
 

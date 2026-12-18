@@ -61,6 +61,16 @@ bool HasAssets( const char *name )
     return true;
 }
 
+std::string Localized( const char *token, const char *fallback )
+{
+    const wchar_t *value = g_pVGuiLocalize->Find( token );
+    if( !value || !*value )
+        return fallback;
+    char text[256];
+    V_UnicodeToUTF8( value, text, sizeof(text) );
+    return text;
+}
+
 static void Localize( Rml::ElementDocument *doc )
 {
     Rml::ElementList labels;
@@ -69,12 +79,10 @@ static void Localize( Rml::ElementDocument *doc )
     {
         auto *label = dynamic_cast<Rml::ElementText*>( node->GetFirstChild() );
         const auto token = node->GetAttribute<Rml::String>( "token", "" );
-        const wchar_t *value = g_pVGuiLocalize->Find( token.c_str() );
-        if( !label || !value || !*value )
+        if( !label )
             continue;
-        char text[512];
-        V_UnicodeToUTF8( value, text, sizeof(text) );
-        if( V_stricmp( label->GetText().c_str(), text ) )
+        const auto text = Localized( token.c_str(), label->GetText().c_str() );
+        if( label->GetText() != text )
             label->SetText( text );
     }
 }
