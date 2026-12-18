@@ -11,7 +11,7 @@ extern ConVar cl_drawhud;
 class RkHudInfoBar : public CHudElement {
 public:
     explicit RkHudInfoBar(const char *value);
-    virtual ~RkHudInfoBar();
+    ~RkHudInfoBar() noexcept override;
 
     // Overrides from CHudElement
     void LevelInit(void);
@@ -20,9 +20,19 @@ public:
     virtual bool ShouldDraw(void);
     void ShowPanel(bool bShow, bool force);
 
+    void UnloadPanels();
+
     Rml::ElementDocument *m_pInstance;
     bool		m_bVisible;
     Rml::DataModelHandle m_dataModel;
+
+private:
+    void SyncPanels( bool visible );
+    Rml::ElementDocument *m_healthPanel = nullptr;
+    int m_requestedPanels = 0;
+    float m_panelSize = 0;
+    int m_lastPlayer = -1;
+    float m_damageUntil = 0;
 
 };
 

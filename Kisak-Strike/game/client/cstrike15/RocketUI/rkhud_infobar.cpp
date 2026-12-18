@@ -3,6 +3,7 @@
 #include "cbase.h"
 #include "hud_macros.h"
 #include "c_cs_player.h"
+#include "filesystem.h"
 
 #include <tier0/valve_minmax_off.h> // included to fix an error with min/max and rocketui
 
@@ -10,10 +11,27 @@
 
 DECLARE_HUDELEMENT( RkHudInfoBar );
 
+extern ConVar cl_hud_color;
+extern ConVar cl_hud_background_alpha;
+extern ConVar cl_hud_healthammo_style;
+
+static ConVar rocket_hud_panorama( "rocket_hud_panorama", "0", FCVAR_NONE,
+    "Use converted Legacy HUD panels (1 = health/armor).", true, 0, true, 1 );
+static ConVar rocket_hud_panorama_scale( "rocket_hud_panorama_scale", "1", FCVAR_NONE,
+    "Scale the converted panels relative to the 1080p design.", true, 0.5f, true, 1.5f );
+
 // Struct layout for data-binding model.
 struct InfoBarData
 {
+    int hudColor;
+    float bgAlpha;
+    bool simpleHud;
     int hp;
+    int hpPercent;
+    int armorPercent;
+    bool critical;
+    bool damaged;
+    bool heavyArmor;
     int armor;
     bool hasHelmet;
     int ammo;
@@ -33,6 +51,14 @@ struct InfoBarData
     template<typename Visitor>
     static void ForEachField( Visitor visit )
     {
+        visit( "hud_color", &InfoBarData::hudColor );
+        visit( "bg_alpha", &InfoBarData::bgAlpha );
+        visit( "simple_hud", &InfoBarData::simpleHud );
+        visit( "hp_pct", &InfoBarData::hpPercent );
+        visit( "armor_pct", &InfoBarData::armorPercent );
+        visit( "critical", &InfoBarData::critical );
+        visit( "damaged", &InfoBarData::damaged );
+        visit( "heavy_armor", &InfoBarData::heavyArmor );
         visit( "hp", &InfoBarData::hp );
         visit( "armor", &InfoBarData::armor );
         visit( "ammo", &InfoBarData::ammo );
@@ -54,13 +80,22 @@ struct InfoBarData
 
 static InfoBarData infoBarData;
 
-static void UpdateInfoFromPlayer( const C_CSPlayer &pPlayer, Rml::DataModelHandle model )
+static void UpdateInfoFromPlayer( const C_CSPlayer &pPlayer, Rml::DataModelHandle model, bool damaged )
 {
     // Rebuild the snapshot so a lost weapon or spectator target leaves no stale state.
     InfoBarData next{};
+    next.hudColor = clamp( cl_hud_color.GetInt(), 0, 11 );
+    next.bgAlpha = cl_hud_background_alpha.GetFloat();
+    next.simpleHud = cl_hud_healthammo_style.GetBool();
     next.hp = pPlayer.GetHealth();
     next.armor = pPlayer.ArmorValue();
     next.hasHelmet = pPlayer.HasHelmet();
+    next.heavyArmor = pPlayer.HasHeavyArmor();
+    const int maxHp = MAX( 1, pPlayer.GetMaxHealth() );
+    next.hpPercent = clamp( 100 * next.hp / maxHp, 0, 100 );
+    next.armorPercent = clamp( 100 * next.armor / (next.heavyArmor ? 200 : 100), 0, 100 );
+    next.critical = next.hp * 5 <= maxHp;
+    next.damaged = damaged;
     next.fireModeString = next.primaryString = next.secondaryString = next.knifeString = " ";
 
     int flashbangAmount = 0;
@@ -164,6 +199,7 @@ static void UnloadRkInfoBar()
     if( !pInfoBar->m_pInstance )
         return;
 
+    pInfoBar->UnloadPanels();
     Rml::Context *hudCtx = RocketUI()->AccessHudContext();
     if( hudCtx )
     {
@@ -228,8 +264,8 @@ static void LoadRkInfoBar()
 }
 
 RkHudInfoBar::RkHudInfoBar(const char *value) : CHudElement( value ),
-                                                m_bVisible( false ),
-                                                m_pInstance( nullptr )
+                                                m_pInstance( nullptr ),
+                                                m_bVisible( false )
 {
     SetHiddenBits( /* HIDEHUD_MISCSTATUS */ 0 );
 }
@@ -249,7 +285,90 @@ void RkHudInfoBar::LevelShutdown()
     UnloadRkInfoBar();
 }
 
-// this is called every frame, keep that in mind.
+// These optional documents share infobar_model and the infobar's reload callback.
+static Rml::ElementDocument *LoadPanel( const char *name )
+{
+    Rml::String path = Rml::String( "panorama/" ) + name + ".rml";
+    Rml::ElementDocument *doc = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_HUD, path.c_str(), nullptr, nullptr );
+    if( doc )
+    {
+        Rml::Element *root = doc->GetElementById( name );
+        Rml::ElementList images;
+        doc->GetElementsByTagName( images, "img" );
+        bool valid = root && root->GetDataModel() && !images.empty();
+        for( auto *image : images )
+        {
+            const auto src = image->GetAttribute<Rml::String>( "src", "" );
+            if( src.empty() || !g_pFullFileSystem->FileExists( ("rocketui/panorama/" + src).c_str(), "GAME" ) )
+            {
+                valid = false;
+                break;
+            }
+        }
+        if( valid )
+            return doc;
+        doc->Close();
+    }
+    Warning( "[RocketUI] Incomplete %s cache, keeping the existing HUD.\n", name );
+    return nullptr;
+}
+
+static void ClosePanel( Rml::ElementDocument *&panel )
+{
+    if( panel )
+        panel->Close();
+    panel = nullptr;
+}
+
+void RkHudInfoBar::UnloadPanels()
+{
+    ClosePanel( m_healthPanel );
+    m_requestedPanels = 0;
+    m_panelSize = 0;
+    m_lastPlayer = -1;
+    m_damageUntil = 0;
+}
+
+void RkHudInfoBar::SyncPanels( bool visible )
+{
+    const int requested = rocket_hud_panorama.GetInt();
+    const int changed = requested ^ m_requestedPanels;
+    if( changed & 1 )
+    {
+        // Keep the old columns in flow so the inventory never shifts or disappears.
+        auto *hp = m_pInstance->GetElementById( "HP" );
+        auto *ap = m_pInstance->GetElementById( "AP" );
+        if( hp && ap )
+        {
+            if( requested & 1 )
+                m_healthPanel = LoadPanel( "hudhealtharmor" );
+            else
+                ClosePanel( m_healthPanel );
+            const char *state = m_healthPanel ? "hidden" : "visible";
+            hp->GetParentNode()->SetProperty( "visibility", state );
+            ap->GetParentNode()->SetProperty( "visibility", state );
+        }
+    }
+    m_requestedPanels = requested;
+    if( !requested )
+        return;
+
+    const float size = RocketUI()->AccessHudContext()->GetDimensions().y *
+                       rocket_hud_panorama_scale.GetFloat() * (100.0f / 1080);
+    if( m_healthPanel )
+    {
+        if( changed || size != m_panelSize )
+            m_healthPanel->SetProperty( Rml::PropertyId::FontSize, Rml::Property( size, Rml::Property::PX ) );
+        if( (changed & 1) || visible != m_bVisible )
+        {
+            if( visible )
+                m_healthPanel->Show( Rml::ModalFlag::None, Rml::FocusFlag::None );
+            else
+                m_healthPanel->Hide();
+        }
+    }
+    m_panelSize = size;
+}
 void RkHudInfoBar::ShowPanel(bool bShow, bool force)
 {
     if( !m_pInstance )
@@ -257,9 +376,15 @@ void RkHudInfoBar::ShowPanel(bool bShow, bool force)
 
     C_CSPlayer *player = bShow ? GetHudPlayer() : nullptr;
     bShow = player && player->IsAlive();
+    SyncPanels( bShow );
     if( bShow )
     {
-        UpdateInfoFromPlayer( *player, m_dataModel );
+        if( !m_bVisible || player->entindex() != m_lastPlayer )
+            m_damageUntil = 0;
+        else if( player->GetHealth() < infoBarData.hp )
+            m_damageUntil = gpGlobals->curtime + 0.3f;
+        m_lastPlayer = player->entindex();
+        UpdateInfoFromPlayer( *player, m_dataModel, gpGlobals->curtime < m_damageUntil );
         if( !m_bVisible )
             m_pInstance->Show( Rml::ModalFlag::None, Rml::FocusFlag::None );
     }
