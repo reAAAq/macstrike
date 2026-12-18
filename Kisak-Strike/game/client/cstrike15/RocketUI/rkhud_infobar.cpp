@@ -5,6 +5,7 @@
 #include "rkhud_chat.h"
 #include "c_cs_player.h"
 #include "filesystem.h"
+#include "tier1/KeyValues.h"
 
 #include <tier0/valve_minmax_off.h> // included to fix an error with min/max and rocketui
 
@@ -316,29 +317,38 @@ void RkHudInfoBar::LevelShutdown()
     UnloadRkInfoBar();
 }
 
+// A failed RmlUi texture load is cached until shutdown. Check the generated
+// files first so restoring a missing icon and toggling the panel can recover.
+static bool HasPanelAssets( const char *name )
+{
+    const Rml::String base = "rocketui/panorama/";
+    KeyValues::AutoDelete manifest( "HudAssets" );
+    if( !manifest->LoadFromFile( g_pFullFileSystem, (base + name + ".vdf").c_str(), "GAME" ) ||
+        !manifest->GetFirstValue() )
+        return false;
+    FOR_EACH_VALUE( manifest, file )
+    {
+        int length = file->GetInt();
+        if( length <= 0 || g_pFullFileSystem->Size( (base + file->GetName()).c_str(), "GAME" ) != (unsigned)length )
+            return false;
+    }
+    return true;
+}
+
 // These optional documents share infobar_model and the infobar's reload callback.
 static Rml::ElementDocument *LoadPanel( const char *name )
 {
-    Rml::String path = Rml::String( "panorama/" ) + name + ".rml";
-    Rml::ElementDocument *doc = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_HUD, path.c_str(), nullptr, nullptr );
-    if( doc )
+    if( HasPanelAssets( name ) )
     {
-        Rml::Element *root = doc->GetElementById( name );
-        Rml::ElementList images;
-        doc->GetElementsByTagName( images, "img" );
-        bool valid = root && root->GetDataModel() && !images.empty();
-        for( auto *image : images )
+        const Rml::String path = Rml::String( "panorama/" ) + name + ".rml";
+        auto *doc = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_HUD, path.c_str(), nullptr, nullptr );
+        if( doc )
         {
-            const auto src = image->GetAttribute<Rml::String>( "src", "" );
-            if( src.empty() || !g_pFullFileSystem->FileExists( ("rocketui/panorama/" + src).c_str(), "GAME" ) )
-            {
-                valid = false;
-                break;
-            }
+            Rml::Element *root = doc->GetElementById( name );
+            if( root && root->GetDataModel() )
+                return doc;
+            doc->Close();
         }
-        if( valid )
-            return doc;
-        doc->Close();
     }
     Warning( "[RocketUI] Incomplete %s cache, keeping the existing HUD.\n", name );
     return nullptr;
