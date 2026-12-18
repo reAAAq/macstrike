@@ -1,0 +1,23 @@
+"""Preserve RocketUI input and history while using the Legacy chat layout."""
+import xml.etree.ElementTree as ET
+
+from panel import binding, rem
+
+
+@binding(None)
+def hudchat(p):
+    p.style.text = f"""
+body {{ position: absolute; left: 1%; top: 79%; width: {rem(p.px('#ChatFG', 'width'))};
+       height: 20%; font-family: Lato; overflow: hidden; pointer-events: none; }}
+#hudchat {{ display: block; width: 100%; height: 100%; font-size: {rem(p.px('#ChatHistoryText', 'font-size'))}; }}
+#chat_lines {{ display: block; height: 80%; overflow: hidden; font-effect: shadow(1px 1px #000c); }}
+.chat_line {{ display: block; }}
+.chat_username_friend {{ color: #b5d4ee; }}
+.chat_username_foe {{ color: #ead18a; }}
+#chat_input {{ display: block; width: 98%; height: 18%; visibility: hidden; background-color: #000b; }}
+.open {{ background-color: #111924cc; pointer-events: auto; }}
+.open #chat_input {{ visibility: visible; }}
+.open #chat_lines {{ overflow-y: auto; }}
+"""
+    ET.SubElement(p.root, "div", id="chat_lines")
+    ET.SubElement(p.root, "input", id="chat_input", type="text", name="chat_input", maxlength="127")

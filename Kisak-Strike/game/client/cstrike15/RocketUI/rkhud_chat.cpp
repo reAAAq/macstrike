@@ -2,6 +2,7 @@
 
 #include "cbase.h"
 #include "cs_gamerules.h"
+#include "legacy_ui.h"
 #include "hud_macros.h"
 #include "text_message.h"
 #include "c_cs_playerresource.h"
@@ -13,6 +14,10 @@
 #include "rkpanel_popup.h"
 
 DECLARE_HUDELEMENT( RkHudChat );
+
+static bool legacyChat;
+static float chatUntil;
+static float chatSize;
 
 ConVar rocket_hud_chat_idle_opacity( "rocket_hud_chat_idle_opacity", "0.2", 0, "The Opacity of the Chat while it is not active" );
 ConVar rocket_hud_chat_active_opacity( "rocket_hud_chat_active_opacity", "0.7", 0, "The Opacity of the Chat while typing/new message" );
@@ -272,7 +277,10 @@ static void LoadRkChat()
         return;
     }
 
-    pChat->m_pInstance = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_HUD, "hud_chat.rml", LoadRkChat, UnloadRkChat );
+    legacyChat = LegacyUI::Enabled() && LegacyUI::HasAssets( "hudchat" );
+    chatUntil = chatSize = 0;
+    pChat->m_pInstance = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_HUD,
+        legacyChat ? "panorama/hudchat.rml" : "hud_chat.rml", LoadRkChat, UnloadRkChat );
 
     if( !pChat->m_pInstance )
     {
@@ -298,7 +306,7 @@ static void LoadRkChat()
     pChat->m_pInstance->AddEventListener( Rml::EventId::Keydown, &chatEventListener );
     pChat->m_elemChatInput->AddEventListener( Rml::EventId::Keydown, &chatEventListener );
 
-    pChat->m_pInstance->Show();
+    LegacyUI::Show( pChat->m_pInstance, true );
 }
 
 // Called on program startup by a Macro with the HUD UI system
@@ -342,6 +350,11 @@ void RkHudChat::ShowPanel(bool bShow, bool force)
     if( !m_pInstance )
         return;
 
+    if( legacyChat && chatSize != LegacyUI::Size() )
+    {
+        chatSize = LegacyUI::Size();
+        LegacyUI::SetSize( m_pInstance, chatSize );
+    }
     if( bShow )
     {
         if( !m_bVisible )
@@ -358,10 +371,19 @@ void RkHudChat::ShowPanel(bool bShow, bool force)
         if( m_bVisible )
         {
             m_bVisible = false;
+            if( legacyChat )
+                m_pInstance->SetClass( "open", false );
             m_bGrabbingInput = false;
             RocketUI()->DenyInputToGame( false, "Hud_Chat" );
         }
 
+        if( legacyChat )
+        {
+            const float alpha = cl_drawhud.GetBool() ? clamp( chatUntil - gpGlobals->curtime, 0.f, 1.f ) : 0.f;
+            if( m_pInstance->GetProperty( "opacity" )->Get<float>() != alpha )
+                m_pInstance->SetProperty( Rml::PropertyId::Opacity, Rml::Property( alpha, Rml::Property::NUMBER ) );
+            return;
+        }
         // Do a fade out to the idle opacity level.
         float currentOpacity = m_pInstance->GetProperty("opacity")->Get<float>();
         if( currentOpacity > rocket_hud_chat_idle_opacity.GetFloat() )
@@ -396,6 +418,8 @@ void RkHudChat::StartMessageMode( int mode )
 
     m_iMode = mode;
 
+    if( legacyChat )
+        m_pInstance->SetClass( "open", true );
     m_elemChatInput->Focus();
 }
 
@@ -427,6 +451,9 @@ void RkHudChat::ClearChatHistory()
 
 void RkHudChat::AddChatString( const char *username, const char *message, MessageSender sender )
 {
+    if( !m_pInstance || !message )
+        return;
+    chatUntil = gpGlobals->curtime + 7;
     // Max Number of Entries, delete old ones if needed.
     m_iNumEntries++;
     if( m_iNumEntries > rocket_hud_chat_max_entries.GetInt() )
@@ -434,14 +461,11 @@ void RkHudChat::AddChatString( const char *username, const char *message, Messag
         ClearChatHistory();
     }
 
-    Rml::ElementPtr chatLine = m_pInstance->CreateElement("#text");
-    Rml::ElementPtr br = m_pInstance->CreateElement("br");
-
-    if( !chatLine || !br )
+    Rml::ElementPtr chatLine = m_pInstance->CreateElement("div");
+    if( !chatLine )
         return;
-
     chatLine->SetClass("chat_line", true);
-    chatLine->AppendChild( std::move(br) );
+    chatLine->SetProperty( "display", "block" );
 
     if( username )
     {
@@ -486,7 +510,8 @@ void RkHudChat::AddChatString( const char *username, const char *message, Messag
     // Update the document so the scrollbar will take the new elements into account.
     m_pInstance->UpdateDocument();
     // Scroll to the bottom (1.0)
-    m_pInstance->SetScrollTop( 1.0f * ( m_pInstance->GetScrollHeight() ) - m_pInstance->GetClientHeight() );
+    auto *scroll = legacyChat ? m_elemChatLines : m_pInstance;
+    scroll->SetScrollTop( scroll->GetScrollHeight() - scroll->GetClientHeight() );
 }
 
 void RkHudChat::AddChatString( const wchar_t *username, const wchar_t *message, MessageSender sender )
