@@ -39,3 +39,17 @@ playerrow:nth-child(even) .player { background-color: #ffffff0a; }
         for _, key, x, w in cells:
             style = "color: #a7d98e;" if key == "balance" else ""
             box(row, x, 0, w, 43, cls="stat", style=style).text = "{{person."+key+"}}"
+
+
+@binding("scoreboard_model", "layout/endofmatch-win.xml")
+def endofmatch(p):
+    p.find("WinTeamName")
+    p.root.set("style", "left: 50%; top: 6%; width: 10.8rem; margin-left: -5.4rem; height: 0.8rem; "
+                        "background-color: #0a1420ee;")
+    for i, (team, color) in enumerate(TEAMS):
+        box(p.root, 22, 11, 58, 58, src=p.icon(f"file://{{images}}/icons/{team}_logo.svg"),
+            data_if=f"victor == {i+1}")
+    box(p.root, 106, 17, 705, 58, cls="digits", id="WinTeamName",
+        style="font-size: 0.4rem;").text = "{{result}}"
+    box(p.root, 799, 15, 250, 55, cls="digits",
+        style="font-size: 0.43rem; text-align: right;").text = "{{ct_score}}   -   {{t_score}}"

@@ -13,7 +13,7 @@ from inventory import hudgameicons, hudmoney, hudweaponselection, kill_count
 from menus import loadingscreen, mainmenu, pausemenu, settings, teamselectmenu
 from notices import huddeathnotice
 from radar import hudradar
-from scoreboard import scoreboard
+from scoreboard import endofmatch, scoreboard
 from shop import buymenu
 from status_panels import (huddamageindicator, hudfreezepanel, hudhinttext, hudradio,
                            hudvoicestatus, hudvote)
@@ -165,7 +165,7 @@ PANELS = {
     **{fn.__name__: fn for fn in (
         hudgameicons, hudmoney, hudweaponselection, hudradar, hudchat, hudteamcounter, huddeathnotice,
         hudalerts, hudprogressbar, hudspecplayer, hudwinpanel, huddamageindicator,
-        hudfreezepanel, hudhinttext, hudradio, hudvoicestatus, hudvote, scoreboard,
+        hudfreezepanel, hudhinttext, hudradio, hudvoicestatus, hudvote, scoreboard, endofmatch,
         loadingscreen, teamselectmenu, buymenu, pausemenu, mainmenu, settings,
     )},
 }

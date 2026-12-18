@@ -16,7 +16,9 @@
 DECLARE_HUDELEMENT( RkHudScoreboard );
 
 // Struct layout for data-binding model.
-static LegacyUI::Overlay board;
+static LegacyUI::Overlay board, match;
+static bool matchEnded;
+static float nextUpdate;
 
 struct PlayerEntry
 {
@@ -35,7 +37,8 @@ struct PlayerEntry
 };
 struct ScoreboardData
 {
-    Rml::String mapName;
+    Rml::String mapName, result;
+    int victor;
     int tScore;
     int ctScore;
     int numSpecs;
@@ -57,6 +60,7 @@ static void UnloadRkScoreboard()
         return;
 
     Rml::Context *hudCtx = RocketUI()->AccessHudContext();
+    match.Close();
     board.Close();
     pScoreboard->m_bVisible = false;
     if( hudCtx )
@@ -118,6 +122,8 @@ static void LoadRkScoreboard()
     constructor.RegisterArray<Rml::Vector<PlayerEntry>>();
 
     // Bind the two PlayerEntry arrays of players
+    constructor.Bind("victor", &scoreboardData.victor);
+    constructor.Bind("result", &scoreboardData.result);
     constructor.Bind("map_name", &scoreboardData.mapName);
     constructor.Bind("ctplayers", &scoreboardData.ctPlayers);
     constructor.Bind("tplayers", &scoreboardData.tPlayers);
@@ -167,11 +173,22 @@ RkHudScoreboard::~RkHudScoreboard() noexcept
 
 void RkHudScoreboard::LevelInit()
 {
+    matchEnded = false;
+    nextUpdate = 0;
+    for( auto name : { "cs_win_panel_match", "cs_match_end_restart", "round_start" } )
+        ListenForGameEvent( name );
     LoadRkScoreboard();
+}
+
+void RkHudScoreboard::FireGameEvent( IGameEvent *event )
+{
+    matchEnded = !V_strcmp( event->GetName(), "cs_win_panel_match" );
+    nextUpdate = 0;
 }
 
 void RkHudScoreboard::LevelShutdown()
 {
+    StopListeningForAllEvents();
     UnloadRkScoreboard();
 }
 
@@ -182,7 +199,17 @@ void RkHudScoreboard::Update()
     if( !gr || !local )
         return;
 
-    scoreboardData.mapName = engine->GetLevelNameShort();
+    const char *level = engine->GetLevelNameShort();
+    scoreboardData.mapName = level;
+    if( CSGameRules() )
+    {
+        if( const auto *title = CSGameRules()->GetFriendlyMapName( level ) )
+        {
+            char text[128];
+            V_UnicodeToUTF8( title, text, sizeof(text) );
+            scoreboardData.mapName = text;
+        }
+    }
     scoreboardData.ctPlayers.clear();
     scoreboardData.tPlayers.clear();
     scoreboardData.numSpecs = 0;
@@ -225,7 +252,14 @@ void RkHudScoreboard::Update()
     scoreboardData.ctScore = gr->GetTeamScore( TEAM_CT );
     scoreboardData.tScore = gr->GetTeamScore( TEAM_TERRORIST );
 
-    // Dirty the variables to note change.
+    if( matchEnded )
+    {
+        int ct = scoreboardData.ctScore, t = scoreboardData.tScore;
+        scoreboardData.victor = ct == t ? 0 : (ct > t ? 1 : 2);
+        scoreboardData.result = ct == t ? "DRAW" : (ct > t ? "COUNTER-TERRORISTS WIN" : "TERRORISTS WIN");
+        m_dataModel.DirtyVariable( "victor" );
+        m_dataModel.DirtyVariable( "result" );
+    }
     m_dataModel.DirtyVariable( "ct_score" );
     m_dataModel.DirtyVariable( "t_score" );
     m_dataModel.DirtyVariable( "num_specs" );
@@ -242,13 +276,20 @@ void RkHudScoreboard::ShowPanel( bool bShow, bool force )
     if( !m_pInstance )
         return;
 
+    const bool opening = !board.document;
     const bool converted = board.Sync( "scoreboard", bShow );
+    match.Sync( "endofmatch", bShow && matchEnded );
+    if( !bShow || opening )
+        nextUpdate = 0;
     const bool base = bShow && !converted;
     if( m_bVisible != base )
         LegacyUI::Show( m_pInstance, base );
     m_bVisible = base;
-    if( bShow )
+    if( bShow && (nextUpdate <= gpGlobals->curtime || nextUpdate > gpGlobals->curtime + .2f) )
+    {
         Update();
+        nextUpdate = gpGlobals->curtime + .1f;
+    }
 }
 
 void RkHudScoreboard::SetActive(bool bActive)
@@ -261,7 +302,7 @@ bool RkHudScoreboard::ShouldDraw()
 {
     int buttons = input->GetButtonBits( false );
 
-    if( !(buttons & IN_SCORE) )
+    if( !(buttons & IN_SCORE) && !(matchEnded && LegacyUI::Enabled()) )
         return false;
 
     return cl_drawhud.GetBool() && CHudElement::ShouldDraw();
