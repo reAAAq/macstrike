@@ -594,6 +594,15 @@ IPhysicsObject *PhysCreateWorld_Shared( CBaseEntity *pWorld, vcollide_t *pWorldC
 	params.pGameData = static_cast<void *>(pWorld);
 	params.pName = "world";
 
+	if ( !pWorldCollide || pWorldCollide->solidCount <= 0 || !pWorldCollide->solids )
+	{
+		CPhysCollide *pFallbackBox = PhysCreateBbox( Vector( -512, -512, -64 ), Vector( 512, 512, 0 ) );
+		IPhysicsObject *pFallbackWorld = physenv->CreatePolyObjectStatic( pFallbackBox, surfaceData, vec3_origin, vec3_angle, &params );
+		if ( pFallbackWorld )
+			pFallbackWorld->SetCallbackFlags( pFallbackWorld->GetCallbackFlags() | CALLBACK_NEVER_DELETED );
+		return pFallbackWorld;
+	}
+
 	IPhysicsObject *pWorldPhysics = physenv->CreatePolyObjectStatic( 
 		pWorldCollide->solids[0], surfaceData, vec3_origin, vec3_angle, &params );
 

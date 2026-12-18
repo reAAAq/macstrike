@@ -1367,19 +1367,25 @@ CEG_NOINLINE void CServerGameDLL::ServerActivate( edict_t *pEdictList, int edict
 	CBaseEntity::SetAllowPrecache( false );
 
 	// only display the think limit when the game is run with "developer" mode set
-	if ( !g_pDeveloper->GetInt() )
+	if ( g_pDeveloper && !g_pDeveloper->GetInt() )
 	{
 		think_limit.SetValue( 0 );
 	}
 
 #ifndef _XBOX
 	// load the Navigation Mesh for this map
-	TheNavMesh->Load();
-	TheNavMesh->OnServerActivate();
+	if ( TheNavMesh )
+	{
+		TheNavMesh->Load();
+		TheNavMesh->OnServerActivate();
+	}
 #endif
 
 #if defined( CSTRIKE_DLL ) // BOTPORT: TODO: move these ifdefs out
-	TheBots->ServerActivate();
+	if ( TheBots )
+	{
+		TheBots->ServerActivate();
+	}
 #endif
 }
 
@@ -1469,7 +1475,8 @@ void CServerGameDLL::GameFrame( bool simulating )
 		GameStartFrame();
 
 
-		TheNavMesh->Update();
+		if ( TheNavMesh )
+			TheNavMesh->Update();
 
 		{
 			VPROF( "gamestatsuploader->UpdateConnection" );
