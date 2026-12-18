@@ -100,3 +100,27 @@ def pausemenu(p):
                                            ("disconnect", "DISCONNECT", "leave"))):
         node = button(side, "pm_" + key, title, 37, 315 + 95*i, 395, 76)
         box(node, 22, 20, 36, 36, src=p.icon("file://{images}/icons/ui/" + icon + ".svg"))
+
+
+@binding(None, "layout/mainmenu.xml")
+def mainmenu(p):
+    screen(p)
+    p.find("MainMenuNavBarPlay")
+    p.find("MainMenuNavBarSettings")
+    backdrop(p, "#071523b9")
+    group = center(p, 1220, 840, "#09131ee0")
+    box(group, 46, 38, 246, 105, src=p.icon("file://{images}/icons/ui/csgologo.svg"))
+    box(group, 325, 70, 535, 58, cls="title").text = "PRACTICE WITH BOTS"
+    button(group, "options-menu-btn", "SETTINGS", 940, 55, 224)
+    levels = maps(p)
+    for i, level in enumerate(levels[:8]):
+        x, y = 46 + 285*(i % 4), 184 + 275*(i // 4)
+        node = button(group, "map-" + level, "", x, y, 268, 251)
+        node.remove(node[0])
+        box(node, 0, 0, 268, 151, src=photo(p, level, "360p"))
+        badge = f"map_icons/map_icon_{level}.png"
+        if badge in p.images.index:
+            box(node, 14, 119, 76, 76, src=p.icon("file://{images}/" + badge))
+        box(node, 14, 201, 241, 38, style="font-size: 0.29rem;").text = level.split("_", 1)[-1].upper()
+    box(group, 46, 760, 850, 46, cls="accent", style="font-size: 0.23rem;").text = "Select a map to start a local match."
+    button(group, "quit-menu-btn", "QUIT", 940, 740, 224)

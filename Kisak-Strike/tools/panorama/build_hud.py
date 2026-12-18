@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from assets import Images, Panorama
+from menus import mainmenu
 from menus import pausemenu
 from menus import teamselectmenu
 from menus import loadingscreen
@@ -157,6 +158,7 @@ def weapon_panel(panel):
 
 
 PANELS = {"hudhealtharmor": health_armor, "hudweaponpanel": weapon_panel}
+PANELS["mainmenu"] = mainmenu
 PANELS["pausemenu"] = pausemenu
 PANELS["teamselectmenu"] = teamselectmenu
 PANELS["loadingscreen"] = loadingscreen

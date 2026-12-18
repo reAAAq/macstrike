@@ -1,4 +1,7 @@
 #include "rkmenu_main.h"
+#include "legacy_ui.h"
+#include "cdll_client_int.h"
+#include "filesystem.h"
 
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
 
@@ -13,8 +16,22 @@ class MainMenuEventListener : public Rml::EventListener
 public:
     void ProcessEvent(Rml::Event &keyevent) override
     {
-        // Click event on options menu button.
-        RocketOptionsDocument::ShowPanel( true );
+        auto *button = keyevent.GetCurrentElement();
+        if( !button )
+            return;
+        const auto &id = button->GetId();
+        if( id == "options-menu-btn" )
+            RocketOptionsDocument::ShowPanel( true );
+        else if( id == "quit-menu-btn" )
+            engine->ClientCmd_Unrestricted( "quit" );
+        else if( id.compare( 0, 4, "map-" ) == 0 )
+        {
+            const auto level = id.substr( 4 );
+            if( !level.empty() && level.size() < 64 &&
+                level.find_first_not_of( "abcdefghijklmnopqrstuvwxyz0123456789_" ) == Rml::String::npos &&
+                g_pFullFileSystem->FileExists( ("maps/" + level + ".bsp").c_str(), "GAME" ) )
+                engine->ClientCmd_Unrestricted( ("bot_quota_mode fill;bot_quota 10;map " + level).c_str() );
+        }
         keyevent.StopPropagation();
     }
 };
@@ -28,19 +45,19 @@ void RocketMainMenuDocument::LoadDialog()
 {
     if( !m_pInstance )
     {
-        m_pInstance = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_MENU, "menu.rml", RocketMainMenuDocument::LoadDialog, RocketMainMenuDocument::UnloadDialog );
-        m_pInstance->Show();
-        if( !grabbingInput )
-        {
-            RocketUI()->DenyInputToGame( true, "MainMenu" );
-            grabbingInput = true;
-        }
+        m_pInstance = LegacyUI::Menu( ROCKET_CONTEXT_MENU, "mainmenu", "menu.rml", RocketMainMenuDocument::LoadDialog, RocketMainMenuDocument::UnloadDialog );
         if( !m_pInstance )
         {
             Error("Couldn't create rocketui menu!\n");
             /* Exit */
         }
-        m_pInstance->GetElementById("options-menu-btn")->AddEventListener(Rml::EventId::Click, &mainMenuEventListener);
+        Rml::ElementList buttons;
+        m_pInstance->GetElementsByTagName( buttons, "button" );
+        if( buttons.empty() )
+            buttons.push_back( m_pInstance->GetElementById( "options-menu-btn" ) );
+        for( auto *button : buttons )
+            button->AddEventListener( Rml::EventId::Click, &mainMenuEventListener );
+        ShowPanel( true );
     }
 }
 
@@ -48,7 +65,6 @@ void RocketMainMenuDocument::UnloadDialog()
 {
     if( m_pInstance )
     {
-        m_pInstance->GetElementById("options-menu-btn")->RemoveEventListener(Rml::EventId::Click, &mainMenuEventListener);
         m_pInstance->Close();
         m_pInstance = nullptr;
         if( grabbingInput )
