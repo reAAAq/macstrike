@@ -27,6 +27,7 @@ RocketRender::RocketRender() { }
 
 void RocketRender::PrepareGLState()
 {
+    glUseProgram(0);
     glActiveTexture(GL_TEXTURE0);
     glDisable(GL_CULL_FACE);
 
@@ -93,6 +94,15 @@ void RocketRender::PrepareGLState()
     //glStencilFunc( GL_GEQUAL, 253, -1 );
     //glAlphaFunc(GL_GEQUAL, 0);
 
+}
+
+void RocketRender::UnprepareGLState()
+{
+    glDisableClientState(GL_VERTEX_ARRAY);
+    glDisableClientState(GL_COLOR_ARRAY);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glDisableClientState(GL_NORMAL_ARRAY);
+    glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 void RocketRender::RenderGeometry( Rml::Vertex *vertices, int num_vertices, int *indices, int num_indices,
