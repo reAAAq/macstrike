@@ -205,12 +205,12 @@ Rml::ElementPtr KisakConvarSettingEnumInstancer::InstanceElement(Rml::Element *p
         }
     }
 
-    // if we didn't find the value, it means the convar is currently assigned to a value that isn't in the .rml
-    // Add a "Choose" option and set it as selected
+    // Preserve custom or auto-detected values without changing the convar on load.
     if( !foundValue )
     {
-        settingEnum->m_pElemSelect->Add("Choose...", "none");
-        settingEnum->m_pElemSelect->SetSelection( settingEnum->m_enumValuesCount );
+        const int actual = settingEnum->m_refConvar->GetInt();
+        const int index = settingEnum->m_pElemSelect->Add( Rml::ToString( actual ), Rml::ToString( actual ) );
+        settingEnum->m_pElemSelect->SetSelection( index );
     }
     return Rml::ElementPtr( settingEnum );
 }
