@@ -22,6 +22,9 @@ ConVar snd_max_pitch_shift_inaccuracy("snd_max_pitch_shift_inaccuracy", "0.08", 
 
 #ifdef CLIENT_DLL
 
+// CS_update_weapon scales the sound crossfade distances by this value.
+ConVar weapon_sound_falloff_multiplier( "weapon_sound_falloff_multiplier", "1.0", FCVAR_CHEAT, "Scale the distance thresholds for weapon sound falloff." );
+
 #include "fx_impact.h"
 #include "c_rumble.h"
 #include "inputsystem/iinputsystem.h"
