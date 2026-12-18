@@ -63,6 +63,7 @@ static void UnloadRkRoundTimer()
     if( !pRoundTimer->m_pInstance )
         return;
 
+    pRoundTimer->CloseStatus();
     spectator.Close();
     alerts.Close();
     progressBar.Close();
@@ -156,6 +157,7 @@ RkHudRoundTimer::~RkHudRoundTimer() noexcept
 
 void RkHudRoundTimer::LevelInit()
 {
+    HookStatus();
     winningTeam = 0;
     winUntil = alertUntil = 0;
     mvpName.clear();
@@ -166,6 +168,7 @@ void RkHudRoundTimer::LevelInit()
 
 void RkHudRoundTimer::FireGameEvent( IGameEvent *event )
 {
+    StatusEvent( event );
     const char *name = event->GetName();
     if( !V_strcmp( name, "round_start" ) )
     {
@@ -204,6 +207,7 @@ void RkHudRoundTimer::ShowPanel(bool bShow, bool force)
         return;
 
     bShow = bShow && CSGameRules() && g_PR;
+    UpdateStatus( bShow );
     const bool converted = teamCounter.Sync( "hudteamcounter", bShow );
     C_CSPlayer *subject = bShow && LegacyUI::Enabled() ? GetHudPlayer() : nullptr;
     const bool showWin = bShow && gpGlobals->curtime < winUntil &&

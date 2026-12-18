@@ -1,0 +1,213 @@
+#include "rkhud_roundtimer.h"
+#include "cbase.h"
+#include "hud_macros.h"
+#include "legacy_ui.h"
+#include "c_cs_player.h"
+#include "c_playerresource.h"
+#include "voice_status.h"
+#include <tier0/valve_minmax_off.h>
+#include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
+
+namespace
+{
+LegacyUI::Overlay damage, freeze, voice, hint, vote;
+struct Status
+{
+    float damageUntil[4]{};
+    float hintUntil = 0, voteUntil = 0, nextVoice = 0;
+    int killer = 0;
+    int yes = 0, no = 0;
+    bool voting = false;
+    Rml::String message, question;
+} status;
+
+void Label( Rml::ElementDocument *doc, const Rml::String &id, const Rml::String &value )
+{
+    auto *element = doc->GetElementById( id );
+    if( !element )
+        return;
+    // Server-provided strings are always plain text, never parsed as markup.
+    if( !element->GetFirstChild() )
+        element->AppendChild( doc->CreateElement( "#text" ) );
+    auto *label = dynamic_cast<Rml::ElementText*>( element->GetFirstChild() );
+    if( label && label->GetText() != value )
+        label->SetText( value );
+}
+
+Rml::String Translate( const char *text )
+{
+    if( text && *text )
+    {
+        if( const auto *value = g_pVGuiLocalize->Find( text ) )
+        {
+            char result[1024];
+            V_UnicodeToUTF8( value, result, sizeof(result) );
+            return result;
+        }
+        return text;
+    }
+    return "";
+}
+
+bool __MsgFunc_Damage( const CCSUsrMsg_Damage &msg )
+{
+    auto *player = GetHudPlayer();
+    if( !player || msg.victim_entindex() != player->entindex() || msg.amount() <= 0 )
+        return true;
+    const auto &pos = msg.inflictor_world_pos();
+    Vector hit( pos.x(), pos.y(), pos.z() );
+    Vector delta = hit - player->GetRenderOrigin();
+    const bool near = hit == vec3_origin || VectorNormalize( delta ) < 50;
+    Vector forward, right;
+    AngleVectors( player->EyeAngles(), &forward, &right, nullptr );
+    const float front = DotProduct( delta, forward ), side = DotProduct( delta, right );
+    const float directions[] = { front, side, -front, -side };
+    for( int i = 0; i < 4; ++i )
+        if( near || directions[i] > .3f )
+            status.damageUntil[i] = gpGlobals->curtime + 1.f;
+    return true;
+}
+
+bool __MsgFunc_HintText( const CCSUsrMsg_HintText &msg )
+{
+    status.message = Translate( msg.text().c_str() );
+    status.hintUntil = gpGlobals->curtime + (status.message.empty() ? 0 : 4.f);
+    return true;
+}
+
+bool VoteVisible( int team )
+{
+    auto *player = C_CSPlayer::GetLocalCSPlayer();
+    return player && (team <= TEAM_UNASSIGNED || player->GetTeamNumber() == team);
+}
+
+void VoteText( const char *format, const char *details )
+{
+    status.question = Translate( format );
+    auto index = status.question.find( "%s1" );
+    if( index != Rml::String::npos )
+        status.question.replace( index, 3, Translate( details ) );
+}
+
+bool __MsgFunc_VoteStart( const CCSUsrMsg_VoteStart &msg )
+{
+    if( VoteVisible( msg.team() ) )
+    {
+        VoteText( msg.disp_str().c_str(), msg.details_str().c_str() );
+        status.voting = msg.is_yes_no_vote();
+        status.voteUntil = gpGlobals->curtime + 30;
+        status.yes = status.no = 0;
+    }
+    return true;
+}
+
+bool __MsgFunc_VotePass( const CCSUsrMsg_VotePass &msg )
+{
+    if( VoteVisible( msg.team() ) )
+    {
+        VoteText( msg.disp_str().c_str(), msg.details_str().c_str() );
+        status.voting = false;
+        status.voteUntil = gpGlobals->curtime + 4;
+    }
+    return true;
+}
+
+bool __MsgFunc_VoteFailed( const CCSUsrMsg_VoteFailed &msg )
+{
+    if( VoteVisible( msg.team() ) )
+    {
+        status.question = "Vote failed";
+        status.voting = false;
+        status.voteUntil = gpGlobals->curtime + 4;
+    }
+    return true;
+}
+}
+
+void RkHudRoundTimer::HookStatus()
+{
+    status = Status{};
+    HOOK_MESSAGE( Damage );
+    HOOK_MESSAGE( HintText );
+    HOOK_MESSAGE( VoteStart );
+    HOOK_MESSAGE( VotePass );
+    HOOK_MESSAGE( VoteFailed );
+    ListenForGameEvent( "vote_changed" );
+    ListenForGameEvent( "show_freezepanel" );
+    ListenForGameEvent( "hide_freezepanel" );
+}
+
+void RkHudRoundTimer::StatusEvent( IGameEvent *event )
+{
+    const char *name = event->GetName();
+    if( !V_strcmp( name, "show_freezepanel" ) && event->GetInt( "victim" ) == engine->GetLocalPlayer() )
+        status.killer = event->GetInt( "killer" );
+    else if( !V_strcmp( name, "hide_freezepanel" ) || !V_strcmp( name, "round_start" ) )
+        status.killer = 0;
+    else if( !V_strcmp( name, "vote_changed" ) )
+    {
+        status.yes = event->GetInt( "vote_option1" );
+        status.no = event->GetInt( "vote_option2" );
+    }
+}
+
+void RkHudRoundTimer::CloseStatus()
+{
+    for( auto *panel : { &damage, &freeze, &voice, &hint, &vote } )
+        panel->Close();
+    status.nextVoice = 0;
+}
+
+void RkHudRoundTimer::UpdateStatus( bool visible )
+{
+    const float now = gpGlobals->curtime;
+    bool hit = false;
+    for( float until : status.damageUntil )
+        hit |= now < until;
+    if( damage.Sync( "huddamageindicator", visible && hit, false ) && hit )
+    {
+        const char *ids[] = { "DamageTop", "DamageRight", "DamageBottom", "DamageLeft" };
+        for( int i = 0; i < 4; ++i )
+        {
+            float a = clamp( (status.damageUntil[i] - now)*1.4f, 0.f, 1.f );
+            if( auto *part = damage.document->GetElementById( ids[i] ) )
+                part->SetProperty( Rml::PropertyId::Opacity, Rml::Property( a, Rml::Property::NUMBER ) );
+        }
+    }
+    if( hint.Sync( "hudhinttext", visible && status.hintUntil > now, false ) && status.hintUntil > now )
+        Label( hint.document, "HintLabel", status.message );
+
+    if( vote.Sync( "hudvote", visible && status.voteUntil > now, false ) && status.voteUntil > now )
+    {
+        Label( vote.document, "VoteDescLabel", status.question );
+        Label( vote.document, "option0", (status.voting ? "Yes   " : "") + std::to_string( status.yes ) );
+        Label( vote.document, "option1", (status.voting ? "No   " : "") + std::to_string( status.no ) );
+    }
+    auto *local = C_CSPlayer::GetLocalCSPlayer();
+    bool killed = visible && local && !local->IsAlive() && status.killer > 0 &&
+        status.killer <= gpGlobals->maxClients && g_PR->IsConnected( status.killer );
+    if( freeze.Sync( "hudfreezepanel", killed, false ) && killed )
+    {
+        Label( freeze.document, "killer", g_PR->GetPlayerName( status.killer ) );
+        bool ct = g_PR->GetTeam( status.killer ) == TEAM_CT;
+        for( auto id : { "CT", "T" } )
+            if( auto *badge = freeze.document->GetElementById( id ) )
+                badge->SetProperty( "visibility", (id[0] == 'C') == ct ? "visible" : "hidden" );
+    }
+
+    if( !voice.Sync( "hudvoicestatus", visible, false ) || !visible || now < status.nextVoice )
+        return;
+    status.nextVoice = now + .1f;
+    int active = 0;
+    auto *manager = GetClientVoiceMgr();
+    for( int i = 1; manager && i <= gpGlobals->maxClients && active < 5; ++i )
+    {
+        if( !g_PR->IsConnected( i ) || !manager->IsPlayerSpeaking( i ) ||
+            !manager->IsPlayerAudible( i ) || manager->IsPlayerBlocked( i ) )
+            continue;
+        Label( voice.document, "name" + std::to_string( active++ ), g_PR->GetPlayerName( i ) );
+    }
+    for( int i = 0; i < 5; ++i )
+        if( auto *row = voice.document->GetElementById( "speaker" + std::to_string( i ) ) )
+            row->SetProperty( "visibility", i < active ? "visible" : "hidden" );
+}

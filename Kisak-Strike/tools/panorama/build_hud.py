@@ -5,6 +5,11 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from assets import Images, Panorama
+from status_panels import hudvote
+from status_panels import hudhinttext
+from status_panels import hudfreezepanel
+from status_panels import hudvoicestatus
+from status_panels import huddamageindicator
 from events import hudspecplayer
 from events import hudalerts
 from events import hudprogressbar
@@ -164,6 +169,11 @@ def weapon_panel(panel):
 
 
 PANELS = {"hudhealtharmor": health_armor, "hudweaponpanel": weapon_panel}
+PANELS["hudvote"] = hudvote
+PANELS["hudhinttext"] = hudhinttext
+PANELS["hudfreezepanel"] = hudfreezepanel
+PANELS["hudvoicestatus"] = hudvoicestatus
+PANELS["huddamageindicator"] = huddamageindicator
 PANELS["hudspecplayer"] = hudspecplayer
 PANELS["hudalerts"] = hudalerts
 PANELS["hudprogressbar"] = hudprogressbar
