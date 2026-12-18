@@ -48,6 +48,7 @@ if( GL )
         target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_context.mm")
         target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_buffer.mm")
         target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_texture.mm")
+        target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/dx9asmtomsl.cpp")
         set_source_files_properties(
             "${SRCDIR}/tometal/metal_context.mm"
             "${SRCDIR}/tometal/metal_buffer.mm"
