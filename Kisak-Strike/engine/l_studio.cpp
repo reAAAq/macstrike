@@ -4644,9 +4644,9 @@ bool CModelRender::UpdateStaticPropColorData( IHandleEntity *pProp, ModelInstanc
 #ifndef DEDICATED
 	// find or allocate color meshes
 	CColorMeshData *pColorMeshData = FindOrCreateStaticPropColorData( handle );
-	if ( !pColorMeshData )
+	if ( !pColorMeshData || pColorMeshData->m_hAsyncControl )
 	{
-		return false;
+		return pColorMeshData != NULL;
 	}
 
 	// HACK: on PC, VB creation can fail due to device loss
@@ -4819,7 +4819,7 @@ bool CModelRender::UpdateStaticPropColorData( IHandleEntity *pProp, ModelInstanc
 			{
 				studioloddata_t *pStudioLODData = &pStudioHWData->m_pLODs[lodID];
 				studiomeshdata_t *pStudioMeshData = pStudioLODData->m_pMeshData;
-				if ( !pStudioMeshData || !pColorMeshData || !pColorMeshData->m_pMeshInfos )
+				if ( !pStudioMeshData || !pColorMeshData || (uintptr_t)pColorMeshData->m_pMeshInfos < 0x10000 )
 					return false;
 
 				// Iterate over all the meshes....
@@ -4840,7 +4840,7 @@ bool CModelRender::UpdateStaticPropColorData( IHandleEntity *pProp, ModelInstanc
 						CMeshBuilder meshBuilder;
 						meshBuilder.Begin( pColorMeshInfo->m_pMesh, MATERIAL_HETEROGENOUS, pMeshGroup->m_NumVertices, 0 );
 						
-						if ( !meshBuilder.VertexSize() || !meshBuilder.Specular() )
+						if ( !meshBuilder.VertexSize() || (uintptr_t)meshBuilder.Specular() < 0x10000 )
 						{
 							meshBuilder.End();
 							return false;		// Aborting processing, since something was wrong with D3D or queued mesh lock

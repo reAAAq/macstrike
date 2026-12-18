@@ -46,6 +46,7 @@
 	#define pthread_yield pthread_yield_np
 	#include <mach/thread_act.h>
 	#include <mach/mach.h>
+	#include <pthread/qos.h>
 	#define OS_TO_PTHREAD(x) pthread_from_mach_thread_np( x )
 #endif // !OSX
 
@@ -441,7 +442,17 @@ ThreadHandle_t CreateSimpleThread( ThreadFunc_t pfnThread, void *pParam, unsigne
 	return th;
 #elif PLATFORM_POSIX
 	pthread_t tid;
-	pthread_create( &tid, NULL, ThreadProcConvert, new ThreadProcInfo_t( pfnThread, pParam ) );
+	pthread_attr_t attr;
+	pthread_attr_init( &attr );
+	if ( stackSize > 0 )
+	{
+		pthread_attr_setstacksize( &attr, MAX( stackSize, 1024u * 1024 ) );
+	}
+#ifdef OSX
+	pthread_attr_set_qos_class_np( &attr, QOS_CLASS_USER_INTERACTIVE, 0 );
+#endif
+	pthread_create( &tid, &attr, ThreadProcConvert, new ThreadProcInfo_t( pfnThread, pParam ) );
+	pthread_attr_destroy( &attr );
 	return ( ThreadHandle_t ) tid;
 #else
 	Assert( 0 );
@@ -627,9 +638,17 @@ bool ThreadSetPriority( ThreadHandle_t hThread, int priority )
 	int retval = sys_ppu_thread_set_priority( hThread, priority );
 	return retval >= CELL_OK;
 #elif defined(POSIX)
+#ifdef OSX
+	if ( (pthread_t)hThread == pthread_self() )
+	{
+		qos_class_t qosClass = ( priority < TP_PRIORITY_NORMAL ) ? QOS_CLASS_USER_INITIATED : QOS_CLASS_USER_INTERACTIVE;
+		pthread_set_qos_class_self_np( qosClass, 0 );
+	}
+#else
 	struct sched_param thread_param; 
 	thread_param.sched_priority = priority; 
 	//pthread_setschedparam( (pthread_t ) hThread, SCHED_RR, &thread_param );
+#endif
 	return true;
 #endif
 }
@@ -661,6 +680,9 @@ void ThreadSetAffinity( ThreadHandle_t hThread, int nAffinityMask )
 #ifndef _X360
 ThreadId_t InitMainThread()
 {
+#ifdef OSX
+	pthread_set_qos_class_self_np( QOS_CLASS_USER_INTERACTIVE, 0 );
+#endif
 	ThreadSetDebugName( "MainThrd" );
 
 	return ThreadGetCurrentId();
@@ -675,6 +697,9 @@ bool ThreadInMainThread()
 
 void DeclareCurrentThreadIsMainThread()
 {
+#ifdef OSX
+	pthread_set_qos_class_self_np( QOS_CLASS_USER_INTERACTIVE, 0 );
+#endif
 	g_ThreadMainThreadID = ThreadGetCurrentId();
 }
 
@@ -724,6 +749,12 @@ bool ThreadJoin( ThreadHandle_t hThread, unsigned timeout )
 //-----------------------------------------------------------------------------
 void ThreadSetDebugName( ThreadHandle_t hThread, const char *pszName )
 {
+#ifdef OSX
+	if ( pszName && ( !hThread || (pthread_t)hThread == pthread_self() ) )
+	{
+		pthread_setname_np( pszName );
+	}
+#endif
 #ifdef WIN32
 	if ( Plat_IsInDebugSession() )
 	{

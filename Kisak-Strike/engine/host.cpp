@@ -4648,6 +4648,78 @@ Host_Frame
 
 ==============================
 */
+static bool s_bBenchFpsActive = false;
+static double s_flBenchLastFrameTime = 0.0;
+static double s_flBenchStartTime = 0.0;
+static CUtlVector< double > s_vecBenchFrameDeltas;
+
+CON_COMMAND( bench_fps_start, "Reset and start recording per-frame render timings for FPS benchmarking" )
+{
+	s_vecBenchFrameDeltas.RemoveAll();
+	s_vecBenchFrameDeltas.EnsureCapacity( 16384 );
+	s_flBenchStartTime = Plat_FloatTime();
+	s_flBenchLastFrameTime = s_flBenchStartTime;
+	s_bBenchFpsActive = true;
+	ConMsg( "[BENCH_FPS] Started recording frame timings.\n" );
+}
+
+static int BenchDeltaSortAsc( const double *a, const double *b )
+{
+	return ( *a < *b ) ? -1 : ( ( *a > *b ) ? 1 : 0 );
+}
+
+CON_COMMAND( bench_fps_report, "Stop recording and print Avg FPS, 1% Low FPS, 0.1% Low FPS, and frame-time percentiles" )
+{
+	s_bBenchFpsActive = false;
+	const int nFrames = s_vecBenchFrameDeltas.Count();
+	if ( nFrames < 10 )
+	{
+		ConMsg( "[BENCH_FPS] Not enough frames recorded (%d).\n", nFrames );
+		return;
+	}
+
+	double flTotalSec = 0.0;
+	for ( int i = 0; i < nFrames; ++i )
+		flTotalSec += s_vecBenchFrameDeltas[i];
+
+	CUtlVector< double > sorted;
+	sorted.CopyArray( s_vecBenchFrameDeltas.Base(), nFrames );
+	sorted.Sort( BenchDeltaSortAsc );
+
+	const double flAvgFps = ( flTotalSec > 0.0 ) ? ( (double)nFrames / flTotalSec ) : 0.0;
+	const double flAvgMs = ( flTotalSec * 1000.0 ) / (double)nFrames;
+	const double flMedianMs = sorted[ nFrames / 2 ] * 1000.0;
+	const double flP99Ms = sorted[ MIN( nFrames - 1, (int)( nFrames * 0.99 ) ) ] * 1000.0;
+
+	const int nSlow1Pct = MAX( 1, nFrames / 100 );
+	double flSlow1Sum = 0.0;
+	for ( int i = nFrames - nSlow1Pct; i < nFrames; ++i )
+		flSlow1Sum += sorted[i];
+	const double fl1PctLowFps = ( flSlow1Sum > 0.0 ) ? ( (double)nSlow1Pct / flSlow1Sum ) : 0.0;
+
+	const int nSlow01Pct = MAX( 1, nFrames / 1000 );
+	double flSlow01Sum = 0.0;
+	for ( int i = nFrames - nSlow01Pct; i < nFrames; ++i )
+		flSlow01Sum += sorted[i];
+	const double fl01PctLowFps = ( flSlow01Sum > 0.0 ) ? ( (double)nSlow01Pct / flSlow01Sum ) : 0.0;
+
+	ConMsg( "[BENCH_FPS] frames=%d elapsed=%.2fs avg_fps=%.2f 1pct_low_fps=%.2f 0.1pct_low_fps=%.2f avg_ms=%.2f median_ms=%.2f p99_ms=%.2f\n",
+		nFrames, flTotalSec, flAvgFps, fl1PctLowFps, fl01PctLowFps, flAvgMs, flMedianMs, flP99Ms );
+}
+
+static inline void BenchRecordFrameTimestamp()
+{
+	if ( !s_bBenchFpsActive )
+		return;
+	const double flNow = Plat_FloatTime();
+	const double flDt = flNow - s_flBenchLastFrameTime;
+	s_flBenchLastFrameTime = flNow;
+	if ( flDt > 0.0 && flDt < 5.0 )
+	{
+		s_vecBenchFrameDeltas.AddToTail( flDt );
+	}
+}
+
 void Host_RunFrame( float time )
 {
 	static  double	timetotal = 0;
@@ -4682,12 +4754,14 @@ void Host_RunFrame( float time )
 	if ( !host_profile.GetBool() )
 	{
 		_Host_RunFrame( time );
+		BenchRecordFrameTimestamp();
 		return;
 	}
 
 	double	time1 = Sys_FloatTime();
 
 	_Host_RunFrame( time );
+	BenchRecordFrameTimestamp();
 
 	double	time2 = Sys_FloatTime();
 
