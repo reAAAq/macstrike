@@ -33,6 +33,8 @@ private:
     int m_requestedPanels = 0;
     float m_panelSize = 0;
     int m_lastPlayer = -1;
+    int m_lastWeapon = -1;
+    int m_nextShell = 0;
     float m_damageUntil = 0;
 
 };

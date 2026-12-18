@@ -93,7 +93,7 @@ struct InfoBarData
 
 static InfoBarData infoBarData;
 
-static void UpdateInfoFromPlayer( const C_CSPlayer &pPlayer, Rml::DataModelHandle model, bool damaged )
+static int UpdateInfoFromPlayer( const C_CSPlayer &pPlayer, Rml::DataModelHandle model, bool damaged )
 {
     // Rebuild the snapshot so a lost weapon or spectator target leaves no stale state.
     InfoBarData next{};
@@ -214,6 +214,7 @@ static void UpdateInfoFromPlayer( const C_CSPlayer &pPlayer, Rml::DataModelHandl
     } );
     // Newly attached data views need an initial update even on a quiet frame.
     model.Update();
+    return activeWeapon ? activeWeapon->entindex() : -1;
 }
 
 static void UnloadRkInfoBar()
@@ -460,6 +461,24 @@ void RkHudInfoBar::SyncPanels( bool visible )
     m_panelSize = size;
 }
 
+// Reuse a short ring of shell images so rapid fire can overlap animations.
+// Trajectories are in the same design units as the generated weapon document.
+static void EjectShell( Rml::ElementDocument *doc, int index )
+{
+    auto *shell = doc->GetElementById( "shell" + std::to_string( index ) );
+    if( !shell )
+        return;
+    using Rml::Property;
+    using Rml::Tween;
+    const Property startX( 0.45f, Property::REM ), startY( 0.20f, Property::REM );
+    const Property opaque( 1.f, Property::NUMBER );
+    shell->Animate( "left", Property( 0.92f, Property::REM ), 0.5f, Tween{}, 1, false, 0, &startX );
+    shell->Animate( "top", Property( -0.12f, Property::REM ), 0.15f, Tween::Quadratic, 1, false, 0, &startY );
+    shell->AddAnimationKey( "top", Property( 0.5f, Property::REM ), 0.35f, Tween( Tween::Quadratic, Tween::In ) );
+    shell->Animate( "opacity", Property( 0.f, Property::NUMBER ), 0.5f,
+                    Tween( Tween::Quadratic, Tween::In ), 1, false, 0, &opaque );
+}
+
 void RkHudInfoBar::ShowPanel(bool bShow, bool force)
 {
     if( !m_pInstance )
@@ -470,12 +489,21 @@ void RkHudInfoBar::ShowPanel(bool bShow, bool force)
     SyncPanels( bShow );
     if( bShow )
     {
-        if( !m_bVisible || player->entindex() != m_lastPlayer )
+        const bool samePlayer = m_bVisible && player->entindex() == m_lastPlayer;
+        if( !samePlayer )
             m_damageUntil = 0;
         else if( player->GetHealth() < infoBarData.hp )
             m_damageUntil = gpGlobals->curtime + 0.3f;
         m_lastPlayer = player->entindex();
-        UpdateInfoFromPlayer( *player, m_dataModel, gpGlobals->curtime < m_damageUntil );
+        const int lastAmmo = infoBarData.ammo;
+        const int weapon = UpdateInfoFromPlayer( *player, m_dataModel, gpGlobals->curtime < m_damageUntil );
+        if( m_weaponPanel && samePlayer && weapon == m_lastWeapon && infoBarData.hasClip &&
+            !infoBarData.simpleHud && infoBarData.ammo < lastAmmo )
+        {
+            EjectShell( m_weaponPanel, m_nextShell );
+            m_nextShell = (m_nextShell + 1) % 6;
+        }
+        m_lastWeapon = weapon;
         if( !m_bVisible )
             m_pInstance->Show( Rml::ModalFlag::None, Rml::FocusFlag::None );
     }
