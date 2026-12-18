@@ -74,6 +74,14 @@ class InstalledGameTests(unittest.TestCase):
             self.assertEqual(set(index["native"]), set(PANELS))
             english = (game / "resource/csgo_english.txt").read_text(encoding="utf-16")
             labels = {key.casefold() for key in re.findall(r'^\s*"([^"]+)"\s*"', english, re.M)}
+            calls = index["script_apis"]
+            self.assertTrue(calls["UiToolkitAPI"])
+            for methods in calls.values():
+                for scripts in methods.values():
+                    self.assertEqual(scripts, sorted(set(scripts)))
+                    for script in scripts:
+                        self.assertTrue(script.endswith(".js"))
+                        self.assertIn(script, index["resources"])
             for name, panel in index["native"].items():
                 with self.subTest(panel=name):
                     self.assertIn("resources/" + panel["source"], index["resources"])

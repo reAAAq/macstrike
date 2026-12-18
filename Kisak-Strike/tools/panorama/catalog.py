@@ -2,7 +2,7 @@
 import json
 import re
 import zlib
-from collections import Counter
+from collections import Counter, defaultdict
 
 from panel import publish
 
@@ -11,15 +11,24 @@ from panel import publish
 REFERENCE = re.compile(r"file://\{(resources|images)\}/([\w./-]+)")
 
 
+# A textual inventory for porting the JS host. It does not evaluate code
+# or infer dynamically computed properties.
+SCRIPT_CALL = re.compile(r"\b([A-Za-z_]\w*API)\s*\.\s*([A-Za-z_]\w*)\s*\(")
+
+
 def catalog(code, images, output, panels, verify=False):
     resources = {}
     counts = Counter()
+    script_apis = defaultdict(lambda: defaultdict(set))
     for name, (length, crc) in code.entries.items():
         entry = dict(size=length, crc32=f"{crc:08x}", archive="panorama/code.pbin")
         counts[name.rsplit(".", 1)[-1]] += 1
         refs = sorted({kind + "/" + path for kind, path in REFERENCE.findall(code.files[name])})
         if refs:
             entry["references"] = refs
+        if name.endswith(".js"):
+            for api, method in SCRIPT_CALL.findall(code.files[name]):
+                script_apis[api][method].add("resources/" + name)
         resources["resources/" + name] = entry
 
     for key, (crc, preload, archive, offset, length) in images.index.items():
@@ -45,6 +54,8 @@ def catalog(code, images, output, panels, verify=False):
         layout = options.get("layout") or f"layout/hud/{key}.xml"
         native[key] = dict(source=layout, model=options.get("model", "infobar_model"),
                            document=key + ".rml", manifest=key + ".vdf")
-    index = dict(counts=dict(counts), native=native, resources=resources)
+    calls = {api: {method: sorted(files) for method, files in methods.items()}
+             for api, methods in script_apis.items()}
+    index = dict(counts=dict(counts), native=native, resources=resources, script_apis=calls)
     publish(output / "catalog.json", (json.dumps(index, indent=2, sort_keys=True) + "\n").encode())
     print(f"Indexed {len(resources)} installed resources, {len(native)} native panels")
