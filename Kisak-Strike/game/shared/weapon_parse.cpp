@@ -93,7 +93,13 @@ bool g_bUsedWeaponSlots[MAX_WEAPON_SLOTS][MAX_WEAPON_POSITIONS] = { 0 };
 // Find a weapon slot, assuming the weapon's data has already been loaded.
 WEAPON_FILE_INFO_HANDLE LookupWeaponInfoSlot( const char *name )
 {
-	return g_WeaponDatabase.FindWeaponInfo( name );
+	WEAPON_FILE_INFO_HANDLE h = g_WeaponDatabase.FindWeaponInfo( name );
+	if ( h == GetInvalidWeaponInfoHandle() )
+	{
+		g_WeaponDatabase.LoadManifest();
+		h = g_WeaponDatabase.FindWeaponInfo( name );
+	}
+	return h;
 }
 
 FileWeaponInfo_t *GetFileWeaponInfoFromHandle( WEAPON_FILE_INFO_HANDLE handle )
@@ -560,6 +566,10 @@ bool CWeaponDatabase::LoadManifest()
 
 void CWeaponDatabase::PrecacheAllWeapons()
 {
+	if ( m_WeaponInfoDatabase.Count() <= 6 )
+	{
+		LoadManifest();
+	}
 // NOTE[pmf]: removed this precache check for now, since it seems that the caches are getting evicted on map change
 // 	if ( m_bPreCached )
 // 		return;

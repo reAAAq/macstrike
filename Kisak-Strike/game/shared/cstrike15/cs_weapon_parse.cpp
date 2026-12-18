@@ -76,6 +76,7 @@ WeaponNameInfo s_weaponNameInfo[] =
 	{ WEAPON_M4A1,				"weapon_m4a1_silencer" },
 	{ WEAPON_MAC10,				"weapon_mac10" },
 	{ WEAPON_MP5NAVY,			"weapon_mp5navy" },
+	{ WEAPON_MP5NAVY,			"weapon_mp5sd" },
 	{ WEAPON_P90,				"weapon_p90" },
 	{ WEAPON_SCOUT,				"weapon_scout" },
 	{ WEAPON_SG550,				"weapon_sg550" },
