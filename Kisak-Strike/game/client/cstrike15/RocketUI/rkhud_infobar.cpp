@@ -16,7 +16,7 @@ extern ConVar cl_hud_background_alpha;
 extern ConVar cl_hud_healthammo_style;
 
 static ConVar rocket_hud_panorama( "rocket_hud_panorama", "0", FCVAR_NONE,
-    "Use converted Legacy HUD panels (1 = health/armor).", true, 0, true, 1 );
+    "Use converted Legacy HUD panels (1 = health/armor, 2 = ammo, 3 = both).", true, 0, true, 3 );
 static ConVar rocket_hud_panorama_scale( "rocket_hud_panorama_scale", "1", FCVAR_NONE,
     "Scale the converted panels relative to the 1080p design.", true, 0.5f, true, 1.5f );
 
@@ -34,6 +34,12 @@ struct InfoBarData
     bool heavyArmor;
     int armor;
     bool hasHelmet;
+    bool defuser;
+    bool showAmmo;
+    bool hasClip;
+    bool lowAmmo;
+    int burstMode;
+    Rml::String grenadeType;
     int ammo;
     int ammoReserve;
     Rml::String fireModeString;
@@ -61,6 +67,12 @@ struct InfoBarData
         visit( "heavy_armor", &InfoBarData::heavyArmor );
         visit( "hp", &InfoBarData::hp );
         visit( "armor", &InfoBarData::armor );
+        visit( "defuser", &InfoBarData::defuser );
+        visit( "show_ammo", &InfoBarData::showAmmo );
+        visit( "has_clip", &InfoBarData::hasClip );
+        visit( "low_ammo", &InfoBarData::lowAmmo );
+        visit( "burst_mode", &InfoBarData::burstMode );
+        visit( "grenade_type", &InfoBarData::grenadeType );
         visit( "ammo", &InfoBarData::ammo );
         visit( "ammo_reserve", &InfoBarData::ammoReserve );
         visit( "fire_mode_string", &InfoBarData::fireModeString );
@@ -89,6 +101,7 @@ static void UpdateInfoFromPlayer( const C_CSPlayer &pPlayer, Rml::DataModelHandl
     next.simpleHud = cl_hud_healthammo_style.GetBool();
     next.hp = pPlayer.GetHealth();
     next.armor = pPlayer.ArmorValue();
+    next.defuser = pPlayer.HasDefuser();
     next.hasHelmet = pPlayer.HasHelmet();
     next.heavyArmor = pPlayer.HasHeavyArmor();
     const int maxHp = MAX( 1, pPlayer.GetMaxHealth() );
@@ -134,7 +147,7 @@ static void UpdateInfoFromPlayer( const C_CSPlayer &pPlayer, Rml::DataModelHandl
                         next.hasGrenade = true;
                         break;
                     case WEAPON_FLASHBANG:
-                        flashbangAmount++;
+                        flashbangAmount += MAX( 1, weapon->GetReserveAmmoCount( AMMO_POSITION_PRIMARY ) );
                         break;
                     case WEAPON_SMOKEGRENADE:
                         next.hasSmoke = true;
@@ -160,13 +173,29 @@ static void UpdateInfoFromPlayer( const C_CSPlayer &pPlayer, Rml::DataModelHandl
         }
     }
     next.hasFlash = ( flashbangAmount == 1 );
-    next.hasFlashPair = ( flashbangAmount == 2 );
+    next.hasFlashPair = ( flashbangAmount >= 2 );
 
     CWeaponCSBase *activeWeapon = pPlayer.GetActiveCSWeapon();
     if( activeWeapon )
     {
         next.ammo = activeWeapon->Clip1();
         next.ammoReserve = activeWeapon->GetReserveAmmoCount( AMMO_POSITION_PRIMARY );
+        next.hasClip = next.ammo >= 0 && activeWeapon->GetMaxClip1() > 0;
+        next.showAmmo = next.hasClip || activeWeapon->UsesPrimaryAmmo();
+        if( activeWeapon->GetSlot() == WEAPON_SLOT_GRENADES )
+        {
+            next.showAmmo = true;
+            next.hasClip = false;
+            const char *name = activeWeapon->GetName();
+            if( !V_strncmp( name, "weapon_", 7 ) )
+                next.grenadeType = name + 7;
+        }
+        if( next.showAmmo && !next.hasClip )
+            next.ammo = next.ammoReserve;
+        next.lowAmmo = next.hasClip && next.ammo * 5 <= activeWeapon->GetMaxClip1();
+        if( activeWeapon->WeaponHasBurst() )
+            next.burstMode = activeWeapon->IsInBurstMode() ? 2 : 1;
+
         if( activeWeapon->IsFullAuto() )
             next.fireModeString = "AUTO";
         else if( activeWeapon->IsInBurstMode() )
@@ -323,6 +352,7 @@ static void ClosePanel( Rml::ElementDocument *&panel )
 void RkHudInfoBar::UnloadPanels()
 {
     ClosePanel( m_healthPanel );
+    ClosePanel( m_weaponPanel );
     m_requestedPanels = 0;
     m_panelSize = 0;
     m_lastPlayer = -1;
@@ -349,26 +379,42 @@ void RkHudInfoBar::SyncPanels( bool visible )
             ap->GetParentNode()->SetProperty( "visibility", state );
         }
     }
+    if( changed & 2 )
+    {
+        auto *ammo = m_pInstance->GetElementById( "current_ammo" );
+        if( ammo )
+        {
+            if( requested & 2 )
+                m_weaponPanel = LoadPanel( "hudweaponpanel" );
+            else
+                ClosePanel( m_weaponPanel );
+            ammo->GetParentNode()->SetProperty( "visibility", m_weaponPanel ? "hidden" : "visible" );
+        }
+    }
     m_requestedPanels = requested;
     if( !requested )
         return;
 
     const float size = RocketUI()->AccessHudContext()->GetDimensions().y *
                        rocket_hud_panorama_scale.GetFloat() * (100.0f / 1080);
-    if( m_healthPanel )
-    {
-        if( changed || size != m_panelSize )
-            m_healthPanel->SetProperty( Rml::PropertyId::FontSize, Rml::Property( size, Rml::Property::PX ) );
-        if( (changed & 1) || visible != m_bVisible )
+    auto sync = [&]( Rml::ElementDocument *panel, int bit ) {
+        if( !panel )
+            return;
+        if( (changed & bit) || size != m_panelSize )
+            panel->SetProperty( Rml::PropertyId::FontSize, Rml::Property( size, Rml::Property::PX ) );
+        if( (changed & bit) || visible != m_bVisible )
         {
             if( visible )
-                m_healthPanel->Show( Rml::ModalFlag::None, Rml::FocusFlag::None );
+                panel->Show( Rml::ModalFlag::None, Rml::FocusFlag::None );
             else
-                m_healthPanel->Hide();
+                panel->Hide();
         }
-    }
+    };
+    sync( m_healthPanel, 1 );
+    sync( m_weaponPanel, 2 );
     m_panelSize = size;
 }
+
 void RkHudInfoBar::ShowPanel(bool bShow, bool force)
 {
     if( !m_pInstance )

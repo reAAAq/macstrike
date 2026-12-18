@@ -29,6 +29,7 @@ public:
 private:
     void SyncPanels( bool visible );
     Rml::ElementDocument *m_healthPanel = nullptr;
+    Rml::ElementDocument *m_weaponPanel = nullptr;
     int m_requestedPanels = 0;
     float m_panelSize = 0;
     int m_lastPlayer = -1;
