@@ -1,7 +1,7 @@
 #include "cbase.h"
 #include "legacy_ui.h"
 #include "filesystem.h"
-#include "tier1/KeyValues.h"
+#include "tier1/keyvalues.h"
 #include <tier0/valve_minmax_off.h>
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
 
@@ -59,6 +59,47 @@ bool HasAssets( const char *name )
             return false;
     }
     return true;
+}
+
+Rml::ElementDocument *Menu( RocketDesinationContext_t context, const char *name, const char *fallback,
+                            LoadDocumentFn load, UnloadDocumentFn unload )
+{
+    if( Enabled() && HasAssets( name ) )
+    {
+        const Rml::String path = Rml::String( "panorama/" ) + name + ".rml";
+        auto *doc = RocketUI()->LoadDocumentFile( context, path.c_str(), load, unload );
+        if( doc && doc->GetElementById( name ) )
+        {
+            const auto size = doc->GetContext()->GetDimensions();
+            SetSize( doc, MIN( size.y / 10.8f, size.x / 13.f ) );
+            return doc;
+        }
+        if( doc )
+            doc->Close();
+    }
+    return RocketUI()->LoadDocumentFile( context, fallback, load, unload );
+}
+
+void LevelArtwork( Rml::ElementDocument *doc )
+{
+    auto *image = doc->GetElementById( "BackgroundMapImage" );
+    const char *level = engine->GetLevelNameShort();
+    if( !image || !level )
+        return;
+    const Rml::String map( level );
+    auto *title = doc->GetElementById( "LoadingScreenMapName" );
+    if( title )
+    {
+        title->SetInnerRML( "" );
+        auto text = doc->CreateElement( "#text" );
+        static_cast<Rml::ElementText*>( text.get() )->SetText( map.empty() ? "Counter-Strike" : map );
+        title->AppendChild( std::move( text ) );
+    }
+    if( map.empty() || map.find_first_not_of( "abcdefghijklmnopqrstuvwxyz0123456789_" ) != Rml::String::npos )
+        return;
+    const Rml::String name = "1080p_" + map + ".tga";
+    if( g_pFullFileSystem->FileExists( ("rocketui/panorama/" + name).c_str(), "GAME" ) )
+        image->SetAttribute( "src", name );
 }
 
 // Auxiliary documents use their owner's reload callback.

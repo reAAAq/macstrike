@@ -8,6 +8,9 @@ namespace LegacyUI
     bool Enabled();
     float Size();
     bool Equipment( const char *weapon, char *path, int size );
+    Rml::ElementDocument *Menu( RocketDesinationContext_t context, const char *name, const char *fallback,
+                                LoadDocumentFn load, UnloadDocumentFn unload );
+    void LevelArtwork( Rml::ElementDocument *doc );
     bool HasAssets( const char *name );
     Rml::ElementDocument *LoadPanel( const char *name, bool requireModel = true );
     void ClosePanel( Rml::ElementDocument *&panel );

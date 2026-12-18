@@ -1,4 +1,5 @@
 #include "rkhud_loadingscreen.h"
+#include "legacy_ui.h"
 
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
 
@@ -39,7 +40,7 @@ void RocketLoadingScreenDocument::LoadDialog()
 {
     if( !m_pInstance )
     {
-        m_pInstance = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_HUD, "hud_loadingscreen.rml", RocketLoadingScreenDocument::LoadDialog, RocketLoadingScreenDocument::UnloadDialog );
+        m_pInstance = LegacyUI::Menu( ROCKET_CONTEXT_HUD, "loadingscreen", "hud_loadingscreen.rml", RocketLoadingScreenDocument::LoadDialog, RocketLoadingScreenDocument::UnloadDialog );
 
         if( !m_pInstance )
         {
@@ -60,6 +61,7 @@ void RocketLoadingScreenDocument::UnloadDialog()
     if( m_bGrabbingInput )
     {
         RocketUI()->DenyInputToGame( false, "LoadingScreen" );
+        m_bGrabbingInput = false;
     }
 }
 
@@ -72,6 +74,7 @@ void RocketLoadingScreenDocument::ShowPanel(bool bShow, bool immediate)
         if( !m_pInstance )
             LoadDialog();
 
+        LegacyUI::LevelArtwork( m_pInstance );
         m_pInstance->Show();
 
         if( !m_bGrabbingInput )

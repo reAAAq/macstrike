@@ -1,0 +1,102 @@
+"""Local play screens. Menu actions are registered by the native client."""
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from panel import binding, box, rem
+
+
+def screen(p):
+    p.doc.find("body").set("class", "legacy-menu")
+    p.root.set("style", "left: 0; top: 0; width: 100%; height: 100%;")
+    p.style.text += """
+body { pointer-events: auto; }
+button { position: absolute; display: block; background-color: #14212ddd; cursor: pointer; }
+button:hover { background-color: #486477ee; }
+button:active { background-color: #5b8898; }
+button div, button img { pointer-events: none; }
+.label { font-size: 0.24rem; text-align: center; }
+.title { font-size: 0.38rem; }
+.accent { color: #a2d9ec; }
+"""
+    return p.root
+
+
+def button(parent, key, text, x, y, w, h=60):
+    node = box(parent, x, y, w, h, id=key)
+    node.tag = "button"
+    box(node, 0, (h-28)/2, w, 28, cls="label").text = text
+    return node
+
+
+def center(p, width, height, color="#111b25d9"):
+    return ET.SubElement(p.root, "div", style=f"left: 50%; top: 50%; width: {rem(width)}; "
+                         f"height: {rem(height)}; margin-left: {rem(-width/2)}; "
+                         f"margin-top: {rem(-height/2)}; background-color: {color};")
+
+
+def maps(p):
+    return sorted(path.stem for path in (p.images.game / "maps").glob("*.bsp")
+                  if re.fullmatch("[a-z0-9_]+", path.stem)
+                  and f"map_icons/screenshots/1080p/{path.stem}.png" in p.images.index)
+
+
+def photo(p, level, size="1080p"):
+    key = f"map_icons/screenshots/{size}/{level}.png"
+    return p.texture(f"{size}_{level}.tga", p.images.raster("file://{images}/" + key))
+
+
+def backdrop(p, alpha):
+    pool = maps(p)
+    if not pool:
+        return
+    if not hasattr(p.images, "levels"):
+        p.images.levels = {level: photo(p, level) for level in pool}
+    fallback = "de_dust2" if "de_dust2" in pool else pool[0]
+    ET.SubElement(p.root, "img", id="BackgroundMapImage", src=p.images.levels[fallback],
+                  style="left: 0; top: 0; width: 100%; height: 100%;")
+    ET.SubElement(p.root, "div", style=f"left: 0; top: 0; width: 100%; height: 100%; background-color: {alpha};")
+
+
+@binding(None, "layout/loadingscreen.xml")
+def loadingscreen(p):
+    screen(p)
+    p.find("LoadingScreenContents")
+    backdrop(p, "#07111e55")
+    band = ET.SubElement(p.root, "div", style="left: 0; bottom: 0; height: 2.35rem; width: 100%; background-color: #07111eef;")
+    box(band, 76, 52, 200, 45, cls="label accent", style="text-align: left;").text = "LOCAL MATCH"
+    box(band, 76, 94, 740, 86, id="LoadingScreenMapName", style="font-size: 0.62rem;")
+    action = button(band, "continue", "CONTINUE", 0, 84, 280, 72)
+    action.set("style", action.get("style").replace("left: 0rem", "right: 0.76rem") + " background-color: #508732;")
+
+
+@binding(None, "layout/teamselectmenu.xml")
+def teamselectmenu(p):
+    screen(p)
+    backdrop(p, "#08172899")
+    group = center(p, 1100, 640, "#06121b00")
+    box(group, 0, 5, 1100, 68, cls="title", style="text-align: center;").text = "SELECT A TEAM"
+    for index, (key, title, tint) in enumerate((("t", "TERRORISTS", "#ead18a"),
+                                                ("ct", "COUNTER-TERRORISTS", "#b5d4ee"))):
+        p.find("BtnSelectTeam-" + ("CT" if index else "TERRORIST"))
+        node = button(group, "team_" + key, "", 18 + 545*index, 90, 520, 393)
+        node.remove(node[0])
+        box(node, 150, 56, 220, 220, src=p.icon(f"file://{{images}}/icons/{key}_logo.svg"))
+        box(node, 0, 311, 520, 45, cls="title", style=f"color: {tint}; text-align: center;").text = title
+    button(group, "team_spec", "SPECTATE", 275, 538, 260)
+    button(group, "team_auto", "AUTO SELECT", 565, 538, 260)
+
+
+@binding(None, "layout/mainmenu.xml")
+def pausemenu(p):
+    screen(p)
+    p.find("MainMenuCore")
+    ET.SubElement(p.root, "div", style="width: 100%; height: 100%; background-color: #040d1888;")
+    side = ET.SubElement(p.root, "div", style="left: 0; top: 0; width: 4.7rem; height: 100%; background-color: #081521e8;")
+    box(side, 55, 110, 350, 96, src=p.icon("file://{images}/icons/ui/csgologo.svg"))
+    for i, (key, title, icon) in enumerate((("resume", "RESUME GAME", "resumegame"),
+                                           ("choose", "CHOOSE TEAM", "voteteamswitch"),
+                                           ("options", "SETTINGS", "settings"),
+                                           ("disconnect", "DISCONNECT", "leave"))):
+        node = button(side, "pm_" + key, title, 37, 315 + 95*i, 395, 76)
+        box(node, 22, 20, 36, 36, src=p.icon("file://{images}/icons/ui/" + icon + ".svg"))

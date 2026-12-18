@@ -1,4 +1,5 @@
 #include "rkhud_teammenu.h"
+#include "legacy_ui.h"
 
 #include "cbase.h"
 #include "cdll_client_int.h" // extern globals to interfaces like engineclient
@@ -19,7 +20,7 @@ public:
     void ProcessEvent(Rml::Event& keyevent) override
     {
         // Currently, only mousedown events.
-        Rml::Element *elem = keyevent.GetTargetElement();
+        Rml::Element *elem = keyevent.GetCurrentElement();
         if( !elem )
             return;
 
@@ -33,6 +34,11 @@ public:
         {
             RocketTeamMenuDocument::ShowPanel( false );
             engine->ClientCmd_Unrestricted("jointeam 2");
+        }
+        else if( id == "team_auto" )
+        {
+            RocketTeamMenuDocument::ShowPanel( false );
+            engine->ClientCmd_Unrestricted( "jointeam 0" );
         }
         else if( id == "team_spec" )
         {
@@ -97,7 +103,7 @@ void RocketTeamMenuDocument::LoadDialog()
 {
     if( !m_pInstance )
     {
-        m_pInstance = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_HUD, "hud_teammenu.rml", RocketTeamMenuDocument::LoadDialog, RocketTeamMenuDocument::UnloadDialog );
+        m_pInstance = LegacyUI::Menu( ROCKET_CONTEXT_HUD, "teamselectmenu", "hud_teammenu.rml", RocketTeamMenuDocument::LoadDialog, RocketTeamMenuDocument::UnloadDialog );
 
         if( !m_pInstance )
         {
@@ -142,6 +148,7 @@ void RocketTeamMenuDocument::ShowPanel(bool bShow, bool immediate)
         if( !m_pInstance )
             LoadDialog();
 
+        LegacyUI::LevelArtwork( m_pInstance );
         m_pInstance->Show();
 
         if( !m_bGrabbingInput )

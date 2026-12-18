@@ -1,4 +1,5 @@
 #include "rkhud_pausemenu.h"
+#include "legacy_ui.h"
 
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
 
@@ -20,7 +21,7 @@ public:
     void ProcessEvent(Rml::Event& mousedownevent) override
     {
         // Currently, only mousedown events.
-        Rml::Element *elem = mousedownevent.GetTargetElement();
+        Rml::Element *elem = mousedownevent.GetCurrentElement();
         if( !elem )
             return;
 
@@ -60,7 +61,7 @@ void RocketPauseMenuDocument::LoadDialog()
 {
     if( !m_pInstance )
     {
-        m_pInstance = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_HUD, "hud_pausemenu.rml", RocketPauseMenuDocument::LoadDialog, RocketPauseMenuDocument::UnloadDialog );
+        m_pInstance = LegacyUI::Menu( ROCKET_CONTEXT_HUD, "pausemenu", "hud_pausemenu.rml", RocketPauseMenuDocument::LoadDialog, RocketPauseMenuDocument::UnloadDialog );
         if( !m_pInstance )
         {
             Error( "Couldn't create rocketui pause menu!\n");
