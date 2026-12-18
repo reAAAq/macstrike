@@ -20,6 +20,8 @@ include_directories(../public/mathlib)
 
 if( LINUXALL )
     include_directories(/usr/include/freetype2)
+elseif( OSXALL )
+    include_directories(BEFORE /opt/homebrew/include/freetype2)
 endif()
 add_definitions(-DBENCHMARK -DVGUIMATSURFACE_DLL_EXPORT -DGAMEUI_EXPORTS -DDONT_PROTECT_FILEIO_FUNCTIONS -DPROTECTED_THINGS_ENABLE)
 add_definitions(-DENABLE_CHROMEHTMLWINDOW)
@@ -41,6 +43,9 @@ target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/public/vgui_controls/vgui_contro
 
 target_link_libraries(${OUTBINNAME} vgui_controls_client vgui_surfacelib_client dmxloader_client tier2_client tier3_client mathlib_client bitmap_client libtier0_client libvstdlib_client )
 
-if( LINUXALL )
+if( LINUXALL OR OSXALL )
     target_link_libraries(${OUTBINNAME} fontconfig freetype SDL2)
+endif()
+if( OSXALL )
+    target_link_libraries(${OUTBINNAME} appframework_client "-framework Carbon" "-framework Cocoa" "-framework ApplicationServices")
 endif()

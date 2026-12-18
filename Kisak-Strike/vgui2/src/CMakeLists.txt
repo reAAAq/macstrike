@@ -15,11 +15,13 @@ include(${CMAKE_MODULE_PATH}/source_dll_base.cmake)
 
 if( LINUXALL )
     include_directories(/usr/include/freetype2)
+elseif( OSXALL )
+    include_directories(BEFORE /opt/homebrew/include/freetype2)
 endif()
 include_directories(${SRCDIR}/thirdparty)
 #$PreprocessorDefinitions		"$BASE;DONT_PROTECT_FILEIO_FUNCTIONS"
 
-if( LINUXALL )
+if( LINUXALL OR OSXALL )
     target_link_libraries(${OUTBINNAME} SDL2)
 endif()
 
@@ -33,7 +35,7 @@ target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/public/filesystem_init.cpp")
 if( WINDOWS )
     #$File	"htmlwindow.cpp"				[$WINDOWS]
 endif()
-if( WINDOWS OR X360 OR PS3 OR LINUXALL )
+if( WINDOWS OR X360 OR PS3 OR LINUXALL OR OSXALL )
     target_sources(${OUTBINNAME} PRIVATE "InputWin32.cpp")
 endif()
 if( OSXALL )
@@ -61,3 +63,6 @@ target_sources(${OUTBINNAME} PRIVATE "VPanelWrapper.cpp")
 target_sources(${OUTBINNAME} PRIVATE "keyrepeat.cpp")
 
 target_link_libraries(${OUTBINNAME} vgui_surfacelib_client tier2_client tier3_client libvstdlib_client)
+if( OSXALL )
+    target_link_libraries(${OUTBINNAME} fontconfig freetype "-framework ApplicationServices" "-framework Carbon" "-framework Cocoa")
+endif()

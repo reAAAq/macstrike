@@ -45,7 +45,11 @@ if( (NOT DEFINED NO_STEAM) )
     #grug
     #Looks like we have to include libsteam_api
     message("building with steam_api")
-    target_link_libraries(${OUTBINNAME} ${LIBPUBLIC}/libsteam_api.so)
+    if( APPLE )
+        target_link_libraries(${OUTBINNAME} steam_api)
+    else()
+        target_link_libraries(${OUTBINNAME} ${LIBPUBLIC}/libsteam_api.so)
+    endif()
 else()
     #message(FATAL_ERROR "CMake steam_api integration is disabled.")
     message(FATAL_ERROR "We have to build with steam currently =(")

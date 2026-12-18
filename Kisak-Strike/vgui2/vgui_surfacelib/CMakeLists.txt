@@ -16,6 +16,8 @@ include(${CMAKE_MODULE_PATH}/source_lib_base.cmake)
 if( LINUXALL )
     include_directories(/usr/include/freetype2)
     target_compile_options(${OUTLIBNAME} PRIVATE -fpermissive -fpic -fno-semantic-interposition)
+elseif( OSXALL )
+    include_directories(BEFORE /opt/homebrew/include/freetype2)
 endif()
 
 add_definitions(-DALLOW_TEXT_MODE=1)
@@ -31,6 +33,6 @@ target_sources(${OUTLIBNAME} PRIVATE "texturedictionary.cpp")
 #$File	"Win32Font_x360.cpp"	[$X360]
 #$File	"ps3font.cpp"			[$PS3]
 #$File	"osxfont.cpp"			[$OSXALL]
-if( LINUXALL )
+if( LINUXALL OR OSXALL )
     target_sources(${OUTLIBNAME} PRIVATE "linuxfont.cpp")
 endif()

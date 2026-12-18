@@ -32,7 +32,7 @@
 #include "inputsystem/iinputstacksystem.h"
 #include "vgui/ILocalize.h"
 
-#ifdef LINUX
+#ifdef POSIX
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #endif
@@ -631,7 +631,7 @@ private:
 
 	CUtlRBTree< ContextAbsPos_t > m_ContextAbsPos;
 
-#ifdef LINUX
+#ifdef POSIX
 	struct font_entry
 	{
 		void *data;
