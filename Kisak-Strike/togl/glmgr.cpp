@@ -2996,6 +2996,47 @@ GLMContext::GLMContext( IDirect3DDevice9 *pDevice, GLMDisplayParams *params )
 	SetVertexAttributes( NULL );	// will set up all the entries in m_drawVertexSetup
 	
 	m_debugFontTex = NULL;
+	m_pDummyDepthTex = NULL;
+	m_pDummyColorTex = NULL;
+	{
+		GLMTexLayoutKey depthKey;
+		memset( &depthKey, 0, sizeof( depthKey ) );
+		depthKey.m_texGLTarget = GL_TEXTURE_2D;
+		depthKey.m_xSize = 1;
+		depthKey.m_ySize = 1;
+		depthKey.m_zSize = 1;
+		depthKey.m_texFormat = D3DFMT_D16;
+		depthKey.m_texFlags = kGLMTexIsDepth;
+		m_pDummyDepthTex = NewTex( &depthKey, 1, "dummy_shadow_depth" );
+		if ( m_pDummyDepthTex && m_pDummyDepthTex->m_texName )
+		{
+			BindTexToTMU( m_pDummyDepthTex, 0 );
+			uint16 fullDepth = 0xFFFF;
+			gGL->glTexImage2D( GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT16, 1, 1, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT, &fullDepth );
+			gGL->glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+			gGL->glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+			gGL->glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE_ARB, GL_COMPARE_R_TO_TEXTURE_ARB );
+			gGL->glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC_ARB, GL_LEQUAL );
+			m_pDummyDepthTex->m_SamplingParams.m_packed.m_compareMode = 1;
+		}
+
+		GLMTexLayoutKey colorKey;
+		memset( &colorKey, 0, sizeof( colorKey ) );
+		colorKey.m_texGLTarget = GL_TEXTURE_2D;
+		colorKey.m_xSize = 1;
+		colorKey.m_ySize = 1;
+		colorKey.m_zSize = 1;
+		colorKey.m_texFormat = D3DFMT_A8R8G8B8;
+		colorKey.m_texFlags = 0;
+		m_pDummyColorTex = NewTex( &colorKey, 1, "dummy_white_2d" );
+		if ( m_pDummyColorTex && m_pDummyColorTex->m_texName )
+		{
+			BindTexToTMU( m_pDummyColorTex, 0 );
+			uint32 whiteTexel = 0xFFFFFFFFu;
+			gGL->glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, &whiteTexel );
+		}
+		BindTexToTMU( NULL, 0 );
+	}
 
 	// debug state
 	m_debugFrameIndex = -1;
@@ -3108,6 +3149,16 @@ GLMContext::~GLMContext	()
 	{
 		DelTex( m_debugFontTex );
 		m_debugFontTex = NULL;
+	}
+	if ( m_pDummyDepthTex )
+	{
+		DelTex( m_pDummyDepthTex );
+		m_pDummyDepthTex = NULL;
+	}
+	if ( m_pDummyColorTex )
+	{
+		DelTex( m_pDummyColorTex );
+		m_pDummyColorTex = NULL;
 	}
 
 	ProcessTextureDeletes();

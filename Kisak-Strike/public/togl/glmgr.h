@@ -1773,6 +1773,9 @@ class GLMContext
 		CGLMProgram						*m_preload3DTexFragmentProgram;
 		CGLMProgram						*m_preloadCubeTexFragmentProgram;
 
+		CGLMTex							*m_pDummyDepthTex;					// 1x1 depth=1.0 fallback for inactive sampler2DShadow slots
+		CGLMTex							*m_pDummyColorTex;					// 1x1 white 2D fallback when replacing stale depth tex on sampler2D slots
+
 		CGLMShaderPairCache				*m_pairCache;				// GLSL only
 		CGLMShaderPair					*m_pBoundPair;				// GLSL only
 

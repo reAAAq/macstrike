@@ -4819,6 +4819,8 @@ bool CModelRender::UpdateStaticPropColorData( IHandleEntity *pProp, ModelInstanc
 			{
 				studioloddata_t *pStudioLODData = &pStudioHWData->m_pLODs[lodID];
 				studiomeshdata_t *pStudioMeshData = pStudioLODData->m_pMeshData;
+				if ( !pStudioMeshData || !pColorMeshData || !pColorMeshData->m_pMeshInfos )
+					return false;
 
 				// Iterate over all the meshes....
 				for ( int meshID = 0; meshID < pModel->nummeshes; ++meshID)
@@ -4829,15 +4831,19 @@ bool CModelRender::UpdateStaticPropColorData( IHandleEntity *pProp, ModelInstanc
 					for ( int stripGroupID = 0; stripGroupID < pStudioMeshData[pMesh->meshid].m_NumGroup; ++stripGroupID )
 					{
 						studiomeshgroup_t* pMeshGroup = &pStudioMeshData[pMesh->meshid].m_pMeshGroup[stripGroupID];
+						if ( pMeshGroup->m_ColorMeshID < 0 || pMeshGroup->m_ColorMeshID >= pColorMeshData->m_nMeshes )
+							continue;
 						ColorMeshInfo_t* pColorMeshInfo = &pColorMeshData->m_pMeshInfos[pMeshGroup->m_ColorMeshID];
+						if ( !pColorMeshInfo->m_pMesh )
+							continue;
 
 						CMeshBuilder meshBuilder;
 						meshBuilder.Begin( pColorMeshInfo->m_pMesh, MATERIAL_HETEROGENOUS, pMeshGroup->m_NumVertices, 0 );
 						
-						if ( !meshBuilder.VertexSize() )
+						if ( !meshBuilder.VertexSize() || !meshBuilder.Specular() )
 						{
 							meshBuilder.End();
-							return false;		// Aborting processing, since something was wrong with D3D
+							return false;		// Aborting processing, since something was wrong with D3D or queued mesh lock
 						}
 
 						// We need to account for the stream offset used by pool-allocated (static-lit) color meshes:

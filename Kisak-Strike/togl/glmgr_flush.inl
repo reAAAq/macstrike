@@ -250,6 +250,46 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex, 
 	Assert( m_ViewportBox.GetData().height == (int)( m_ViewportBox.GetData().widthheight >> 16 ) );
 
 	m_pBoundPair->UpdateScreenUniform( m_ViewportBox.GetData().widthheight );
+
+	// Ensure active fragment shader samplers satisfy macOS AppleMetalOpenGLRenderer's strict
+	// depth-vs-2D texture and compare-mode validation even when dynamic CSM/flashlight is off.
+	{
+		const uint nActiveMask = m_drawingProgram[kGLMFragmentProgram]->m_samplerMask;
+		const uint nShadowMask = m_drawingProgram[kGLMFragmentProgram]->m_nShadowDepthSamplerMask;
+		if ( nActiveMask )
+		{
+			uint nBit = 1;
+			for ( int nSamp = 0; nSamp < GLM_SAMPLER_COUNT; ++nSamp, nBit <<= 1 )
+			{
+				if ( !( nActiveMask & nBit ) )
+					continue;
+
+				CGLMTex *pBound = m_samplers[nSamp].m_pBoundTex;
+				const bool bIsDepth = pBound && ( ( pBound->m_layout->m_key.m_texFlags & kGLMTexIsDepth ) != 0 );
+				if ( nShadowMask & nBit )
+				{
+					if ( !bIsDepth && m_pDummyDepthTex )
+					{
+						SetSamplerTex( nSamp, m_pDummyDepthTex );
+					}
+					if ( !m_samplers[nSamp].m_samp.m_packed.m_compareMode )
+					{
+						SetShadowFilter( nSamp, 1 );
+						SetSamplerDirty( nSamp );
+					}
+				}
+				else if ( bIsDepth && m_pDummyColorTex )
+				{
+					SetSamplerTex( nSamp, m_pDummyColorTex );
+					if ( m_samplers[nSamp].m_samp.m_packed.m_compareMode )
+					{
+						SetShadowFilter( nSamp, 0 );
+						SetSamplerDirty( nSamp );
+					}
+				}
+			}
+		}
+	}
 	
 	GL_BATCH_PERF( m_FlushStats.m_nNumChangedSamplers += m_nNumDirtySamplers );
 

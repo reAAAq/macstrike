@@ -3780,13 +3780,25 @@ static int ShadowDepthSamplerMaskFromName( const char *pName )
 	{
 		return (1<<7);
 	}
-	else if ( V_stristr( pName, "lightmappedgeneric_ps" ) )
+	else if ( V_stristr( pName, "lightmappedgeneric_ps" ) ||
+			  V_stristr( pName, "lightmapped_4wayblend_ps" ) ||
+			  V_stristr( pName, "cs_grass_ps" ) ||
+			  V_stristr( pName, "customclothing_ps" ) ||
+			  V_stristr( pName, "weapondecal_ps" ) )
 	{
 		return (1<<15);
 	}
-	else if ( V_stristr( pName, "character_ps" ) )
+	else if ( V_stristr( pName, "character_ps" ) || V_stristr( pName, "character_uber_ps" ) )
 	{
-		return (1 << 8);
+		return (1 << 8) | (1 << 11);
+	}
+	else if ( V_stristr( pName, "skin_ps" ) )
+	{
+		return (1 << 4);
+	}
+	else if ( V_stristr( pName, "blob_ps" ) || V_stristr( pName, "flesh_ps" ) )
+	{
+		return (1 << 7);
 	}
 	// This shader doesn't have a shadow depth map sampler
 	return 0;
