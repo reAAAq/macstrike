@@ -34,7 +34,7 @@ IVoiceRecord* CreateVoiceRecord_DSound(int sampleRate) { return new VoiceRecord_
 #define min(a,b)  (((a) < (b)) ? (a) : (b))
 #ifdef OSX
 #include <Carbon/Carbon.h>
-#include <OpenAL/al.h>
+#include <AL/al.h>
 #else
 #include <AL/al.h>
 #endif
