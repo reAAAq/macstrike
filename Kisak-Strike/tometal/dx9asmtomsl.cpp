@@ -27,8 +27,9 @@ namespace d3d9tok
 	static constexpr uint32_t COMMENT_SIZE_MASK = 0x7FFF0000u;
 	static constexpr uint32_t COMMENT_SIZE_SHIFT = 16;
 
-	static constexpr uint32_t COMPARISON_MASK = 0x001C0000u;
-	static constexpr uint32_t COMPARISON_SHIFT = 18;
+	// IFC and BREAKC use the low three opcode-specific control bits.
+	static constexpr uint32_t COMPARISON_SHIFT = SPECIFIC_SHIFT;
+	static constexpr uint32_t COMPARISON_MASK = 0x7u << COMPARISON_SHIFT;
 
 	static constexpr uint32_t REGNUM_MASK = 0x000007FFu;
 	static constexpr uint32_t REGTYPE_MASK = 0x70000000u;
