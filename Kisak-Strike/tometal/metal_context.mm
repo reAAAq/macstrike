@@ -317,6 +317,7 @@ bool CMetalContext::Init( const MetalPresentConfig &cfg )
 {
 	@autoreleasepool
 	{
+		m_collectStats = CommandLine()->FindParm( "-metal_stats" ) != 0;
 		m_presentCfg = cfg;
 		m_device = MTLCreateSystemDefaultDevice();
 		if ( !m_device )
@@ -625,7 +626,13 @@ void CMetalContext::FlushCommandBuffer( bool bWaitUntilCompleted )
 		[cmd commit];
 		if ( bWaitUntilCompleted )
 		{
+			double start = m_collectStats ? Plat_FloatTime() : 0;
 			[cmd waitUntilCompleted];
+			if ( m_collectStats )
+			{
+				++m_syncFlushes;
+				m_flushWaitMs += ( Plat_FloatTime() - start ) * 1000;
+			}
 		}
 	}
 }
@@ -807,7 +814,24 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 			}
 		}
 
+		// Let the GPU start the scene while the window server releases the next
+		// drawable. The following blit is ordered after it on the same queue.
+		id<MTLCommandBuffer> scene = m_currentCmdBuf;
+		if ( scene )
+		{
+			m_currentCmdBuf = nil;
+			[scene addCompletedHandler:^( id<MTLCommandBuffer> _Nonnull completed ) {
+				if ( completed.error )
+					Warning( "[ToMetal] Scene rendering failed: %s\n", completed.error.localizedDescription.UTF8String );
+				if ( m_collectStats && completed.GPUEndTime > completed.GPUStartTime )
+					m_gpuMicros.fetch_add( (uint64_t)( ( completed.GPUEndTime - completed.GPUStartTime ) * 1e6 ), std::memory_order_relaxed );
+			}];
+			[scene commit];
+		}
+		double start = m_collectStats ? Plat_FloatTime() : 0;
 		id<CAMetalDrawable> drawable = m_metalLayer ? [m_metalLayer nextDrawable] : nil;
+		if ( m_collectStats )
+			m_drawableWaitMs += ( Plat_FloatTime() - start ) * 1000;
 		id<MTLCommandBuffer> cmd = EnsureCommandBuffer();
 
 		if ( drawable && cmd )
@@ -857,7 +881,11 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 		if ( cmd )
 		{
 			const uint64_t finishedFrameId = m_nCurrentFrameId;
-			[cmd addCompletedHandler:^( id<MTLCommandBuffer> _Nonnull ) {
+			[cmd addCompletedHandler:^( id<MTLCommandBuffer> _Nonnull completed ) {
+				if ( completed.error )
+					Warning( "[ToMetal] GPU submission failed: %s\n", completed.error.localizedDescription.UTF8String );
+				if ( m_collectStats && completed.GPUEndTime > completed.GPUStartTime )
+					m_gpuMicros.fetch_add( (uint64_t)( ( completed.GPUEndTime - completed.GPUStartTime ) * 1e6 ), std::memory_order_relaxed );
 				uint64_t prev = m_nCompletedFrameId.load( std::memory_order_relaxed );
 				while ( finishedFrameId > prev &&
 						!m_nCompletedFrameId.compare_exchange_weak(
@@ -882,9 +910,21 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 		// Advance frame counter & wait for next triple-buffered frame slot.
 		m_nCurrentFrameId++;
 		m_nFrameSlot = ( m_nFrameSlot + 1 ) % kFramesInFlight;
+		if ( m_collectStats )
+			start = Plat_FloatTime();
 		if ( sem )
-		{
 			dispatch_semaphore_wait( sem, DISPATCH_TIME_FOREVER );
+		if ( m_collectStats )
+		{
+			m_frameSlotWaitMs += ( Plat_FloatTime() - start ) * 1000;
+			if ( ++m_statsFrames == 300 )
+			{
+				fprintf( stderr, "[ToMetal] 300 frames, ms/frame: drawable=%.3f slot=%.3f sync=%.3f (%u flushes) gpu_scene_and_present=%.3f\n",
+					m_drawableWaitMs / m_statsFrames, m_frameSlotWaitMs / m_statsFrames,
+					m_flushWaitMs / m_statsFrames, m_syncFlushes, m_gpuMicros.exchange( 0 ) / ( 1000.0 * m_statsFrames ) );
+				m_drawableWaitMs = m_frameSlotWaitMs = m_flushWaitMs = 0;
+				m_syncFlushes = m_statsFrames = 0;
+			}
 		}
 
 		ReclaimRetiredBuffers();

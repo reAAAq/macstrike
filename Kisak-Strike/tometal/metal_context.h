@@ -425,6 +425,12 @@ public:
 	MetalScissorState				m_uiScissor;
 	float							m_uiTransform[16];
 
+	// Optional -metal_stats diagnostics. The GPU completion callback runs off-thread.
+	bool m_collectStats = false;
+	uint32_t m_statsFrames = 0;
+	uint32_t m_syncFlushes = 0;
+	double m_drawableWaitMs = 0, m_frameSlotWaitMs = 0, m_flushWaitMs = 0;
+	std::atomic<uint64_t> m_gpuMicros{0};
 	double							m_flLastPresentMs;
 };
 
