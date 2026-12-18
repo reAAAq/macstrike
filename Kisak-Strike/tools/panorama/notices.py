@@ -9,8 +9,8 @@ def huddeathnotice(p):
     size = rem(p.px(".DeathNoticeIcon", "height"))
     p.root.set("style", "right: 0.12rem; top: 0.72rem; width: 70%; text-align: right;")
     p.style.text += f"""
-.line, .notice, img {{ position: relative; }}
-.line {{ display: block; height: 0.38rem; white-space: nowrap; }}
+entryrow, .notice, img {{ position: relative; }}
+entryrow {{ display: block; height: 0.38rem; white-space: nowrap; }}
 .notice {{ display: inline-block; background-color: #000b; padding: 0.03rem 0.08rem;
           font-size: {rem(p.px('.DeathNoticeContent Label', 'font-size'))}; color: white; }}
 .local {{ border: 2px #dd4633; }}
@@ -20,7 +20,7 @@ img {{ width: {size}; height: {size}; }}
 .name {{ color: #ead18a; }}
 .ct {{ color: #b5d4ee; }}
 """
-    row = ET.SubElement(p.root, "div", {"class": "line", "data-for": "entry : killfeed_entries"})
+    row = ET.SubElement(p.root, "entryrow", {"data-for": "entry : killfeed_entries"})
     item = ET.SubElement(row, "div", {"class": "notice digits", "data-class-local": "entry.local"})
 
     def player(role):
