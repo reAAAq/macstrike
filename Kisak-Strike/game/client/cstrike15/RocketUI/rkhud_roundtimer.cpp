@@ -4,6 +4,7 @@
 #include "hud_macros.h"
 #include "c_cs_player.h"
 #include "c_playerresource.h"
+#include "legacy_ui.h"
 
 #include <tier0/valve_minmax_off.h> // included to fix an error with min/max and rocketui
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
@@ -11,8 +12,14 @@
 DECLARE_HUDELEMENT( RkHudRoundTimer );
 
 // Struct layout for data-binding model.
+extern ConVar cl_hud_playercount_showcount;
+static LegacyUI::Overlay teamCounter;
+
 struct RoundTimerData
 {
+    Rml::String clock;
+    bool urgent, counts;
+    int ct_alive, t_alive, ct_total, t_total;
     int MinutesLeft;
     int SecondsLeft;
     bool bombPlanted;
@@ -40,6 +47,8 @@ static void UnloadRkRoundTimer()
     if( !pRoundTimer->m_pInstance )
         return;
 
+    teamCounter.Close();
+    pRoundTimer->m_bVisible = false;
     Rml::Context *hudCtx = RocketUI()->AccessHudContext();
     if( hudCtx )
     {
@@ -85,6 +94,13 @@ static void LoadRkRoundTimer()
         /* Exit */
     }
 
+    constructor.Bind( "clock", &roundTimerData.clock );
+    constructor.Bind( "urgent", &roundTimerData.urgent );
+    constructor.Bind( "counts", &roundTimerData.counts );
+    constructor.Bind( "ct_alive", &roundTimerData.ct_alive );
+    constructor.Bind( "t_alive", &roundTimerData.t_alive );
+    constructor.Bind( "ct_total", &roundTimerData.ct_total );
+    constructor.Bind( "t_total", &roundTimerData.t_total );
     constructor.Bind( "minutes_left", &roundTimerData.MinutesLeft );
     constructor.Bind( "seconds_left", &roundTimerData.SecondsLeft );
     constructor.Bind( "bomb_planted", &roundTimerData.bombPlanted );
@@ -124,47 +140,54 @@ void RkHudRoundTimer::ShowPanel(bool bShow, bool force)
     if( !m_pInstance )
         return;
 
-    if( bShow )
+    bShow = bShow && CSGameRules() && g_PR;
+    const bool converted = teamCounter.Sync( "hudteamcounter", bShow );
+    const bool base = bShow && !converted;
+    if( m_bVisible != base )
+        LegacyUI::Show( m_pInstance, base );
+    m_bVisible = base;
+    if( !bShow )
+        return;
+
+    const float left = CSGameRules()->IsFreezePeriod()
+        ? CSGameRules()->GetRoundStartTime() - gpGlobals->curtime : CSGameRules()->GetRoundRemainingTime();
+    const int seconds = MAX( 0, (int)ceil( left ) );
+    auto update = [&]( const char *key, auto &field, const auto &value ) {
+        if( field != value )
+        {
+            field = value;
+            m_dataModel.DirtyVariable( key );
+        }
+    };
+    update( "seconds_left", roundTimerData.SecondsLeft, seconds % 60 );
+    update( "minutes_left", roundTimerData.MinutesLeft, seconds / 60 );
+    update( "ct_score", roundTimerData.ctScore, g_PR->GetTeamScore( TEAM_CT ) );
+    update( "t_score", roundTimerData.tScore, g_PR->GetTeamScore( TEAM_TERRORIST ) );
+    update( "bomb_planted", roundTimerData.bombPlanted, !!CSGameRules()->m_bBombPlanted );
+    if( converted )
     {
-        if( !m_bVisible )
+        char clock[16];
+        V_snprintf( clock, sizeof(clock), "%d:%02d", seconds / 60, seconds % 60 );
+        update( "clock", roundTimerData.clock, clock );
+        update( "urgent", roundTimerData.urgent, seconds <= 10 && !CSGameRules()->IsFreezePeriod() );
+        int ct = 0, t = 0, ctAlive = 0, tAlive = 0;
+        for( int i = 1; i <= gpGlobals->maxClients; ++i )
         {
-            m_pInstance->Show();
+            if( !g_PR->IsConnected( i ) )
+                continue;
+            switch( g_PR->GetTeam( i ) )
+            {
+                case TEAM_CT: ++ct; ctAlive += g_PR->IsAlive( i ); break;
+                case TEAM_TERRORIST: ++t; tAlive += g_PR->IsAlive( i ); break;
+            }
         }
-
-        int remainingTime;
-        if ( CSGameRules()->IsFreezePeriod() )
-        {
-            // countdown to the start of the round while we're in freeze period
-            remainingTime = (int)ceil( CSGameRules()->GetRoundStartTime() - gpGlobals->curtime );
-        }
-        else
-        {
-            remainingTime = (int)ceil( CSGameRules()->GetRoundRemainingTime() );
-        }
-        roundTimerData.SecondsLeft = remainingTime % 60;
-        roundTimerData.MinutesLeft = remainingTime / 60;
-        roundTimerData.ctScore = g_PR->GetTeamScore( TEAM_CT );
-        roundTimerData.tScore = g_PR->GetTeamScore( TEAM_TERRORIST );
-        roundTimerData.bombPlanted = CSGameRules()->m_bBombPlanted;
-
-
-        m_dataModel.DirtyVariable( "minutes_left" );
-        m_dataModel.DirtyVariable( "seconds_left" );
-        m_dataModel.DirtyVariable( "bomb_planted" );
-        m_dataModel.DirtyVariable( "ct_score" );
-        m_dataModel.DirtyVariable( "t_score" );
-
-        m_dataModel.Update();
+        update( "counts", roundTimerData.counts, cl_hud_playercount_showcount.GetBool() || ct > 5 || t > 5 );
+        update( "ct_alive", roundTimerData.ct_alive, ctAlive );
+        update( "t_alive", roundTimerData.t_alive, tAlive );
+        update( "ct_total", roundTimerData.ct_total, ct );
+        update( "t_total", roundTimerData.t_total, t );
     }
-    else
-    {
-        if( m_bVisible )
-        {
-            m_pInstance->Hide();
-        }
-    }
-
-    m_bVisible = bShow;
+    m_dataModel.Update();
 }
 
 void RkHudRoundTimer::SetActive(bool bActive)
