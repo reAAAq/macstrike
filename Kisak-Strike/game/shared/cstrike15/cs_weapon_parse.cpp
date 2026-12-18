@@ -242,6 +242,10 @@ static void BuildEconWeaponKV( KeyValues *pKV, const CCStrike15ItemDefinition *p
 			if ( pszSnd && pszSnd[0] )
 				pSoundKV->SetString( pWeaponSoundCategories[s], pszSnd );
 		}
+		if ( IsGunWeapon( wpnType ) && !pSoundKV->GetString( "empty", NULL ) )
+		{
+			pSoundKV->SetString( "empty", ( wpnType == WEAPONTYPE_PISTOL ) ? "Default.ClipEmpty_Pistol" : "Default.ClipEmpty_Rifle" );
+		}
 	}
 }
 
@@ -1097,7 +1101,12 @@ void CCSWeaponInfo::Parse( KeyValues *pKeyValuesData, const char *szWeaponName )
 					continue;
 
 				const char *pszAttrName = pAttrDef->GetDefinitionName();
-				const bool bInt = pAttrDef->IsStoredAsInteger();
+				KeyValues *pRawAttrKV = pAttrDef->GetRawDefinition();
+				const char *pszAttrType = pRawAttrKV ? pRawAttrKV->GetString( "attribute_type", NULL ) : NULL;
+				if ( pszAttrType && ( !V_stricmp( pszAttrType, "string" ) || !V_stricmp( pszAttrType, "vector" ) ) )
+					continue;
+
+				const bool bInt = pAttrDef->IsStoredAsInteger() || ( pszAttrType && !V_stricmp( pszAttrType, "uint32" ) );
 				const float flVal = bInt ? ( float )( int32 )attrs[a].m_value.asUint32 : attrs[a].m_value.asFloat;
 				const int32 nVal  = bInt ? ( int32 )attrs[a].m_value.asUint32 : ( int32 )attrs[a].m_value.asFloat;
 				const bool  bVal  = bInt ? ( attrs[a].m_value.asUint32 != 0 ) : ( attrs[a].m_value.asFloat != 0.0f );
@@ -1122,6 +1131,8 @@ void CCSWeaponInfo::Parse( KeyValues *pKeyValuesData, const char *szWeaponName )
 				}
 			}
 
+			if ( IsGunWeapon( m_WeaponType ) && m_iBullets <= 0 )
+				m_iBullets = 1;
 			if ( iMaxClip1 <= 0 )
 				iMaxClip1 = WEAPON_NOCLIP;
 			if ( iMaxClip2 <= 0 )

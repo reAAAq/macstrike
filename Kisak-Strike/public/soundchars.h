@@ -24,6 +24,8 @@
 #define CHAR_DIRSTEREO		'('		// as one of 1st 2 chars in name, indicates directional stereo wav (like doppler)
 #define CHAR_FAST_PITCH		'}'		// as one of 1st 2 chars in name, forces low quality, non-interpolated pitch shift
 #define CHAR_SUBTITLED		'$'		// as one of 1st 2 chars in name, indicates the subtitles are forced
+#define CHAR_HRTF_WEAPON	'`'		// 1.38.x CS:GO weapon spatial/HRTF prefix (e.g. `)weapons/...)
+#define CHAR_SURVIVAL		'&'		// 1.38.x CS:GO survival/ambient prefix
 
 inline bool IsSoundChar(char c)
 {
@@ -31,7 +33,7 @@ inline bool IsSoundChar(char c)
 
 	b = ( c == CHAR_STREAM || c == CHAR_USERVOX || c == CHAR_SENTENCE || c == CHAR_DRYMIX || c == CHAR_OMNI || c == CHAR_RADIO || c == CHAR_DIRSTEREO );
 	b = b || ( c == CHAR_DOPPLER || c == CHAR_DIRECTIONAL || c == CHAR_DISTVARIANT || c == CHAR_HRTF || c == CHAR_SPATIALSTEREO || c == CHAR_FAST_PITCH );
-	b = b || ( c == CHAR_SUBTITLED );
+	b = b || ( c == CHAR_SUBTITLED || c == CHAR_HRTF_WEAPON || c == CHAR_SURVIVAL );
 
 	return b;
 }

@@ -2272,6 +2272,15 @@ void CWeaponCSBase::OnDataChanged( DataUpdateType_t type )
 	if ( type == DATA_UPDATE_CREATED )
 	{
 		m_nWeaponID = WeaponIdFromString( GetClassname() );
+		CEconItemView *pItemView = GetEconItemView();
+		if ( pItemView && pItemView->GetItemIndex() <= 0 && GetItemSchema() )
+		{
+			const CEconItemDefinition *pDef = GetItemSchema()->GetItemDefinitionByName( GetClassname() );
+			if ( !pDef && m_nWeaponID != WEAPON_NONE )
+				pDef = GetItemSchema()->GetItemDefinitionByName( WeaponIdAsString( (CSWeaponID)m_nWeaponID ) );
+			if ( pDef )
+				pItemView->Init( pDef->GetDefinitionIndex(), AE_USE_SCRIPT_VALUE, AE_USE_SCRIPT_VALUE, 0 );
+		}
 	}
 
 	bool bChangedCarryState = false;
@@ -3075,6 +3084,16 @@ bool CWeaponCSBase::Reload()
 void CWeaponCSBase::Spawn()
 {
 	m_nWeaponID = WeaponIdFromString( GetClassname() );
+
+	CEconItemView *pItemView = GetEconItemView();
+	if ( pItemView && pItemView->GetItemIndex() <= 0 && GetItemSchema() )
+	{
+		const CEconItemDefinition *pDef = GetItemSchema()->GetItemDefinitionByName( GetClassname() );
+		if ( !pDef && m_nWeaponID != WEAPON_NONE )
+			pDef = GetItemSchema()->GetItemDefinitionByName( WeaponIdAsString( (CSWeaponID)m_nWeaponID ) );
+		if ( pDef )
+			pItemView->Init( pDef->GetDefinitionIndex(), AE_USE_SCRIPT_VALUE, AE_USE_SCRIPT_VALUE, 0 );
+	}
 
 	BaseClass::InitializeAttributes();
 	BaseClass::Spawn();

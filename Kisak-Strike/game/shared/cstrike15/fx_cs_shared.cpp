@@ -234,7 +234,13 @@ void FX_FireBullets(
 		}
 	}
 
-	const CEconItemDefinition* pItemDef = GetItemSchema()->GetItemDefinition( nItemDefIndex );
+	const CEconItemDefinition* pItemDef = ( nItemDefIndex > 0 ) ? GetItemSchema()->GetItemDefinition( nItemDefIndex ) : NULL;
+	if ( !pItemDef && iWeaponID != WEAPON_NONE )
+	{
+		pItemDef = GetItemSchema()->GetItemDefinitionByName( WeaponIdAsString( iWeaponID ) );
+		if ( pItemDef )
+			nItemDefIndex = pItemDef->GetDefinitionIndex();
+	}
 	if ( !pItemDef )
 	{
 		DevMsg( "FX_FireBullets: GetItemDefinition failed for defindex %d\n", nItemDefIndex );
