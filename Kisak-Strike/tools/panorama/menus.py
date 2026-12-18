@@ -124,3 +124,45 @@ def mainmenu(p):
         box(node, 14, 201, 241, 38, style="font-size: 0.29rem;").text = level.split("_", 1)[-1].upper()
     box(group, 46, 760, 850, 46, cls="accent", style="font-size: 0.23rem;").text = "Select a map to start a local match."
     button(group, "quit-menu-btn", "QUIT", 940, 740, 224)
+
+
+@binding(None, "layout/settings/settings.xml")
+def settings(p):
+    screen(p)
+    p.find("VideoRadio")
+    p.find("GameRadio")
+    p.root.set("style", p.root.get("style") + " background-color: #04090fcc;")
+    group = center(p, 1190, 936, "#0c1621f5")
+    box(group, 48, 34, 710, 60, cls="title").text = "SETTINGS"
+    p.style.text += """
+.setting { font-size: 0.21rem; color: #becdd7; }
+select, option, selectvalue { width: 2.96rem; height: 0.36rem; font-size: 0.2rem; color: white; }
+select, option { background-color: #2b4257; }
+option:hover { background-color: #507591; }
+selectarrow { width: 0.2rem; background-color: #91aab7; }
+input { width: 2.96rem; height: 0.3rem; }
+slidertrack { height: 0.06rem; background-color: #69797d; }
+sliderbar { width: 0.15rem; height: 0.27rem; background-color: white; }
+"""
+    # Preserve the client's full set of working video controls.
+    original = ET.parse(p.images.game / "rocketui/panel_options.rml")
+    for i, control in enumerate(original.findall("./body/*[@convar]")):
+        holder = box(group, 48 + (i % 3)*374, 130 + (i // 3)*127, 350, 104, cls="setting")
+        holder.append(control)
+    box(group, 48, 509, 720, 48, cls="title").text = "GAME"
+    for i, (name, title, options) in enumerate((
+            ("cl_radar_rotate", "Rotate radar", ["Fixed", "Rotate"]),
+            ("cl_hud_playercount_showcount", "Team display", ["Icons", "Count"]),
+            ("cl_hud_healthammo_style", "Health and ammo", ["Standard", "Compact"]),
+            ("cl_radar_always_centered", "Center radar", ["Map", "Player"]),
+            ("cl_hud_color", "HUD color", ["Default", "White", "Light blue", "Blue", "Purple", "Red",
+                                           "Orange", "Yellow", "Green", "Aqua", "Pink", "Team"]),
+            ("cl_showfps", "Show FPS", ["Off", "On"]))):
+        holder = box(group, 48 + (i % 3)*374, 578 + (i // 3)*112, 350, 102, cls="setting")
+        control = ET.SubElement(holder, "KisakConvarSettingEnum", convar=name, desc=title)
+        control.set("enum-values-count", str(len(options)))
+        for idx, option in enumerate(options):
+            control.set("enum-value-" + str(idx), str(idx))
+            control.set("enum-name-" + str(idx), option)
+    button(group, "save", "SAVE VIDEO SETTINGS", 592, 830, 315)
+    button(group, "close", "CLOSE", 936, 830, 202)

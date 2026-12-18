@@ -1,4 +1,5 @@
 #include "rkpanel_options.h"
+#include "legacy_ui.h"
 
 #include "cbase.h"
 #include "cdll_client_int.h" // extern globals to interfaces like engineclient
@@ -17,7 +18,7 @@ class RkOptionsMenuButtons : public Rml::EventListener
 public:
     void ProcessEvent(Rml::Event& keyevent) override
     {
-        const char *id = keyevent.GetTargetElement()->GetId().c_str();
+        const char *id = keyevent.GetCurrentElement()->GetId().c_str();
 
         // Currently, only mousedown events.
         if( !strcmp( id, "close" ) )
@@ -47,7 +48,7 @@ void RocketOptionsDocument::LoadDialog()
 {
     if( !m_pInstance )
     {
-        m_pInstance = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_CURRENT, "panel_options.rml", RocketOptionsDocument::LoadDialog, RocketOptionsDocument::UnloadDialog );
+        m_pInstance = LegacyUI::Menu( ROCKET_CONTEXT_CURRENT, "settings", "panel_options.rml", RocketOptionsDocument::LoadDialog, RocketOptionsDocument::UnloadDialog );
         if( !m_pInstance )
         {
             Error( "Couldn't create rocketui options!\n" );
@@ -66,7 +67,11 @@ void RocketOptionsDocument::UnloadDialog()
         m_pInstance = nullptr;
 
         if( m_bGrabbingInput )
+        {
             RocketUI()->DenyInputToGame( false, "OptionsPanel" );
+            m_bGrabbingInput = false;
+        }
+        m_bVisible = false;
     }
 }
 
@@ -98,4 +103,9 @@ void RocketOptionsDocument::ShowPanel(bool bShow, bool immediate)
     }
 
     m_bVisible = bShow;
+}
+
+CON_COMMAND( rocket_settings, "Toggle the local RocketUI settings panel" )
+{
+    RocketOptionsDocument::ShowPanel( !RocketOptionsDocument::IsVisible() );
 }
