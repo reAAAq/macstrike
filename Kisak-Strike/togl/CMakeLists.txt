@@ -47,9 +47,11 @@ if( GL )
         target_sources(${OUTBINNAME} PRIVATE "${TOGL_SRCDIR}/glmgrcocoa.mm")
         target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_context.mm")
         target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_buffer.mm")
+        target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_texture.mm")
         set_source_files_properties(
             "${SRCDIR}/tometal/metal_context.mm"
             "${SRCDIR}/tometal/metal_buffer.mm"
+            "${SRCDIR}/tometal/metal_texture.mm"
             PROPERTIES COMPILE_FLAGS "-fobjc-arc"
         )
         if( OSX32 )

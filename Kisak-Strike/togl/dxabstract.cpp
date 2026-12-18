@@ -25,6 +25,7 @@
 	#include "tometal/tometal.h"
 	#include "../tometal/metal_context.h"
 	#include "../tometal/metal_buffer.h"
+	#include "../tometal/metal_texture.h"
 #endif
 
 #include "tier0/icommandline.h"
@@ -270,6 +271,18 @@ IDirect3DBaseTexture9::~IDirect3DBaseTexture9()
 
 		GLMPRINTF(( "-A- ~IDirect3DBaseTexture9 taking normal delete path on %08x, device is %08x ", this, m_device ));
 		m_device->ReleasedTexture( this );
+
+#ifdef OSX
+		if ( m_pMetalTex )
+		{
+			if ( m_pMetalTex->IsRenderTarget() && m_device->m_ObjectStats.m_nTotalRenderTargets > 0 )
+			{
+				m_device->m_ObjectStats.m_nTotalRenderTargets--;
+			}
+			delete m_pMetalTex;
+			m_pMetalTex = NULL;
+		}
+#endif
 		
 		if (m_tex)
 		{
@@ -307,6 +320,11 @@ DWORD IDirect3DBaseTexture9::GetLevelCount()
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( m_device );
 
+#ifdef OSX
+	if ( m_pMetalTex )
+		return m_pMetalTex->GetMipCount();
+#endif
+
 	return m_tex->m_layout->m_mipCount;
 }
 
@@ -314,6 +332,17 @@ HRESULT IDirect3DBaseTexture9::GetLevelDesc(UINT Level,D3DSURFACE_DESC *pDesc)
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( m_device );
+
+#ifdef OSX
+	if ( m_pMetalTex )
+	{
+		D3DSURFACE_DESC result = m_descZero;
+		result.Width = m_pMetalTex->GetWidth( Level );
+		result.Height = m_pMetalTex->GetHeight( Level );
+		*pDesc = result;
+		return S_OK;
+	}
+#endif
 
 	Assert (Level < static_cast<uint>(m_tex->m_layout->m_mipCount));
 
@@ -360,6 +389,60 @@ HRESULT IDirect3DDevice9::CreateTexture(UINT Width,UINT Height,UINT Levels,DWORD
 	dxtex->m_descZero.MultiSampleQuality	= 0;
 	dxtex->m_descZero.Width		= Width;
 	dxtex->m_descZero.Height	= Height;
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		MetalTexCreateDesc desc;
+		memset( &desc, 0, sizeof( desc ) );
+		desc.target = kMetalTex2D;
+		desc.width = Width;
+		desc.height = Height;
+		desc.depth = 1;
+		desc.levels = Levels;
+		desc.d3dFormat = (uint32_t)Format;
+		desc.multiSampleCount = 1;
+		desc.flags = 0;
+		if ( Usage & D3DUSAGE_AUTOGENMIPMAP ) desc.flags |= kMetalTexFlagAutoMipmap;
+		if ( Usage & D3DUSAGE_DYNAMIC )       desc.flags |= kMetalTexFlagDynamic;
+		if ( Usage & D3DUSAGE_TEXTURE_SRGB )  desc.flags |= kMetalTexFlagSRGB;
+		if ( Usage & D3DUSAGE_RENDERTARGET )
+		{
+			desc.flags |= kMetalTexFlagRenderTarget;
+			m_ObjectStats.m_nTotalRenderTargets++;
+		}
+		if ( ( Usage & D3DUSAGE_DEPTHSTENCIL ) ||
+			 Format == D3DFMT_D16 || Format == D3DFMT_D24X8 || Format == D3DFMT_D24S8 ||
+			 Format == D3DFMT_ATI_D16 || Format == D3DFMT_ATI_D24S8 || Format == D3DFMT_NV_INTZ )
+		{
+			desc.flags |= kMetalTexFlagDepth;
+			if ( Format == D3DFMT_D24S8 || Format == D3DFMT_ATI_D24S8 || Format == D3DFMT_NV_INTZ )
+				desc.flags |= kMetalTexFlagStencil;
+		}
+		desc.debugLabel = pDebugLabel;
+
+		CMetalTexture *mtex = new CMetalTexture( m_pMetalCtx, desc );
+		if ( !mtex->IsValid() )
+		{
+			delete mtex;
+			delete dxtex;
+			return E_FAIL;
+		}
+		dxtex->m_pMetalTex = mtex;
+
+		m_ObjectStats.m_nTotalSurfaces++;
+		dxtex->m_surfZero = new IDirect3DSurface9;
+		dxtex->m_surfZero->m_restype = (D3DRESOURCETYPE)0;
+		dxtex->m_surfZero->m_device = this;
+		dxtex->m_surfZero->m_desc = dxtex->m_descZero;
+		dxtex->m_surfZero->m_pMetalTex = mtex;
+		dxtex->m_surfZero->m_face = 0;
+		dxtex->m_surfZero->m_mip = 0;
+
+		*ppTexture = dxtex;
+		return S_OK;
+	}
+#endif
 	
 	GLMTexLayoutKey key;
 	memset( &key, 0, sizeof(key) );
@@ -519,6 +602,20 @@ HRESULT IDirect3DTexture9::GetSurfaceLevel(UINT Level,IDirect3DSurface9** ppSurf
 	// trying to turn this off - experimental - 26Oct2010 surf->AddRef();
 	
 	surf->m_device = this->m_device;
+
+#ifdef OSX
+	if ( m_pMetalTex )
+	{
+		surf->m_desc = m_descZero;
+		surf->m_desc.Width = m_pMetalTex->GetWidth( Level );
+		surf->m_desc.Height = m_pMetalTex->GetHeight( Level );
+		surf->m_pMetalTex = m_pMetalTex;
+		surf->m_face = 0;
+		surf->m_mip = Level;
+		*ppSurfaceLevel = surf;
+		return S_OK;
+	}
+#endif
 	
 	GLMTexLayoutSlice *slice = &m_tex->m_layout->m_slices[ m_tex->CalcSliceIndex( 0, Level ) ];
 		
@@ -565,6 +662,55 @@ HRESULT IDirect3DDevice9::CreateCubeTexture(UINT EdgeLength,UINT Levels,DWORD Us
 	dxtex->m_descZero.MultiSampleQuality	= 0;
 	dxtex->m_descZero.Width		= EdgeLength;
 	dxtex->m_descZero.Height	= EdgeLength;
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		MetalTexCreateDesc desc;
+		memset( &desc, 0, sizeof( desc ) );
+		desc.target = kMetalTexCube;
+		desc.width = EdgeLength;
+		desc.height = EdgeLength;
+		desc.depth = 1;
+		desc.levels = Levels;
+		desc.d3dFormat = (uint32_t)Format;
+		desc.multiSampleCount = 1;
+		desc.flags = 0;
+		if ( Usage & D3DUSAGE_AUTOGENMIPMAP ) desc.flags |= kMetalTexFlagAutoMipmap;
+		if ( Usage & D3DUSAGE_DYNAMIC )       desc.flags |= kMetalTexFlagDynamic;
+		if ( Usage & D3DUSAGE_TEXTURE_SRGB )  desc.flags |= kMetalTexFlagSRGB;
+		if ( Usage & D3DUSAGE_RENDERTARGET )
+		{
+			desc.flags |= kMetalTexFlagRenderTarget;
+			m_ObjectStats.m_nTotalRenderTargets++;
+		}
+		desc.debugLabel = pDebugLabel;
+
+		CMetalTexture *mtex = new CMetalTexture( m_pMetalCtx, desc );
+		if ( !mtex->IsValid() )
+		{
+			delete mtex;
+			delete dxtex;
+			return E_FAIL;
+		}
+		dxtex->m_pMetalTex = mtex;
+
+		for ( int face = 0; face < 6; face++ )
+		{
+			m_ObjectStats.m_nTotalSurfaces++;
+			dxtex->m_surfZero[face] = new IDirect3DSurface9;
+			dxtex->m_surfZero[face]->m_restype = (D3DRESOURCETYPE)0;
+			dxtex->m_surfZero[face]->m_device = this;
+			dxtex->m_surfZero[face]->m_desc = dxtex->m_descZero;
+			dxtex->m_surfZero[face]->m_pMetalTex = mtex;
+			dxtex->m_surfZero[face]->m_face = face;
+			dxtex->m_surfZero[face]->m_mip = 0;
+		}
+
+		*ppCubeTexture = dxtex;
+		return S_OK;
+	}
+#endif
 	
 	GLMTexLayoutKey key;
 	memset( &key, 0, sizeof(key) );
@@ -692,6 +838,21 @@ HRESULT IDirect3DCubeTexture9::GetCubeMapSurface(D3DCUBEMAP_FACES FaceType,UINT 
 
 	IDirect3DSurface9 *surf = new IDirect3DSurface9;
 	surf->m_restype = (D3DRESOURCETYPE)0;	// 0 is special and means this 'surface' does not own its m_tex
+
+#ifdef OSX
+	if ( m_pMetalTex )
+	{
+		surf->m_device = this->m_device;
+		surf->m_desc = m_descZero;
+		surf->m_desc.Width = m_pMetalTex->GetWidth( Level );
+		surf->m_desc.Height = m_pMetalTex->GetHeight( Level );
+		surf->m_pMetalTex = m_pMetalTex;
+		surf->m_face = FaceType;
+		surf->m_mip = Level;
+		*ppCubeMapSurface = surf;
+		return S_OK;
+	}
+#endif
 	
 	GLMTexLayoutSlice *slice = &m_tex->m_layout->m_slices[ m_tex->CalcSliceIndex( FaceType, Level ) ];
 	
@@ -713,6 +874,16 @@ HRESULT IDirect3DCubeTexture9::GetCubeMapSurface(D3DCUBEMAP_FACES FaceType,UINT 
 HRESULT IDirect3DCubeTexture9::GetLevelDesc(UINT Level,D3DSURFACE_DESC *pDesc)
 {
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( m_pMetalTex )
+	{
+		D3DSURFACE_DESC result = m_descZero;
+		result.Width = m_pMetalTex->GetWidth( Level );
+		result.Height = m_pMetalTex->GetHeight( Level );
+		*pDesc = result;
+		return S_OK;
+	}
+#endif
 	Assert (Level < static_cast<uint>(m_tex->m_layout->m_mipCount));
 
 	D3DSURFACE_DESC result = m_descZero;
@@ -771,6 +942,52 @@ HRESULT IDirect3DDevice9::CreateVolumeTexture(UINT Width,UINT Height,UINT Depth,
 	dxtex->m_volDescZero.Width		= Width;
 	dxtex->m_volDescZero.Height		= Height;
 	dxtex->m_volDescZero.Depth		= Depth;
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		MetalTexCreateDesc desc;
+		memset( &desc, 0, sizeof( desc ) );
+		desc.target = kMetalTex3D;
+		desc.width = Width;
+		desc.height = Height;
+		desc.depth = Depth;
+		desc.levels = Levels;
+		desc.d3dFormat = (uint32_t)Format;
+		desc.multiSampleCount = 1;
+		desc.flags = 0;
+		if ( Usage & D3DUSAGE_AUTOGENMIPMAP ) desc.flags |= kMetalTexFlagAutoMipmap;
+		if ( Usage & D3DUSAGE_DYNAMIC )       desc.flags |= kMetalTexFlagDynamic;
+		if ( Usage & D3DUSAGE_TEXTURE_SRGB )  desc.flags |= kMetalTexFlagSRGB;
+		if ( Usage & D3DUSAGE_RENDERTARGET )
+		{
+			desc.flags |= kMetalTexFlagRenderTarget;
+			m_ObjectStats.m_nTotalRenderTargets++;
+		}
+		desc.debugLabel = pDebugLabel;
+
+		CMetalTexture *mtex = new CMetalTexture( m_pMetalCtx, desc );
+		if ( !mtex->IsValid() )
+		{
+			delete mtex;
+			delete dxtex;
+			return E_FAIL;
+		}
+		dxtex->m_pMetalTex = mtex;
+
+		m_ObjectStats.m_nTotalSurfaces++;
+		dxtex->m_surfZero = new IDirect3DSurface9;
+		dxtex->m_surfZero->m_restype = (D3DRESOURCETYPE)0;
+		dxtex->m_surfZero->m_device = this;
+		dxtex->m_surfZero->m_desc = dxtex->m_descZero;
+		dxtex->m_surfZero->m_pMetalTex = mtex;
+		dxtex->m_surfZero->m_face = 0;
+		dxtex->m_surfZero->m_mip = 0;
+
+		*ppVolumeTexture = dxtex;
+		return S_OK;
+	}
+#endif
 	
 	GLMTexLayoutKey key;
 	memset( &key, 0, sizeof(key) );
@@ -877,6 +1094,34 @@ HRESULT IDirect3DVolumeTexture9::LockBox(UINT Level,D3DLOCKED_BOX* pLockedVolume
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( m_device );
 
+#ifdef OSX
+	if ( m_pMetalTex )
+	{
+		MetalTexBox box;
+		const MetalTexBox *pBoxPtr = NULL;
+		if ( pBox )
+		{
+			box.left = pBox->Left;
+			box.top = pBox->Top;
+			box.front = pBox->Front;
+			box.right = pBox->Right;
+			box.bottom = pBox->Bottom;
+			box.back = pBox->Back;
+			pBoxPtr = &box;
+		}
+		void *pBits = NULL;
+		int32_t rowPitch = 0, slicePitch = 0;
+		bool bReadOnly = ( Flags & D3DLOCK_READONLY ) != 0;
+		bool bDiscard = ( Flags & D3DLOCK_DISCARD ) != 0;
+		if ( !m_pMetalTex->LockSlice( 0, Level, pBoxPtr, bReadOnly, bDiscard, &pBits, &rowPitch, &slicePitch ) )
+			return E_FAIL;
+		pLockedVolume->RowPitch = rowPitch;
+		pLockedVolume->SlicePitch = slicePitch;
+		pLockedVolume->pBits = pBits;
+		return S_OK;
+	}
+#endif
+
 	GLMTexLockParams lockreq;
 	memset( &lockreq, 0, sizeof(lockreq) );
 	
@@ -909,6 +1154,14 @@ HRESULT IDirect3DVolumeTexture9::UnlockBox(UINT Level)
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( m_device );
 
+#ifdef OSX
+	if ( m_pMetalTex )
+	{
+		m_pMetalTex->UnlockSlice( 0, Level );
+		return S_OK;
+	}
+#endif
+
 	GLMTexLockParams lockreq;
 	memset( &lockreq, 0, sizeof(lockreq) );
 	
@@ -925,6 +1178,18 @@ HRESULT IDirect3DVolumeTexture9::GetLevelDesc( UINT Level, D3DVOLUME_DESC *pDesc
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( m_device );
+
+#ifdef OSX
+	if ( m_pMetalTex )
+	{
+		D3DVOLUME_DESC result = m_volDescZero;
+		result.Width = m_pMetalTex->GetWidth( Level );
+		result.Height = m_pMetalTex->GetHeight( Level );
+		result.Depth = m_pMetalTex->GetDepth( Level );
+		*pDesc = result;
+		return S_OK;
+	}
+#endif
 
 	if (Level > static_cast<uint>(m_tex->m_layout->m_mipCount))
 	{
@@ -970,6 +1235,15 @@ IDirect3DSurface9::~IDirect3DSurface9()
 
 		if (m_restype != 0)	// signal that we are a surface that owns this tex (render target)
 		{
+#ifdef OSX
+			if ( m_pMetalTex )
+			{
+				if ( m_device->m_ObjectStats.m_nTotalRenderTargets > 0 )
+					m_device->m_ObjectStats.m_nTotalRenderTargets--;
+				delete m_pMetalTex;
+				m_pMetalTex = NULL;
+			}
+#endif
 			if (m_tex)
 			{
 				GLMPRINTF(("-A- ~IDirect3DSurface9 deleted '%s' @ %08x (GLM %08x) %s",m_tex->m_layout->m_layoutSummary, this, m_tex, m_tex->m_debugLabel ? m_tex->m_debugLabel : "" ));
@@ -987,6 +1261,7 @@ IDirect3DSurface9::~IDirect3DSurface9()
 		else
 		{
 			m_tex = NULL;	// we are just a view on the tex, we don't own the tex, do not delete it
+			m_pMetalTex = NULL;
 		}
 
 		m_face = m_mip = 0;
@@ -1004,6 +1279,34 @@ HRESULT IDirect3DSurface9::LockRect(D3DLOCKED_RECT* pLockedRect,CONST RECT* pRec
     VPROF( "IDirect3DSurface9::LockRect" );
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( m_device );
+
+#ifdef OSX
+	if ( m_pMetalTex )
+	{
+		MetalTexBox box;
+		const MetalTexBox *pBoxPtr = NULL;
+		if ( pRect )
+		{
+			box.left = pRect->left;
+			box.top = pRect->top;
+			box.front = 0;
+			box.right = pRect->right;
+			box.bottom = pRect->bottom;
+			box.back = 1;
+			pBoxPtr = &box;
+		}
+		void *pBits = NULL;
+		int32_t rowPitch = 0, slicePitch = 0;
+		bool bReadOnly = ( Flags & D3DLOCK_READONLY ) != 0;
+		bool bDiscard = ( Flags & D3DLOCK_DISCARD ) != 0;
+		if ( !m_pMetalTex->LockSlice( (uint32_t)m_face, (uint32_t)m_mip, pBoxPtr, bReadOnly, bDiscard, &pBits, &rowPitch, &slicePitch ) )
+			return E_FAIL;
+		pLockedRect->Pitch = rowPitch;
+		pLockedRect->pBits = pBits;
+		return S_OK;
+	}
+#endif
+
 	GLMTexLockParams lockreq;
 	memset( &lockreq, 0, sizeof(lockreq) );
 	
@@ -1040,6 +1343,15 @@ HRESULT IDirect3DSurface9::UnlockRect()
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( m_device );
+
+#ifdef OSX
+	if ( m_pMetalTex )
+	{
+		m_pMetalTex->UnlockSlice( (uint32_t)m_face, (uint32_t)m_mip );
+		return S_OK;
+	}
+#endif
+
 	GLMTexLockParams lockreq;
 	memset( &lockreq, 0, sizeof(lockreq) );
 	
@@ -3502,6 +3814,46 @@ HRESULT IDirect3DDevice9::CreateRenderTarget(UINT Width,UINT Height,D3DFORMAT Fo
 	surf->m_restype = D3DRTYPE_SURFACE;
 
 	surf->m_device		= this;				// always set device on creations!
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		MetalTexCreateDesc desc;
+		memset( &desc, 0, sizeof( desc ) );
+		desc.target = kMetalTex2D;
+		desc.width = Width;
+		desc.height = Height;
+		desc.depth = 1;
+		desc.levels = 1;
+		desc.d3dFormat = (uint32_t)Format;
+		desc.multiSampleCount = (uint32_t)( MultiSample ? MultiSample : 1 );
+		desc.flags = kMetalTexFlagRenderTarget | kMetalTexFlagSRGB;
+		desc.debugLabel = pDebugLabel;
+
+		CMetalTexture *mtex = new CMetalTexture( m_pMetalCtx, desc );
+		if ( !mtex->IsValid() )
+		{
+			delete mtex;
+			delete surf;
+			m_ObjectStats.m_nTotalSurfaces--;
+			m_ObjectStats.m_nTotalRenderTargets--;
+			return E_FAIL;
+		}
+		surf->m_pMetalTex = mtex;
+		surf->m_face = 0;
+		surf->m_mip = 0;
+		surf->m_desc.Format = Format;
+		surf->m_desc.Type = D3DRTYPE_SURFACE;
+		surf->m_desc.Usage = D3DUSAGE_RENDERTARGET;
+		surf->m_desc.Pool = D3DPOOL_DEFAULT;
+		surf->m_desc.MultiSampleType = MultiSample;
+		surf->m_desc.MultiSampleQuality = MultisampleQuality;
+		surf->m_desc.Width = Width;
+		surf->m_desc.Height = Height;
+		*ppSurface = surf;
+		return S_OK;
+	}
+#endif
 	
 	GLMTexLayoutKey rtkey;
 	memset( &rtkey, 0, sizeof(rtkey) );
@@ -3834,6 +4186,46 @@ HRESULT IDirect3DDevice9::CreateOffscreenPlainSurface( UINT Width,UINT Height,D3
 
 	surf->m_device		= this;				// always set device on creations!
 
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		MetalTexCreateDesc desc;
+		memset( &desc, 0, sizeof( desc ) );
+		desc.target = kMetalTex2D;
+		desc.width = Width;
+		desc.height = Height;
+		desc.depth = 1;
+		desc.levels = 1;
+		desc.d3dFormat = (uint32_t)Format;
+		desc.multiSampleCount = 1;
+		desc.flags = kMetalTexFlagRenderTarget;
+		desc.debugLabel = "offscreen plain surface";
+
+		CMetalTexture *mtex = new CMetalTexture( m_pMetalCtx, desc );
+		if ( !mtex->IsValid() )
+		{
+			delete mtex;
+			delete surf;
+			m_ObjectStats.m_nTotalSurfaces--;
+			m_ObjectStats.m_nTotalRenderTargets--;
+			return E_FAIL;
+		}
+		surf->m_pMetalTex = mtex;
+		surf->m_face = 0;
+		surf->m_mip = 0;
+		surf->m_desc.Format = Format;
+		surf->m_desc.Type = D3DRTYPE_SURFACE;
+		surf->m_desc.Usage = 0;
+		surf->m_desc.Pool = Pool;
+		surf->m_desc.MultiSampleType = D3DMULTISAMPLE_NONE;
+		surf->m_desc.MultiSampleQuality = 0;
+		surf->m_desc.Width = Width;
+		surf->m_desc.Height = Height;
+		*ppSurface = surf;
+		return S_OK;
+	}
+#endif
+
 	GLMTexLayoutKey rtkey;
 	memset( &rtkey, 0, sizeof(rtkey) );
 	
@@ -3878,6 +4270,50 @@ HRESULT IDirect3DDevice9::CreateDepthStencilSurface(UINT Width,UINT Height,D3DFO
 	surf->m_restype = D3DRTYPE_SURFACE;
 
 	surf->m_device = this;				// always set device on creations!
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		MetalTexCreateDesc desc;
+		memset( &desc, 0, sizeof( desc ) );
+		desc.target = kMetalTex2D;
+		desc.width = Width;
+		desc.height = Height;
+		desc.depth = 1;
+		desc.levels = 1;
+		desc.d3dFormat = (uint32_t)Format;
+		desc.multiSampleCount = (uint32_t)( MultiSample ? MultiSample : 1 );
+		desc.flags = kMetalTexFlagRenderTarget | kMetalTexFlagDepth;
+		if ( Format == D3DFMT_D24S8 || Format == D3DFMT_ATI_D24S8 || Format == D3DFMT_NV_INTZ )
+		{
+			desc.flags |= kMetalTexFlagStencil;
+		}
+		desc.debugLabel = "depth-stencil surface";
+
+		CMetalTexture *mtex = new CMetalTexture( m_pMetalCtx, desc );
+		if ( !mtex->IsValid() )
+		{
+			delete mtex;
+			delete surf;
+			m_ObjectStats.m_nTotalSurfaces--;
+			m_ObjectStats.m_nTotalRenderTargets--;
+			return E_FAIL;
+		}
+		surf->m_pMetalTex = mtex;
+		surf->m_face = 0;
+		surf->m_mip = 0;
+		surf->m_desc.Format = Format;
+		surf->m_desc.Type = D3DRTYPE_SURFACE;
+		surf->m_desc.Usage = D3DUSAGE_DEPTHSTENCIL;
+		surf->m_desc.Pool = D3DPOOL_DEFAULT;
+		surf->m_desc.MultiSampleType = MultiSample;
+		surf->m_desc.MultiSampleQuality = MultisampleQuality;
+		surf->m_desc.Width = Width;
+		surf->m_desc.Height = Height;
+		*ppSurface = surf;
+		return S_OK;
+	}
+#endif
 	
 	GLMTexLayoutKey depthkey;
 	memset( &depthkey, 0, sizeof(depthkey) );
@@ -4014,6 +4450,22 @@ HRESULT IDirect3DDevice9::StretchRect(IDirect3DSurface9* pSourceSurface,CONST RE
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		if ( !pSourceSurface || !pDestSurface )
+			return D3DERR_INVALIDCALL;
+		const int32_t *pSrcLTRB = pSourceRect ? (const int32_t *)pSourceRect : NULL;
+		const int32_t *pDstLTRB = pDestRect ? (const int32_t *)pDestRect : NULL;
+		m_pMetalCtx->StretchRect(
+			pSourceSurface->m_pMetalTex, (uint32_t)pSourceSurface->m_face, (uint32_t)pSourceSurface->m_mip, pSrcLTRB,
+			pDestSurface->m_pMetalTex, (uint32_t)pDestSurface->m_face, (uint32_t)pDestSurface->m_mip, pDstLTRB,
+			Filter == D3DTEXF_LINEAR );
+		return S_OK;
+	}
+#endif
+
 	// find relevant slices in GLM tex
 
 	if ( m_bFBODirty )
