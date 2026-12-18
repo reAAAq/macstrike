@@ -25,7 +25,7 @@ def hudweaponselection(p):
     number = rem(p.px(".weapon-row-number", "font-size"))
     p.root.set("style", f"right: 0; bottom: 1.02rem; width: {width}; height: auto;")
     p.style.text += f"""
-.row {{ position: relative; width: 100%; height: 0.69rem; opacity: 0.58; }}
+.row {{ display: block; position: relative; width: 100%; height: 0.69rem; opacity: 0.58; }}
 .row.selected {{ opacity: 1; }}
 .row .highlight {{ visibility: hidden; }}
 .row.selected .highlight {{ visibility: visible; }}
