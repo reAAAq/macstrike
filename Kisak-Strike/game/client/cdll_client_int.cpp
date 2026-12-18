@@ -4835,6 +4835,11 @@ void CHLClient::PrepareSignedEvidenceData( void *pvData, int numBytes, CDemoPlay
 
 bool CHLClient::ShouldSkipEvidencePlayback( CDemoPlaybackParameters_t const *pPlaybackParameters )
 {
+	// Plain local playdemo has no playback parameters. Skipping here would
+	// consume the entire recording before the first HUD frame can render.
+	if ( !pPlaybackParameters )
+		return false;
+
 	/* Removed for partner depot */
 	return true;
 }
