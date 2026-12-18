@@ -421,6 +421,23 @@ namespace
 			return *cur++;
 		}
 
+		// In SM2+ the address token immediately follows its source operand.
+		// Read them together before fetching the next operand (e.g. MAD with
+		// c[a0.y + 58] in the first slot of a skinning instruction).
+		struct SourceOperand
+		{
+			uint32_t token;
+			uint32_t address;
+		};
+
+		SourceOperand NextSource()
+		{
+			SourceOperand operand = { NextToken(), 0 };
+			if ( res.majorVersion >= 2 && ( operand.token & d3d9tok::ADDRMODE_RELATIVE ) )
+				operand.address = NextToken();
+			return operand;
+		}
+
 		void Emit( const char *fmt, ... )
 		{
 			char buf[2048];
@@ -484,7 +501,7 @@ namespace
 			return buf;
 		}
 
-		std::string RegBaseName( uint32_t tok, bool isDest, bool &bIsScalarOut, bool &bIsIntReg )
+		std::string RegBaseName( uint32_t tok, bool isDest, bool &bIsScalarOut, bool &bIsIntReg, uint32_t relTok = 0 )
 		{
 			bIsScalarOut = false;
 			bIsIntReg = false;
@@ -528,7 +545,6 @@ namespace
 						std::string idxExpr;
 						if ( res.majorVersion >= 2 )
 						{
-							uint32_t relTok = NextToken();
 							uint32_t relRT = d3d9tok::GetRegType( relTok );
 							uint32_t relSwiz = ( relTok & d3d9tok::SWIZZLE_MASK ) >> d3d9tok::SWIZZLE_SHIFT;
 							char comp = kXYZW[relSwiz & 3u];
@@ -722,10 +738,11 @@ namespace
 		// Extracts exact component slice from a source token matching a destination write mask count.
 		// Handles D3D9 write-mask-aligned component selection:
 		// e.g., `mul r0.yz, r1, r2.w` -> src0 = r1.yz, src1 = r2.ww!
-		std::string FormatSrc( uint32_t tok, int dstMaskBits, int forceCount = 0 )
+		std::string FormatSrc( SourceOperand operand, int dstMaskBits, int forceCount = 0 )
 		{
+			const uint32_t tok = operand.token;
 			bool bScalar = false, bIsInt = false;
-			std::string base = RegBaseName( tok, false, bScalar, bIsInt );
+			std::string base = RegBaseName( tok, false, bScalar, bIsInt, operand.address );
 
 			uint32_t sw = ( tok & d3d9tok::SWIZZLE_MASK ) >> d3d9tok::SWIZZLE_SHIFT;
 			uint32_t idx[4] = {
@@ -805,7 +822,7 @@ namespace
 		}
 
 		// Extracts a single lane `lane` (0..3) of a source register token with modifiers.
-		std::string FormatSrcLane( uint32_t tok, int lane )
+		std::string FormatSrcLane( SourceOperand tok, int lane )
 		{
 			return FormatSrc( tok, 1 << ( lane & 3 ), 0 );
 		}
@@ -1005,8 +1022,8 @@ namespace
 				default: break;
 			}
 			uint32_t dstTok = NextToken();
-			uint32_t src0Tok = NextToken();
-			uint32_t src1Tok = NextToken();
+			SourceOperand src0Tok = NextSource();
+			SourceOperand src1Tok = NextSource();
 
 			std::string v = FormatSrc( src0Tok, 0x0F, cols );
 			// Evaluate all rows into a temp first so dst can alias src0!
@@ -1014,17 +1031,11 @@ namespace
 			std::string tmpName = "m_tmp" + std::to_string( tid );
 			Emit( "float4 %s = float4(0.0f);", tmpName.c_str() );
 
-			uint32_t baseReg = d3d9tok::GetRegNum( src1Tok );
-			uint32_t regType = d3d9tok::GetRegType( src1Tok );
+			uint32_t baseReg = d3d9tok::GetRegNum( src1Tok.token );
 			for ( int r = 0; r < rows; ++r )
 			{
-				uint32_t rowTok = ( src1Tok & ~d3d9tok::REGNUM_MASK ) | ( ( baseReg + r ) & d3d9tok::REGNUM_MASK );
-				if ( regType == d3d9tok::SPR_CONST && ( src1Tok & d3d9tok::ADDRMODE_RELATIVE ) )
-				{
-					// Rare; emit simple indexed fallback
-					Fail( "Relative addressing in M*x* not supported" );
-					return;
-				}
+				SourceOperand rowTok = src1Tok;
+				rowTok.token = ( src1Tok.token & ~d3d9tok::REGNUM_MASK ) | ( ( baseReg + r ) & d3d9tok::REGNUM_MASK );
 				std::string rowVec = FormatSrc( rowTok, 0x0F, cols );
 				Emit( "%s.%c = dot(%s, %s);", tmpName.c_str(), kXYZW[r], v.c_str(), rowVec.c_str() );
 			}
@@ -1040,7 +1051,7 @@ namespace
 		void HandleTEX( uint32_t opTok, uint32_t op )
 		{
 			uint32_t dstTok = NextToken();
-			uint32_t coordTok = NextToken();
+			SourceOperand coordTok = NextSource();
 			uint32_t sampTok = NextToken();
 
 			uint32_t sampNum = d3d9tok::GetRegNum( sampTok ) & 15u;
@@ -1146,10 +1157,10 @@ namespace
 		void HandleTEXLDD()
 		{
 			uint32_t dstTok = NextToken();
-			uint32_t coordTok = NextToken();
+			SourceOperand coordTok = NextSource();
 			uint32_t sampTok = NextToken();
-			uint32_t ddxTok = NextToken();
-			uint32_t ddyTok = NextToken();
+			SourceOperand ddxTok = NextSource();
+			SourceOperand ddyTok = NextSource();
 
 			uint32_t sampNum = d3d9tok::GetRegNum( sampTok ) & 15u;
 			usedSamplerMask |= ( 1u << sampNum );
@@ -1249,7 +1260,7 @@ namespace
 					case d3d9tok::SIO_MOV:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string sStr = FormatSrc( s0, mb );
@@ -1263,7 +1274,7 @@ namespace
 					case d3d9tok::SIO_MOVA:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string sStr = FormatSrc( s0, mb );
@@ -1275,7 +1286,7 @@ namespace
 					case d3d9tok::SIO_RCP:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string sStr = FormatSrc( s0, mb );
@@ -1287,7 +1298,7 @@ namespace
 					case d3d9tok::SIO_RSQ:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string sStr = FormatSrc( s0, mb );
@@ -1300,7 +1311,7 @@ namespace
 					case d3d9tok::SIO_EXPP:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string sStr = FormatSrc( s0, mb );
@@ -1313,7 +1324,7 @@ namespace
 					case d3d9tok::SIO_LOGP:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string sStr = FormatSrc( s0, mb );
@@ -1325,7 +1336,7 @@ namespace
 					case d3d9tok::SIO_FRC:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string sStr = FormatSrc( s0, mb );
@@ -1337,7 +1348,7 @@ namespace
 					case d3d9tok::SIO_ABS:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string sStr = FormatSrc( s0, mb );
@@ -1349,7 +1360,7 @@ namespace
 					case d3d9tok::SIO_NRM:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string s3 = FormatSrc( s0, 0x0F, 3 );
@@ -1379,7 +1390,7 @@ namespace
 					case d3d9tok::SIO_DSY:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string sStr = FormatSrc( s0, mb );
@@ -1391,7 +1402,7 @@ namespace
 					case d3d9tok::SIO_SGN:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						// SM2/SM3 sgn takes 2 dummy temp registers
 						NextToken();
 						NextToken();
@@ -1405,7 +1416,7 @@ namespace
 					case d3d9tok::SIO_LIT:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string s4 = FormatSrc( s0, 0x0F, 4 );
@@ -1420,8 +1431,8 @@ namespace
 					case d3d9tok::SIO_DST:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string a = FormatSrc( s0, 0x0F, 4 );
@@ -1436,8 +1447,8 @@ namespace
 					case d3d9tok::SIO_MUL:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string a = FormatSrc( s0, mb );
@@ -1452,8 +1463,8 @@ namespace
 					case d3d9tok::SIO_MAX:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string a = FormatSrc( s0, mb );
@@ -1467,8 +1478,8 @@ namespace
 					case d3d9tok::SIO_POW:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string a = FormatSrc( s0, mb );
@@ -1483,8 +1494,8 @@ namespace
 					case d3d9tok::SIO_SGE:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string a = FormatSrc( s0, mb );
@@ -1499,8 +1510,8 @@ namespace
 					case d3d9tok::SIO_DP4:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
 						int n = ( op == d3d9tok::SIO_DP3 ) ? 3 : 4;
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
@@ -1514,8 +1525,8 @@ namespace
 					case d3d9tok::SIO_CRS:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string a = FormatSrc( s0, 0x0F, 3 );
@@ -1530,9 +1541,9 @@ namespace
 					case d3d9tok::SIO_MAD:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
-						uint32_t s2 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
+						SourceOperand s2 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string a = FormatSrc( s0, mb );
@@ -1546,9 +1557,9 @@ namespace
 					case d3d9tok::SIO_LRP:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
-						uint32_t s2 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
+						SourceOperand s2 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string t = FormatSrc( s0, mb );
@@ -1563,9 +1574,9 @@ namespace
 					case d3d9tok::SIO_DP2ADD:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
-						uint32_t s2 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
+						SourceOperand s2 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string a = FormatSrc( s0, 0x0F, 2 );
@@ -1579,9 +1590,9 @@ namespace
 					case d3d9tok::SIO_CMP:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
-						uint32_t s2 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
+						SourceOperand s2 = NextSource();
 						int mb = 0, mc = 4;
 						std::string dStr = FormatDst( dst, mb, mc );
 						std::string c0 = FormatSrc( s0, mb );
@@ -1596,7 +1607,7 @@ namespace
 					case d3d9tok::SIO_SINCOS:
 					{
 						uint32_t dst = NextToken();
-						uint32_t s0 = NextToken();
+						SourceOperand s0 = NextSource();
 						if ( res.majorVersion < 3 )
 						{
 							NextToken(); // Taylor const 1
@@ -1636,7 +1647,7 @@ namespace
 
 					case d3d9tok::SIO_TEXKILL:
 					{
-						uint32_t src = NextToken();
+						SourceOperand src = NextSource();
 						std::string v = FormatSrc( src, 0x0F, 3 );
 						Emit( "if (any((%s) < 0.0f)) discard_fragment();", v.c_str() );
 						break;
@@ -1644,13 +1655,13 @@ namespace
 
 					case d3d9tok::SIO_IF:
 					{
-						uint32_t src = NextToken();
-						uint32_t rt = d3d9tok::GetRegType( src );
+						SourceOperand src = NextSource();
+						uint32_t rt = d3d9tok::GetRegType( src.token );
 						std::string cond;
 						if ( rt == d3d9tok::SPR_CONSTBOOL )
 						{
-							cond = FormatBoolReg( d3d9tok::GetRegNum( src ) );
-							if ( ( src & d3d9tok::SRCMOD_MASK ) == d3d9tok::SRCMOD_NOT )
+							cond = FormatBoolReg( d3d9tok::GetRegNum( src.token ) );
+							if ( ( src.token & d3d9tok::SRCMOD_MASK ) == d3d9tok::SRCMOD_NOT )
 								cond = "!(" + cond + ")";
 						}
 						else
@@ -1665,8 +1676,8 @@ namespace
 					case d3d9tok::SIO_IFC:
 					{
 						uint32_t cmp = ( opTok & d3d9tok::COMPARISON_MASK ) >> d3d9tok::COMPARISON_SHIFT;
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
 						std::string a = FormatSrc( s0, 0x01, 1 );
 						std::string b = FormatSrc( s1, 0x01, 1 );
 						Emit( "if (%s %s %s) {", a.c_str(), CompareOpStr( cmp ), b.c_str() );
@@ -1687,8 +1698,8 @@ namespace
 
 					case d3d9tok::SIO_REP:
 					{
-						uint32_t s0 = NextToken();
-						std::string countExpr = FormatIntReg( d3d9tok::GetRegNum( s0 ), true );
+						SourceOperand s0 = NextSource();
+						std::string countExpr = FormatIntReg( d3d9tok::GetRegNum( s0.token ), true );
 						char lv[32];
 						snprintf( lv, sizeof( lv ), "rep_i%d", loopCounter++ );
 						Emit( "for (int %s = 0; %s < %s; ++%s) {", lv, lv, countExpr.c_str(), lv );
@@ -1732,8 +1743,8 @@ namespace
 					case d3d9tok::SIO_BREAKC:
 					{
 						uint32_t cmp = ( opTok & d3d9tok::COMPARISON_MASK ) >> d3d9tok::COMPARISON_SHIFT;
-						uint32_t s0 = NextToken();
-						uint32_t s1 = NextToken();
+						SourceOperand s0 = NextSource();
+						SourceOperand s1 = NextSource();
 						Emit( "if (%s %s %s) break;", FormatSrc( s0, 0x01, 1 ).c_str(), CompareOpStr( cmp ), FormatSrc( s1, 0x01, 1 ).c_str() );
 						break;
 					}
