@@ -28,7 +28,8 @@ buyrow, .item {{ position: relative; display: block; width: 100%; height: 0.64re
 .expensive .price {{ color: #ef776e; }}
 """
     box(group, 40, 20, 360, 68, style="font-size: 0.52rem; color: #a8db86;").text = '${{player_cash}}'
-    box(group, 370, 36, 290, 48, cls="label").text = "Buy time   {{buy_time_left}}s"
+    box(group, 294, 36, 276, 48, cls="label", style="text-align: right;").text = "Buy time"
+    box(group, 582, 36, 95, 48, cls="label", style="text-align: left;").text = "{{buy_time_left}}s"
     wheel = box(group, 36, 130, d, d, id="BuyWheelContainer")
     url = next(n.get("src") for n in p.xml.iter("Image") if n.get("src", "").endswith("/wedge_select.svg"))
     mask = p.images.raster(url, size=d)
@@ -57,6 +58,6 @@ buyrow, .item {{ position: relative; display: block; width: 100%; height: 0.64re
     for team, number in (("ct", 3), ("t", 2)):
         box(wheel, d/2-66, d/2-66, 132, 132, src=p.icon(f"file://{{images}}/icons/{team}_logo.svg"),
             data_if=f"player_teamnum == {number}")
-    box(group, 694, 293, 520, 66, cls="label", data_if="category == -1").text = "Select a category"
+    box(group, 694, 293, 520, 66, cls="label", data_if="category == -1").text = "BUY MENU"
     button(group, "buy_back", "BACK", 694, 780, 222)
     button(group, "buy_close", "CLOSE", 950, 780, 261)

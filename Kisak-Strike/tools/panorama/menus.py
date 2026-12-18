@@ -64,7 +64,7 @@ def loadingscreen(p):
     p.find("LoadingScreenContents")
     backdrop(p, "#07111e55")
     band = ET.SubElement(p.root, "div", style="left: 0; bottom: 0; height: 2.35rem; width: 100%; background-color: #07111eef;")
-    box(band, 76, 52, 200, 45, cls="label accent", style="text-align: left;").text = "LOCAL MATCH"
+    box(band, 76, 52, 490, 45, cls="label accent", style="text-align: left;").text = "PRACTICE WITH BOTS"
     box(band, 76, 94, 740, 86, id="LoadingScreenMapName", style="font-size: 0.62rem;")
     action = button(band, "continue", "CONTINUE", 0, 84, 280, 72)
     action.set("style", action.get("style").replace("left: 0rem", "right: 0.76rem") + " background-color: #508732;")
@@ -121,8 +121,10 @@ def mainmenu(p):
         badge = f"map_icons/map_icon_{level}.png"
         if badge in p.images.index:
             box(node, 14, 119, 76, 76, src=p.icon("file://{images}/" + badge))
-        box(node, 14, 201, 241, 38, style="font-size: 0.29rem;").text = level.split("_", 1)[-1].upper()
-    box(group, 46, 760, 850, 46, cls="accent", style="font-size: 0.23rem;").text = "Select a map to start a local match."
+        label = box(node, 14, 201, 241, 38, cls="localized", style="font-size: 0.29rem; overflow: hidden;")
+        label.set("token", "#SFUI_Map_" + level)
+        label.text = level.split("_", 1)[-1].upper()
+    box(group, 46, 760, 850, 46, cls="accent", style="font-size: 0.23rem;").text = "SELECT A MAP"
     button(group, "quit-menu-btn", "QUIT", 940, 740, 224)
 
 
