@@ -581,6 +581,10 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 			{
 				profile->m_lookAngleStiffnessAttacking = atof( token );
 			}
+			else if ( !stricmp( "Rank", attributeName ) )
+			{
+				// CS:GO 2020+ BotProfile skill rank field
+			}
 			else if ( !stricmp( "LookAngleDampingAttacking", attributeName ) )
 			{
 				profile->m_lookAngleDampingAttacking = atof( token );

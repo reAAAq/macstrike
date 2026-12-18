@@ -1308,8 +1308,19 @@ const CCSWeaponInfo &CWeaponCSBase::GetCSWpnData() const
 	// For now, just crash now instead of creating a time bomb for later.
 	if ( GetWeaponFileInfoHandle() == GetInvalidWeaponInfoHandle() )
 	{
-		CFmtStr outputStr( "Weapon '%s' script file not found, but its data was accessed. This error is fatal.\n", GetName() ? GetName() : "<unknown>" );
-		AssertFatalMsg( 0, outputStr.Access() );
+		const char *pszClassName = const_cast< CWeaponCSBase * >( this )->GetClassname();
+		const char *pszLookupName = ( pszClassName && pszClassName[0] ) ? pszClassName : "weapon_knife";
+		WEAPON_FILE_INFO_HANDLE hFallback = LookupWeaponInfoSlot( pszLookupName );
+		if ( hFallback == GetInvalidWeaponInfoHandle() )
+			hFallback = LookupWeaponInfoSlot( "weapon_knife" );
+		if ( hFallback != GetInvalidWeaponInfoHandle() )
+		{
+			const FileWeaponInfo_t *pFallbackInfo = GetFileWeaponInfoFromHandle( hFallback );
+			return *assert_cast< const CCSWeaponInfo* >( pFallbackInfo );
+		}
+		Warning( "Weapon '%s' script/schema entry not found; using default CCSWeaponInfo fallback.\n", pszLookupName );
+		static CCSWeaponInfo s_DefaultCSWeaponInfo;
+		return s_DefaultCSWeaponInfo;
 	}
 
 	const FileWeaponInfo_t *pWeaponInfo = &GetWpnData();

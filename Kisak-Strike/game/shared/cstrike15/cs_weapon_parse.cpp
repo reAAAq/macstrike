@@ -13,6 +13,9 @@
 #include "icvar.h"
 #include "cs_gamerules.h"
 #include "ihasattributes.h"
+#include "ammodef.h"
+#include "econ_item_system.h"
+#include "cstrike15_item_schema.h"
 
 // NOTE: This has to be the last file included!
 #include "tier0/memdbgon.h"
@@ -41,6 +44,7 @@ WeaponTypeInfo s_weaponTypeInfo[] =
 	{ WEAPONTYPE_MACHINEGUN,	"mg" },
 	{ WEAPONTYPE_C4,			"C4" },
 	{ WEAPONTYPE_GRENADE,		"Grenade" },
+	{ WEAPONTYPE_EQUIPMENT,		"Equipment" },
 	{ WEAPONTYPE_STACKABLEITEM,	"StackableItem" },
 };
 
@@ -94,6 +98,7 @@ WeaponNameInfo s_weaponNameInfo[] =
 	{ WEAPON_TASER,				"weapon_taser" },
 
 	{ WEAPON_HKP2000,			"weapon_hkp2000" },
+	{ WEAPON_HKP2000,			"weapon_usp_silencer" },
 	{ WEAPON_MP7,				"weapon_mp7" },
 	{ WEAPON_MP9,				"weapon_mp9" },
 	{ WEAPON_NOVA,				"weapon_nova" },
@@ -105,6 +110,8 @@ WeaponNameInfo s_weaponNameInfo[] =
 
 	{ WEAPON_KNIFE_GG,			"weapon_knifegg" },
 	{ WEAPON_KNIFE,				"weapon_knife" },
+	{ WEAPON_KNIFE,				"weapon_knife_t" },
+	{ WEAPON_KNIFE,				"weapon_bayonet" },
 
 	{ WEAPON_HEGRENADE,			"weapon_hegrenade" },
 	{ WEAPON_SMOKEGRENADE,		"weapon_smokegrenade" },
@@ -150,6 +157,94 @@ EquipmentInfo g_EquipmentInfo[] =
 	{ "item_cutters",		"#SFUI_WPNHUD_CUTTERS",			TEAM_CT,			ITEM_PRICE_DEFUSEKIT },
 };
 
+extern const char *pWeaponSoundCategories[ NUM_SHOOT_SOUND_TYPES ];
+
+static void BuildEconWeaponKV( KeyValues *pKV, const CCStrike15ItemDefinition *pDef, const char *szWeaponName )
+{
+	pKV->SetBool( "_from_item_schema", true );
+	pKV->SetInt( "_econ_def_index", pDef->GetDefinitionIndex() );
+	pKV->SetString( "printname", pDef->GetItemBaseName() ? pDef->GetItemBaseName() : szWeaponName );
+	if ( pDef->GetBasePlayerDisplayModel() )
+		pKV->SetString( "viewmodel", pDef->GetBasePlayerDisplayModel() );
+	if ( pDef->GetWorldDisplayModel() )
+		pKV->SetString( "playermodel", pDef->GetWorldDisplayModel() );
+
+	const char *pszWpnType = pDef->GetWeaponTypeString();
+	CSWeaponType wpnType = pszWpnType ? WeaponClassFromString( pszWpnType ) : WEAPONTYPE_UNKNOWN;
+	if ( wpnType == WEAPONTYPE_UNKNOWN && V_strncasecmp( szWeaponName, "weapon_knife", 12 ) == 0 )
+	{
+		wpnType = WEAPONTYPE_KNIFE;
+		pszWpnType = "Knife";
+	}
+	if ( pszWpnType )
+		pKV->SetString( "WeaponType", pszWpnType );
+
+	int iSlot = WEAPON_SLOT_C4;
+	switch ( wpnType )
+	{
+	case WEAPONTYPE_RIFLE:
+	case WEAPONTYPE_SUBMACHINEGUN:
+	case WEAPONTYPE_SHOTGUN:
+	case WEAPONTYPE_SNIPER_RIFLE:
+	case WEAPONTYPE_MACHINEGUN:
+		iSlot = WEAPON_SLOT_RIFLE;
+		break;
+	case WEAPONTYPE_PISTOL:
+		iSlot = WEAPON_SLOT_PISTOL;
+		break;
+	case WEAPONTYPE_KNIFE:
+		iSlot = WEAPON_SLOT_KNIFE;
+		pKV->SetInt( "MeleeWeapon", 1 );
+		break;
+	case WEAPONTYPE_GRENADE:
+		iSlot = WEAPON_SLOT_GRENADES;
+		break;
+	case WEAPONTYPE_EQUIPMENT:
+		iSlot = ( V_stricmp( szWeaponName, "weapon_taser" ) == 0 ) ? WEAPON_SLOT_KNIFE : WEAPON_SLOT_C4;
+		break;
+	default:
+		iSlot = WEAPON_SLOT_C4;
+		break;
+	}
+	pKV->SetInt( "bucket", iSlot );
+	pKV->SetInt( "WeaponPrice", 0 );
+	pKV->SetInt( "MaxPlayerSpeed", 250 );
+
+	int iTeam = pDef->GetUsedByTeam();
+	pKV->SetString( "Team", ( iTeam == TEAM_CT ) ? "CT" : ( ( iTeam == TEAM_TERRORIST ) ? "TERRORIST" : "ANY" ) );
+
+	if ( pDef->GetPrimaryAmmo() )
+		pKV->SetString( "primary_ammo", pDef->GetPrimaryAmmo() );
+	if ( pDef->GetPlayerAnimationExtension() )
+	{
+		pKV->SetString( "PlayerAnimationExtension", pDef->GetPlayerAnimationExtension() );
+		pKV->SetString( "anim_prefix", pDef->GetPlayerAnimationExtension() );
+	}
+	if ( pDef->GetAddonLocation() )
+		pKV->SetString( "AddonLocation", pDef->GetAddonLocation() );
+	if ( pDef->GetEjectBrassEffect() )
+		pKV->SetString( "EjectBrassEffect", pDef->GetEjectBrassEffect() );
+	if ( pDef->GetTracerEffect() )
+		pKV->SetString( "TracerEffect", pDef->GetTracerEffect() );
+	if ( pDef->GetMuzzleFlashEffect1stPerson() )
+		pKV->SetString( "MuzzleFlashEffect_1stPerson", pDef->GetMuzzleFlashEffect1stPerson() );
+	if ( pDef->GetMuzzleFlashEffect3rdPerson() )
+		pKV->SetString( "MuzzleFlashEffect_3rdPerson", pDef->GetMuzzleFlashEffect3rdPerson() );
+	if ( pDef->GetHeatEffect() )
+		pKV->SetString( "HeatEffect", pDef->GetHeatEffect() );
+
+	KeyValues *pSoundKV = pKV->FindKey( "SoundData", true );
+	if ( pSoundKV )
+	{
+		for ( int s = 0; s < NUM_SHOOT_SOUND_TYPES; ++s )
+		{
+			const char *pszSnd = pDef->GetWeaponReplacementSound( s );
+			if ( pszSnd && pszSnd[0] )
+				pSoundKV->SetString( pWeaponSoundCategories[s], pszSnd );
+		}
+	}
+}
+
 void LoadEquipmentData()
 {
 	for ( int i = 0; i < ARRAYSIZE( g_EquipmentInfo ); ++i )
@@ -158,12 +253,69 @@ void LoadEquipmentData()
 		CCSWeaponInfo* pInfo = dynamic_cast<CCSWeaponInfo*>( g_WeaponDatabase.GetFileWeaponInfoFromHandle( handle ) );
 		if ( pInfo )
 		{
+			pInfo->bParsedScript = true;
 			pInfo->m_weaponId = WeaponIdFromString( pInfo->szClassName );
 			Q_strncpy( pInfo->szClassName, g_EquipmentInfo[i].szClassName, MAX_WEAPON_STRING );
 			Q_strncpy( pInfo->szPrintName, g_EquipmentInfo[i].szPrintName, MAX_WEAPON_STRING );
 			pInfo->SetUsedByTeam( g_EquipmentInfo[i].iTeam );
 			pInfo->SetWeaponPrice( g_EquipmentInfo[i].iPrice );
 			pInfo->SetWeaponType( WEAPONTYPE_EQUIPMENT );
+		}
+	}
+
+	// In CS:GO 2020-2023 (1.38.x), legacy scripts/weapon_*.txt were removed in favor of items_game.txt
+	CCStrike15ItemSchema *pSchema = ItemSystem() ? ItemSystem()->GetItemSchema() : NULL;
+	if ( pSchema && pSchema->GetItemDefinitionCount() > 0 )
+	{
+		for ( int i = 0; i < pSchema->GetItemDefinitionCount(); ++i )
+		{
+			const CCStrike15ItemDefinition *pDef = ( const CCStrike15ItemDefinition * )pSchema->GetItemDefinitionByMapIndex( i );
+			if ( !pDef )
+				continue;
+			const char *pszDefName = pDef->GetDefinitionName();
+			if ( !pszDefName || V_strncasecmp( pszDefName, "weapon_", 7 ) != 0 )
+				continue;
+
+			WEAPON_FILE_INFO_HANDLE h = g_WeaponDatabase.FindOrCreateWeaponInfo( pszDefName );
+			CCSWeaponInfo *pWpnInfo = dynamic_cast< CCSWeaponInfo * >( g_WeaponDatabase.GetFileWeaponInfoFromHandle( h ) );
+			if ( pWpnInfo && !pWpnInfo->bParsedScript )
+			{
+				KeyValues kv( "WeaponData" );
+				BuildEconWeaponKV( &kv, pDef, pszDefName );
+				pWpnInfo->Parse( &kv, pszDefName );
+			}
+		}
+
+		static const struct { const char *szLegacy; const char *szModern; } s_Aliases[] =
+		{
+			{ "weapon_usp",     "weapon_usp_silencer" },
+			{ "weapon_mp5navy", "weapon_mp5sd" },
+			{ "weapon_galil",   "weapon_galilar" },
+			{ "weapon_scout",   "weapon_ssg08" },
+			{ "weapon_p228",    "weapon_p250" },
+			{ "weapon_m3",      "weapon_nova" },
+			{ "weapon_tmp",     "weapon_mp9" },
+			{ "weapon_sg550",   "weapon_scar20" },
+			{ "weapon_sg552",   "weapon_sg556" },
+			{ "weapon_scar17",  "weapon_scar20" },
+		};
+		for ( int i = 0; i < ARRAYSIZE( s_Aliases ); ++i )
+		{
+			if ( g_WeaponDatabase.FindWeaponInfo( s_Aliases[i].szLegacy ) == GetInvalidWeaponInfoHandle() )
+			{
+				const CCStrike15ItemDefinition *pModernDef = ( const CCStrike15ItemDefinition * )pSchema->GetItemDefinitionByName( s_Aliases[i].szModern );
+				if ( pModernDef )
+				{
+					WEAPON_FILE_INFO_HANDLE h = g_WeaponDatabase.FindOrCreateWeaponInfo( s_Aliases[i].szLegacy );
+					CCSWeaponInfo *pWpnInfo = dynamic_cast< CCSWeaponInfo * >( g_WeaponDatabase.GetFileWeaponInfoFromHandle( h ) );
+					if ( pWpnInfo && !pWpnInfo->bParsedScript )
+					{
+						KeyValues kv( "WeaponData" );
+						BuildEconWeaponKV( &kv, pModernDef, s_Aliases[i].szLegacy );
+						pWpnInfo->Parse( &kv, s_Aliases[i].szLegacy );
+					}
+				}
+			}
 		}
 	}
 }
@@ -179,7 +331,10 @@ const CCSWeaponInfo* GetWeaponInfo( CSWeaponID weaponID )
 	WEAPON_FILE_INFO_HANDLE	hWpnInfo = g_WeaponDatabase.FindWeaponInfo( weaponName );
 	if ( hWpnInfo == GetInvalidWeaponInfoHandle() )
 	{
-		return NULL;
+		LoadEquipmentData();
+		hWpnInfo = g_WeaponDatabase.FindWeaponInfo( weaponName );
+		if ( hWpnInfo == GetInvalidWeaponInfoHandle() )
+			return NULL;
 	}
 
 	CCSWeaponInfo *pWeaponInfo = dynamic_cast< CCSWeaponInfo* >( g_WeaponDatabase.GetFileWeaponInfoFromHandle( hWpnInfo ) );
@@ -516,6 +671,8 @@ CCSWeaponInfo::CCSWeaponInfo()
 		ms_vecWeaponInfoLookup.Insert( new WeaponInfoLookup( offsetof( CCSWeaponInfo, m_fRecoilAngleVariance[1] ),		FIELD_FLOAT,	"recoil angle variance alt" ) );
 		ms_vecWeaponInfoLookup.Insert( new WeaponInfoLookup( offsetof( CCSWeaponInfo, m_fRecoilMagnitude[1] ),			FIELD_FLOAT,	"recoil magnitude alt" ) );
 		ms_vecWeaponInfoLookup.Insert( new WeaponInfoLookup( offsetof( CCSWeaponInfo, m_fRecoilMagnitudeVariance[1] ),	FIELD_FLOAT,	"recoil magnitude variance alt" ) );
+		ms_vecWeaponInfoLookup.Insert( new WeaponInfoLookup( offsetof( CCSWeaponInfo, m_fThrowVelocity ),				FIELD_FLOAT,	"throw velocity" ) );
+		ms_vecWeaponInfoLookup.Insert( new WeaponInfoLookup( offsetof( FileWeaponInfo_t, iWeight ),						FIELD_INTEGER,	"weapon weight" ) );
 
 		m_bCSWeaponInfoLookupInitialized = true;
 	}
@@ -888,10 +1045,14 @@ void CCSWeaponInfo::Parse( KeyValues *pKeyValuesData, const char *szWeaponName )
 #ifndef CLIENT_DLL
 	// Enforce consistency for the weapon here, since that way we don't need to save off the model bounds
 	// for all time.
-	engine->ForceExactFile( UTIL_VarArgs( "scripts/%s.ctx", szWeaponName ) );
+	if ( !pKeyValuesData->GetBool( "_from_item_schema", false ) )
+	{
+		engine->ForceExactFile( UTIL_VarArgs( "scripts/%s.ctx", szWeaponName ) );
+	}
 
 	// Model bounds are rounded to the nearest integer, then extended by 1
-	engine->ForceModelBounds( szWorldModel, Vector( -15, -12, -18 ), Vector( 44, 16, 19 ) );
+	if ( szWorldModel[0] )
+		engine->ForceModelBounds( szWorldModel, Vector( -15, -12, -18 ), Vector( 44, 16, 19 ) );
 	if ( m_szAddonModel[0] )
 	{
 		engine->ForceModelBounds( m_szAddonModel, Vector( -5, -5, -6 ), Vector( 13, 5, 7 ) );
@@ -913,6 +1074,68 @@ void CCSWeaponInfo::Parse( KeyValues *pKeyValuesData, const char *szWeaponName )
 	// gun tracer effect and frequency
 	V_strncpy( m_szTracerEffectName, pKeyValuesData->GetString( "TracerEffect" ), sizeof( m_szTracerEffectName ) );
 	m_iTracerFequency		= pKeyValuesData->GetInt( "TracerFrequency", 0 );
+
+	if ( pKeyValuesData->GetBool( "_from_item_schema", false ) )
+	{
+		CCStrike15ItemSchema *pSchema = ItemSystem() ? ItemSystem()->GetItemSchema() : NULL;
+		const CCStrike15ItemDefinition *pDef = pSchema ? ( const CCStrike15ItemDefinition * )pSchema->GetItemDefinition( pKeyValuesData->GetInt( "_econ_def_index", -1 ) ) : NULL;
+		if ( pSchema && pDef )
+		{
+			if ( m_weaponId == WEAPON_NONE && pDef->GetItemClass() )
+				m_weaponId = WeaponIdFromString( pDef->GetItemClass() );
+			if ( m_weaponId == WEAPON_NONE && V_strncasecmp( szWeaponName, "weapon_knife", 12 ) == 0 )
+				m_weaponId = WEAPON_KNIFE;
+
+			if ( pDef->GetWorldDroppedModel() && pDef->GetWorldDroppedModel()[0] )
+				Q_strncpy( szWorldDroppedModel, pDef->GetWorldDroppedModel(), MAX_WEAPON_STRING );
+
+			const CUtlVector< static_attrib_t > &attrs = pDef->GetStaticAttributes();
+			for ( int a = 0; a < attrs.Count(); ++a )
+			{
+				const CEconItemAttributeDefinition *pAttrDef = pSchema->GetAttributeDefinition( attrs[a].iDefIndex );
+				if ( !pAttrDef || !pAttrDef->GetDefinitionName() )
+					continue;
+
+				const char *pszAttrName = pAttrDef->GetDefinitionName();
+				const bool bInt = pAttrDef->IsStoredAsInteger();
+				const float flVal = bInt ? ( float )( int32 )attrs[a].m_value.asUint32 : attrs[a].m_value.asFloat;
+				const int32 nVal  = bInt ? ( int32 )attrs[a].m_value.asUint32 : ( int32 )attrs[a].m_value.asFloat;
+				const bool  bVal  = bInt ? ( attrs[a].m_value.asUint32 != 0 ) : ( attrs[a].m_value.asFloat != 0.0f );
+
+				if ( V_stricmp( pszAttrName, "itemflag exhaustible" ) == 0 && bVal )
+				{
+					iFlags |= ITEM_FLAG_EXHAUSTIBLE;
+					continue;
+				}
+
+				int idx = GetIndexofAttribute( AllocPooledString( pszAttrName ) );
+				if ( idx >= 0 )
+				{
+					const WeaponInfoLookup *pLookup = ms_vecWeaponInfoLookup[idx];
+					char *pDst = reinterpret_cast< char * >( this ) + pLookup->m_nWeaponParseDataOffset;
+					if ( pLookup->m_fieldType == FIELD_FLOAT )
+						*reinterpret_cast< float * >( pDst ) = flVal;
+					else if ( pLookup->m_fieldType == FIELD_INTEGER )
+						*reinterpret_cast< int * >( pDst ) = nVal;
+					else if ( pLookup->m_fieldType == FIELD_BOOLEAN )
+						*reinterpret_cast< bool * >( pDst ) = bVal;
+				}
+			}
+
+			if ( iMaxClip1 <= 0 )
+				iMaxClip1 = WEAPON_NOCLIP;
+			if ( iMaxClip2 <= 0 )
+				iMaxClip2 = WEAPON_NOCLIP;
+			if ( iDefaultClip1 <= 0 )
+				iDefaultClip1 = iMaxClip1;
+			if ( m_flMaxSpeed[0] <= 1.0f )
+				m_flMaxSpeed[0] = 250.0f;
+			if ( m_flMaxSpeed[1] <= 1.0f )
+				m_flMaxSpeed[1] = m_flMaxSpeed[0];
+			if ( m_iZoomLevels > 0 && m_iZoomFov[1] <= 0 )
+				m_iZoomFov[1] = 40;
+		}
+	}
 
 // recoiltable in csweaponinfo is obsolete. remove this once confirmed that the new implementation generates the same result.
 	// generate the recoil table after everything else has been loaded (since it depends on other script parameters)
