@@ -24,6 +24,7 @@
 #include "tometal/tometal.h"
 
 #include "metal_context.h"
+#include "metal_shader.h"
 
 CMetalContext *g_pMetalContext = nullptr;
 
@@ -459,6 +460,7 @@ void CMetalContext::Shutdown()
 		m_freeBufferPool.clear();
 		m_nPooledBufferBytes = 0;
 
+		ToMetal_ClearShaderLibraryCache();
 		m_psoCache.clear();
 		m_dssCache.clear();
 		m_samplerCache.clear();

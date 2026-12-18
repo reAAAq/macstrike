@@ -26,6 +26,8 @@
 	#include "../tometal/metal_context.h"
 	#include "../tometal/metal_buffer.h"
 	#include "../tometal/metal_texture.h"
+	#include "../tometal/metal_query.h"
+	#include "../tometal/metal_shader.h"
 #endif
 
 #include "tier0/icommandline.h"
@@ -4709,6 +4711,31 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
 	
 	int nShadowDepthSamplerMask = ShadowDepthSamplerMaskFromName( pShaderName );
 	uint nCentroidMask = CentroidMaskFromName( true, pShaderName );
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		CMetalShader *metal = new CMetalShader( m_pMetalCtx, (const uint32_t *)pFunction,
+			false, nShadowDepthSamplerMask, nCentroidMask, false, pDebugLabel ? pDebugLabel : pShaderName );
+		if ( !metal->IsValid() )
+		{
+			delete metal;
+			return D3DERR_INVALIDCALL;
+		}
+		const DX9ToMSLResult &refl = metal->GetReflection();
+		IDirect3DPixelShader9 *shader = new IDirect3DPixelShader9;
+		shader->m_device = this;
+		shader->m_pMetalShader = metal;
+		shader->m_pixHighWater = refl.highWaterFloat;
+		shader->m_pixSamplerMask = refl.samplerMask;
+		shader->m_pixFragDataMask = refl.colorOutputMask;
+		for ( unsigned int i = 0; i < 16; ++i )
+			shader->m_pixSamplerTypes |= ( refl.samplerTypes[i] & 3u ) << ( i * 2 );
+		m_ObjectStats.m_nTotalPixelShaders++;
+		*ppShader = shader;
+		return S_OK;
+	}
+#endif
+
 
 	if ( pCentroidMask )
 	{
@@ -4927,6 +4954,10 @@ IDirect3DPixelShader9::~IDirect3DPixelShader9()
 	if (m_device)
 	{
 		m_device->ReleasedPixelShader( this );
+#ifdef OSX
+		delete m_pMetalShader;
+#endif
+
 
 		if (m_pixProgram)
 		{
@@ -5023,6 +5054,29 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
 	*ppShader = NULL;
 
 	uint32 nCentroidMask = CentroidMaskFromName( false, pShaderName );
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		CMetalShader *metal = new CMetalShader( m_pMetalCtx, (const uint32_t *)pFunction,
+			true, 0, nCentroidMask, true, pDebugLabel ? pDebugLabel : pShaderName );
+		if ( !metal->IsValid() )
+		{
+			delete metal;
+			return D3DERR_INVALIDCALL;
+		}
+		const DX9ToMSLResult &refl = metal->GetReflection();
+		IDirect3DVertexShader9 *shader = new IDirect3DVertexShader9;
+		shader->m_device = this;
+		shader->m_pMetalShader = metal;
+		shader->m_vtxHighWater = refl.highWaterFloat;
+		shader->m_maxVertexAttrs = refl.maxVertexAttribs;
+		memcpy( shader->m_vtxAttribMap, refl.vtxAttribMap, sizeof( shader->m_vtxAttribMap ) );
+		m_ObjectStats.m_nTotalVertexShaders++;
+		*ppShader = shader;
+		return S_OK;
+	}
+#endif
+
 			
 	{
 		int numTranslations = 1;
@@ -5193,6 +5247,10 @@ IDirect3DVertexShader9::~IDirect3DVertexShader9()
 	if (m_device)
 	{
 		m_device->ReleasedVertexShader( this );
+#ifdef OSX
+		delete m_pMetalShader;
+#endif
+
 
 		if (m_vtxProgram)
 		{

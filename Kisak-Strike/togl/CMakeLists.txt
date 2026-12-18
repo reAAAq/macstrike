@@ -52,16 +52,14 @@ if( GL )
         # The translator is standalone. Drop the directory's implicit engine
         # libraries so the test can run directly from the build directory.
         set_property(TARGET tometal_shader_test PROPERTY LINK_LIBRARIES "")
-        target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_context.mm")
-        target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_buffer.mm")
-        target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_texture.mm")
-        target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/dx9asmtomsl.cpp")
-        set_source_files_properties(
+        set(TOMETAL_OBJCXX
             "${SRCDIR}/tometal/metal_context.mm"
             "${SRCDIR}/tometal/metal_buffer.mm"
             "${SRCDIR}/tometal/metal_texture.mm"
-            PROPERTIES COMPILE_FLAGS "-fobjc-arc"
+            "${SRCDIR}/tometal/metal_shader.mm"
         )
+        target_sources(${OUTBINNAME} PRIVATE ${TOMETAL_OBJCXX} "${SRCDIR}/tometal/dx9asmtomsl.cpp")
+        set_source_files_properties(${TOMETAL_OBJCXX} PROPERTIES COMPILE_FLAGS "-fobjc-arc")
         if( OSX32 )
             target_sources(${OUTBINNAME} PRIVATE "${TOGL_SRCDIR}/intelglmallocworkaround.cpp")
             target_sources(${OUTBINNAME} PRIVATE "${TOGL_SRCDIR}/mach_override.c")
