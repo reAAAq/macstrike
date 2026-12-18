@@ -7,7 +7,7 @@
 
 namespace LegacyUI
 {
-static ConVar rocket_hud_panorama( "rocket_hud_panorama", "0", FCVAR_NONE,
+static ConVar rocket_hud_panorama( "rocket_hud_panorama", "4", FCVAR_NONE,
     "Use converted Legacy HUD panels (1 = health/armor, 2 = ammo, 3 = both, 4 = all available panels).", true, 0, true, 4 );
 static ConVar rocket_hud_panorama_scale( "rocket_hud_panorama_scale", "1", FCVAR_NONE,
     "Scale the converted panels relative to the 1080p design.", true, 0.5f, true, 1.5f );
