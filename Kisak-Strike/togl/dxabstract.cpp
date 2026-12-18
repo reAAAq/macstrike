@@ -6618,10 +6618,14 @@ HRESULT IDirect3DDevice9::FlushVertexBindings( uint baseVertexIndex )
                 {
                     // targeting attribute #i in the setup with element data #j from the decl
                     
+                    // A material change can leave a declared auxiliary stream
+                    // unbound. Use the missing-attribute path below in that case.
+                    const unsigned int streamIndex = elem->m_dxdecl.Stream;
+                    if ( streamIndex >= D3D_MAX_STREAMS || !m_streams[streamIndex].m_vtxBuffer )
+                        continue;
                     *dstAttr = elem->m_gldecl;
                     
                     // then fix buffer, stride, offset - note that we honor the base vertex index here by fiddling the offset
-                    int streamIndex = elem->m_dxdecl.Stream;
                     dstAttr->m_pBuffer = m_streams[ streamIndex ].m_vtxBuffer->m_vtxBuffer;
                     dstAttr->m_stride = m_streams[ streamIndex ].m_stride;
                     dstAttr->m_offset += m_streams[ streamIndex ].m_offset + (baseVertexIndex * dstAttr->m_stride);
