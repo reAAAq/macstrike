@@ -1,16 +1,19 @@
 """Unit tests and optional conversion checks against a locally mounted game."""
+import json
 import os
+import re
 from pathlib import Path
 import struct
 from tempfile import TemporaryDirectory
 import unittest
 import xml.etree.ElementTree as ET
+from zipfile import ZipFile
 import zlib
 
 from PIL import Image
 
-from assets import Images, lookup, relative
-from build_hud import build
+from assets import Images, Panorama, lookup, relative
+from build_hud import PANELS, build
 from panel import gradient
 
 
@@ -40,6 +43,19 @@ class ResourceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "CRC mismatch"):
                 images.read("icons/test.svg")
 
+    def test_code_archive(self):
+        with TemporaryDirectory() as tmp:
+            game = Path(tmp)
+            (game / "panorama").mkdir()
+            with ZipFile(game / "panorama/code.pbin", "w") as archive:
+                archive.writestr(r"panorama\layout\test.xml", "\ufeff<root/>")
+                archive.writestr("panorama/scripts/keep.js", "throw Error('not executed')")
+                archive.writestr("panorama/test.cfg", "test")
+            code = Panorama(game)
+            self.assertEqual(code.files["layout/test.xml"], "<root/>")
+            self.assertEqual(set(code.entries), {"layout/test.xml", "scripts/keep.js", "test.cfg"})
+            self.assertEqual(code.entries["test.cfg"], (4, zlib.crc32(b"test")))
+
     def test_gradient_direction(self):
         strip = gradient("gradient(linear, 100% 0%, 0% 0%, from(#00000000), "
                          "color-stop(0.5, #00000080), to(#000000ff))")
@@ -53,7 +69,32 @@ class InstalledGameTests(unittest.TestCase):
     def test_compile(self):
         with TemporaryDirectory() as tmp:
             game, out = Path(os.environ["CSGO_DIR"]), Path(tmp)
-            build(game, out)
+            build(game, out, verify=True)
+            index = json.loads((out / "catalog.json").read_text())
+            self.assertEqual(set(index["native"]), set(PANELS))
+            for name, panel in index["native"].items():
+                with self.subTest(panel=name):
+                    self.assertIn("resources/" + panel["source"], index["resources"])
+                    doc = ET.parse(out / panel["document"])
+                    root = doc.find(f".//*[@id='{name}']")
+                    self.assertIsNotNone(root)
+                    self.assertEqual(root.get("data-model"), panel["model"])
+                    ids = [el.get("id") for el in doc.iter() if el.get("id")]
+                    self.assertEqual(len(ids), len(set(ids)))
+                    manifest = (out / panel["manifest"]).read_text()
+                    files = dict(re.findall(r'"([^"\n]+)" "(\d+)"', manifest))
+                    self.assertIn(panel["document"], files)
+                    for path, size in files.items():
+                        self.assertEqual((out / relative(path)).stat().st_size, int(size))
+                    for img in doc.iter("img"):
+                        self.assertIn(img.get("src"), files)
+                    for node in doc.iter():
+                        if "data-for" in node.attrib:
+                            self.assertNotIn("class", node.attrib,
+                                             "RmlUi 4 drops classes on data-for templates")
+                    if name in ("buymenu", "huddeathnotice", "hudweaponselection"):
+                        for icon in ("ak47", "knife", "glock", "awp", "m4a1"):
+                            self.assertIn(f"equipment_{icon}.tga", files)
             for name, ids in (("hudhealtharmor", ["HealthBar", "ArmorBar"]),
                               ("hudweaponpanel", ["AmmoTextClip", "AmmoTextTotal", "DefuseIcon"])):
                 doc = ET.parse(out / (name + ".rml"))
@@ -71,6 +112,14 @@ class InstalledGameTests(unittest.TestCase):
                         self.assertEqual((img.format, img.mode), ("TGA", "RGBA"))
                         self.assertIsNotNone(img.getbbox(), file)
                     self.assertEqual(path.read_bytes()[2], 2, "Expected uncompressed TGA")
+            for level in (game / "maps").glob("*.bsp"):
+                dds = game / "resource/overviews" / (level.stem + "_radar.dds")
+                if dds.is_file():
+                    with Image.open(out / ("map_" + level.stem + ".tga")) as image:
+                        self.assertEqual((image.size, image.mode), ((1024, 1024), "RGBA"))
+            for name in ("radar_icons.tga", "wedge_0.tga", "DamageTop.tga"):
+                with Image.open(out / name) as image:
+                    self.assertIsNotNone(image.getbbox())
             before = {p.name: p.stat().st_mtime_ns for p in out.iterdir()}
             build(game, out)
             self.assertEqual(before, {p.name: p.stat().st_mtime_ns for p in out.iterdir()})
