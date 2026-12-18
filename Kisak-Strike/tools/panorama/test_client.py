@@ -2,6 +2,7 @@
 """Run the native Mac client in an isolated copy, capture live panels, and quit."""
 import argparse
 import os
+import re
 from pathlib import Path
 import secrets
 import shutil
@@ -23,7 +24,7 @@ def connect(process, port):
     raise RuntimeError(f"Could not connect to the test client (exit={process.poll()})")
 
 
-def exercise(sock, game, output, log):
+def exercise(sock, game, output, log, demo):
     def send(command, delay=.5):
         sock.sendall((command + "\r\n").encode())
         end = time.monotonic() + delay
@@ -103,14 +104,56 @@ def exercise(sock, game, output, log):
     send("gameui_activate")
     capture("pause")
     send("gameui_hide")
+    if demo:
+        send("record verify_legacy", 2)
+        send("setang 7 100 0", 6)
+        send("setang 1 86 0", 6)
+        send("stop")
     send("bot_kill", 3)
     capture("results")
     send("disconnect", 2)
     capture("maps")
+    if demo:
+        # Record outside the UI reload and intermission so playback exercises
+        # the regular match HUD. The first level load can block the console.
+        send("cl_playback_screenshots 1")
+        send("playdemo verify_legacy", 2)
+        deadline = time.monotonic() + 60
+        while "Demo contents for" not in send("demo_info", .5):
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Local demo did not enter playback")
+
+        def tick():
+            # The demo header is available before the map has finished loading.
+            # The console may buffer the next commands until the first frame.
+            reply = send("demo_goto")
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                position = re.search(r"Currently playing (\d+) of (\d+) ticks", reply)
+                if position:
+                    return int(position[1])
+                reply += send("echo waiting_for_playback", .5)
+            raise RuntimeError("Lost demo playback")
+
+        # Wait until at least one second of gameplay is available for capture.
+        deadline = time.monotonic() + 30
+        while tick() < 64:
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Demo did not reach the first second")
+        send("demo_pause", .5)
+        paused = tick()
+        capture("demopause")
+        if tick() != paused:
+            raise RuntimeError("Demo clock advanced during pause")
+        send("demo_timescale 0.5; demo_resume", 1.5)
+        if tick() <= paused:
+            raise RuntimeError("Demo clock did not resume")
+        capture("demoplay")
+        send("cl_playback_screenshots 0; stopdemo")
     sock.sendall(b"quit\r\n")
 
 
-def run(source, output):
+def run(source, output, demo=False):
     source, output = source.resolve(), output.resolve()
     if source == output or source in output.parents:
         raise ValueError("Choose an output directory outside the game tree")
@@ -149,7 +192,7 @@ def run(source, output):
             try:
                 with connect(process, port) as sock:
                     sock.sendall(f"PASS {password}\r\n".encode())
-                    exercise(sock, game, output, log)
+                    exercise(sock, game, output, log, demo)
                 if process.wait(timeout=30):
                     raise RuntimeError(f"Client exited with {process.returncode}")
             finally:
@@ -171,5 +214,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path, help="Path containing csgo_osx64")
     parser.add_argument("output", type=Path, help="Directory for screenshots and logs")
+    parser.add_argument("--demo", action="store_true", help="Also record, pause and resume a local demo")
     args = parser.parse_args()
-    run(args.game, args.output)
+    run(args.game, args.output, args.demo)
