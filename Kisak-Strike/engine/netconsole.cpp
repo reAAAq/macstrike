@@ -196,20 +196,20 @@ void CNetConsoleMgr::RunFrame( void )
 			continue;
 		}
 
-		// find out how much we have to read
-		unsigned long readLen;
+		// find out how much we have to read (FIONREAD writes sizeof(int) on 64-bit macOS/POSIX)
+		int readLen = 0;
 		ioctlsocket( hSocket, FIONREAD, &readLen );
-		while( readLen > 0  )
+		while( readLen > 0 )
 		{
 			char recvBuf[256];
-			int recvLen = recv( hSocket, recvBuf , MIN( sizeof( recvBuf ) , readLen ), 0 );
+			int recvLen = recv( hSocket, recvBuf, MIN( (int)sizeof( recvBuf ), readLen ), 0 );
 			if ( recvLen == 0 ) // socket was closed
 			{
 				CloseConnection( i );
 				break;
 			}
 				
-			if ( recvLen < 0 && !SocketWouldBlock() )
+			if ( recvLen < 0 )
 			{
 				break;
 			}

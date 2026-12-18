@@ -382,6 +382,11 @@ bool RocketUIImpl::HandleInputEvent(const InputEvent_t &event)
     // Some edge cases
     if( event.m_nType == IE_ButtonPressed )
     {
+        // Always let the backquote/tilde console key reach the engine, even when a RocketUI modal/menu is active.
+        if( event.m_nData == KEY_BACKQUOTE )
+        {
+            return false;
+        }
         // Check for debugger. Toggle on F8.
         if( event.m_nData == KEY_F8 )
         {
