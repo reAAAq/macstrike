@@ -71,6 +71,14 @@ In the windowed fixed views, render-thread time to obtain or poll for a drawable
 
 ## Visual checks
 
+### Lightmap updates during play
+
+In a local Dust II match, join CT, enable `sv_cheats 1`, stop the bots with `bot_stop 1`, and run `give weapon_ak47`. Once equipped, use `setpos -410 180 60` and `setang 2 85 0`. Capture a reference, fire a burst, then repeat both camera commands after the muzzle flash fades. Walk toward the double doors. Repeat with and without `-metal_async_present`.
+
+The roadway should retain the stone texture and shadows across its full width. Previously the first burst left solid black polygons even after the camera returned to its starting position. A lightmap update can lock an entire page and edit only a few surfaces. On the first non-discard rewrite, Metal recovers the previous contents of that page and retains them for later edits. Subsequent uploads go through the render queue so earlier draws finish reading the old contents first.
+
+### Other maps and shadows
+
 The Dust II T-spawn capture shows the railing and pole shadows on the road. Mirage and Inferno both entered a local match with nine bots and exited with status 0 under `MTL_DEBUG_LAYER=1`. An earlier Mirage run showed black geometry at CT spawn. This did not recur in the follow-up captures, including the one with the shader comparison fix. To recheck it, join CT on a local server and use `sv_cheats 1`, `setpos -1830 -1896 -201` and `setang 0 0 0`.
 
 ## Profiling

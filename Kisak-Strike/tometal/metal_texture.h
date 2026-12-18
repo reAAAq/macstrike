@@ -107,6 +107,8 @@ public:
 	bool UnlockSlice( uint32_t face, uint32_t mip );
 
 private:
+	enum class StagingState { Initial, Released, Incremental };
+
 	struct SliceState
 	{
 		uint32_t				width;
@@ -117,7 +119,7 @@ private:
 		std::vector<uint8_t>	staging;
 		bool					bLocked;
 		bool					bReadOnlyLock;
-		bool					bHasValidStaging;
+		StagingState			stagingState;
 		MetalTexBox				lockedBox;
 	};
 

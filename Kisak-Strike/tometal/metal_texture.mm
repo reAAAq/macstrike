@@ -227,7 +227,7 @@ CMetalTexture::CMetalTexture( CMetalContext *pCtx, const MetalTexCreateDesc &des
 			s.d3dSlicePitch = slicePitch;
 			s.bLocked = false;
 			s.bReadOnlyLock = false;
-			s.bHasValidStaging = false;
+			s.stagingState = StagingState::Initial;
 			s.lockedBox = { 0, 0, 0, (int32_t)w, (int32_t)h, (int32_t)d };
 		}
 	}
@@ -418,7 +418,6 @@ bool CMetalTexture::ReadbackSliceFromGPU( uint32_t face, uint32_t mip )
 		}
 	}
 
-	slice.bHasValidStaging = true;
 	return true;
 }
 
@@ -441,6 +440,16 @@ bool CMetalTexture::LockSlice(
 	if ( bReadOnly && !bDiscard )
 	{
 		ReadbackSliceFromGPU( face, mip );
+	}
+	else if ( !bDiscard && slice.stagingState == StagingState::Released &&
+			  !m_bPrivateStorage && m_blockSize == 1 && m_d3dBytesPerBlock == m_mtlBytesPerBlock )
+	{
+		// A non-discard lock can cover a whole lightmap page while the caller
+		// changes only a few luxels. Restore the original bytes once, then
+		// retain the CPU copy. Only native layouts support direct readback.
+		if ( !ReadbackSliceFromGPU( face, mip ) )
+			return false;
+		slice.stagingState = StagingState::Incremental;
 	}
 
 	MetalTexBox box = { 0, 0, 0, (int32_t)slice.width, (int32_t)slice.height, (int32_t)slice.depth };
@@ -469,7 +478,6 @@ bool CMetalTexture::LockSlice(
 	slice.bLocked = true;
 	slice.bReadOnlyLock = bReadOnly;
 	slice.lockedBox = box;
-	slice.bHasValidStaging = true;
 
 	if ( ppBitsOut )
 		*ppBitsOut = slice.staging.data() + byteOffset;
@@ -633,9 +641,11 @@ void CMetalTexture::UploadSliceToGPU( uint32_t face, uint32_t mip, const SliceSt
 
 		const NSUInteger mtlSlice = ( m_target == kMetalTexCube ) ? face : 0;
 
-		if ( m_bPrivateStorage )
+		// Order rewrites of a previously uploaded page after any draws that
+		// still sample its old contents. replaceRegion would race those draws.
+		if ( m_bPrivateStorage || slice.stagingState == StagingState::Incremental )
 		{
-			// Stage through per-frame ring buffer and blit into Private GPU texture.
+			// Stage through the per-frame ring and blit on the render queue.
 			MetalRingAllocation ring = m_pCtx->GetRingBuffer().Allocate( mtlTotalBytes, 256 );
 			if ( ring.buffer && ring.cpuPtr )
 			{
@@ -724,11 +734,11 @@ bool CMetalTexture::UnlockSlice( uint32_t face, uint32_t mip )
 	{
 		UploadSliceToGPU( face, mip, slice );
 
-		// Free CPU staging vector immediately for static immutable textures to save RAM!
-		if ( !( m_flags & kMetalTexFlagDynamic ) && !IsRenderTarget() )
+		// Release staging for one-shot uploads without losing incremental edits.
+		if ( slice.stagingState != StagingState::Incremental && !( m_flags & kMetalTexFlagDynamic ) && !IsRenderTarget() )
 		{
 			std::vector<uint8_t>().swap( slice.staging );
-			slice.bHasValidStaging = false;
+			slice.stagingState = StagingState::Released;
 		}
 	}
 
