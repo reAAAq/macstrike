@@ -29,27 +29,39 @@ struct InfoBarData
     bool hasSmoke;
     bool hasFire;
     bool hasC4;
-} infoBarData;
 
-static void UpdateInfoFromPlayer( const C_CSPlayer &pPlayer )
+    template<typename Visitor>
+    static void ForEachField( Visitor visit )
+    {
+        visit( "hp", &InfoBarData::hp );
+        visit( "armor", &InfoBarData::armor );
+        visit( "ammo", &InfoBarData::ammo );
+        visit( "ammo_reserve", &InfoBarData::ammoReserve );
+        visit( "fire_mode_string", &InfoBarData::fireModeString );
+        visit( "has_helmet", &InfoBarData::hasHelmet );
+        visit( "primary_string", &InfoBarData::primaryString );
+        visit( "secondary_string", &InfoBarData::secondaryString );
+        visit( "knife_string", &InfoBarData::knifeString );
+        visit( "has_grenade", &InfoBarData::hasGrenade );
+        visit( "has_decoy", &InfoBarData::hasDecoy );
+        visit( "has_flash", &InfoBarData::hasFlash );
+        visit( "has_flash_pair", &InfoBarData::hasFlashPair );
+        visit( "has_smoke", &InfoBarData::hasSmoke );
+        visit( "has_fire", &InfoBarData::hasFire );
+        visit( "has_c4", &InfoBarData::hasC4 );
+    }
+};
+
+static InfoBarData infoBarData;
+
+static void UpdateInfoFromPlayer( const C_CSPlayer &pPlayer, Rml::DataModelHandle model )
 {
-    infoBarData.hp = pPlayer.GetHealth();
-    infoBarData.armor = pPlayer.ArmorValue();
-    infoBarData.hasHelmet = false;
-    if( pPlayer.HasHelmet() )
-        infoBarData.hasHelmet = true;
-
-    infoBarData.fireModeString = " ";
-    infoBarData.primaryString = " ";
-    infoBarData.secondaryString = " ";
-    infoBarData.knifeString = " ";
-    infoBarData.hasGrenade = false;
-    //infoBarData.hasFlash = false;
-    //infoBarData.hasFlashPair = false;
-    infoBarData.hasDecoy = false;
-    infoBarData.hasSmoke = false;
-    infoBarData.hasFire = false;
-    infoBarData.hasC4 = false;
+    // Rebuild the snapshot so a lost weapon or spectator target leaves no stale state.
+    InfoBarData next{};
+    next.hp = pPlayer.GetHealth();
+    next.armor = pPlayer.ArmorValue();
+    next.hasHelmet = pPlayer.HasHelmet();
+    next.fireModeString = next.primaryString = next.secondaryString = next.knifeString = " ";
 
     int flashbangAmount = 0;
     for( int i = 0; i < MAX_WEAPONS; i++ )
@@ -66,17 +78,17 @@ static void UpdateInfoFromPlayer( const C_CSPlayer &pPlayer )
             case WEAPON_SLOT_RIFLE:
                 name = V_strstr(weapon->GetName(), "_");
                 if( name && name[0] )
-                    infoBarData.primaryString = name+1;
+                    next.primaryString = name+1;
                 break;
             case WEAPON_SLOT_PISTOL:
                 name = V_strstr(weapon->GetName(), "_");
                 if( name && name[0] )
-                    infoBarData.secondaryString = name+1;
+                    next.secondaryString = name+1;
                 break;
             case WEAPON_SLOT_KNIFE:
                 name = V_strstr(weapon->GetName(), "_");
                 if( name && name[0] )
-                    infoBarData.knifeString = name+1;
+                    next.knifeString = name+1;
                 break;
             case WEAPON_SLOT_GRENADES:
             {
@@ -84,49 +96,59 @@ static void UpdateInfoFromPlayer( const C_CSPlayer &pPlayer )
                 switch( weaponID )
                 {
                     case WEAPON_HEGRENADE:
-                        infoBarData.hasGrenade = true;
+                        next.hasGrenade = true;
                         break;
                     case WEAPON_FLASHBANG:
                         flashbangAmount++;
                         break;
                     case WEAPON_SMOKEGRENADE:
-                        infoBarData.hasSmoke = true;
+                        next.hasSmoke = true;
                         break;
                     case WEAPON_MOLOTOV:
-                        infoBarData.hasFire = true;
+                        next.hasFire = true;
                         break;
                     case WEAPON_INCGRENADE:
-                        infoBarData.hasFire = true;
+                        next.hasFire = true;
                         break;
                     case WEAPON_DECOY:
-                        infoBarData.hasDecoy = true;
+                        next.hasDecoy = true;
                     default:
                         break;
                 }
                 break;
             }
             case WEAPON_SLOT_C4:
-                infoBarData.hasC4 = true;
+                next.hasC4 = true;
                 break;
             default:
                 break;
         }
     }
-    infoBarData.hasFlash = ( flashbangAmount == 1 );
-    infoBarData.hasFlashPair = ( flashbangAmount == 2 );
+    next.hasFlash = ( flashbangAmount == 1 );
+    next.hasFlashPair = ( flashbangAmount == 2 );
 
     CWeaponCSBase *activeWeapon = pPlayer.GetActiveCSWeapon();
     if( activeWeapon )
     {
-        infoBarData.ammo = activeWeapon->Clip1();
-        infoBarData.ammoReserve = activeWeapon->GetReserveAmmoCount( AMMO_POSITION_PRIMARY );
+        next.ammo = activeWeapon->Clip1();
+        next.ammoReserve = activeWeapon->GetReserveAmmoCount( AMMO_POSITION_PRIMARY );
         if( activeWeapon->IsFullAuto() )
-            infoBarData.fireModeString = "AUTO";
+            next.fireModeString = "AUTO";
         else if( activeWeapon->IsInBurstMode() )
-            infoBarData.fireModeString = "BURST";
+            next.fireModeString = "BURST";
         else
-            infoBarData.fireModeString = "SINGLE";
+            next.fireModeString = "SINGLE";
     }
+
+    InfoBarData::ForEachField( [&]( const char *name, auto field ) {
+        if( infoBarData.*field != next.*field )
+        {
+            infoBarData.*field = next.*field;
+            model.DirtyVariable( name );
+        }
+    } );
+    // Newly attached data views need an initial update even on a quiet frame.
+    model.Update();
 }
 
 static void UnloadRkInfoBar()
@@ -187,22 +209,9 @@ static void LoadRkInfoBar()
         /* Exit */
     }
 
-    constructor.Bind("hp", &infoBarData.hp);
-    constructor.Bind("armor", &infoBarData.armor);
-    constructor.Bind("ammo", &infoBarData.ammo);
-    constructor.Bind("ammo_reserve", &infoBarData.ammoReserve);
-    constructor.Bind("fire_mode_string", &infoBarData.fireModeString);
-    constructor.Bind("has_helmet", &infoBarData.hasHelmet);
-    constructor.Bind("primary_string", &infoBarData.primaryString);
-    constructor.Bind("secondary_string", &infoBarData.secondaryString);
-    constructor.Bind("knife_string", &infoBarData.knifeString);
-    constructor.Bind("has_grenade", &infoBarData.hasGrenade);
-    constructor.Bind("has_decoy", &infoBarData.hasDecoy);
-    constructor.Bind("has_flash", &infoBarData.hasFlash);
-    constructor.Bind("has_flash_pair", &infoBarData.hasFlashPair);
-    constructor.Bind("has_smoke", &infoBarData.hasSmoke);
-    constructor.Bind("has_fire", &infoBarData.hasFire);
-    constructor.Bind("has_c4", &infoBarData.hasC4);
+    InfoBarData::ForEachField( [&]( const char *name, auto field ) {
+        constructor.Bind( name, &(infoBarData.*field) );
+    } );
 
     pInfoBar->m_dataModel = constructor.GetModelHandle();
 
@@ -214,7 +223,7 @@ static void LoadRkInfoBar()
         /* Exit */
     }
 
-    //pInfoBar->m_pInstance->Show();
+    pInfoBar->m_bVisible = false;
     pInfoBar->ShowPanel( false, false );
 }
 
@@ -246,54 +255,18 @@ void RkHudInfoBar::ShowPanel(bool bShow, bool force)
     if( !m_pInstance )
         return;
 
+    C_CSPlayer *player = bShow ? GetHudPlayer() : nullptr;
+    bShow = player && player->IsAlive();
     if( bShow )
     {
+        UpdateInfoFromPlayer( *player, m_dataModel );
         if( !m_bVisible )
-        {
-            m_pInstance->Show();
-        }
-        C_CSPlayer *pPlayer = C_CSPlayer::GetLocalCSPlayer();
-
-        if( !pPlayer )
-            goto end;
-
-        // observing someone? switch to that player.
-        if( pPlayer->IsObserver() && (pPlayer->GetObserverMode() == OBS_MODE_IN_EYE || pPlayer->GetObserverMode() == OBS_MODE_CHASE) )
-            pPlayer = ToCSPlayer(pPlayer->GetObserverTarget());
-
-        if( !pPlayer )
-            goto end;
-
-        UpdateInfoFromPlayer( *pPlayer );
-
-        m_dataModel.DirtyVariable( "hp" );
-        m_dataModel.DirtyVariable( "ammo" );
-        m_dataModel.DirtyVariable( "ammo_reserve" );
-        m_dataModel.DirtyVariable( "fire_mode_string" );
-        m_dataModel.DirtyVariable( "armor" );
-        m_dataModel.DirtyVariable( "has_helmet" );
-        m_dataModel.DirtyVariable( "primary_string" );
-        m_dataModel.DirtyVariable( "secondary_string" );
-        m_dataModel.DirtyVariable( "knife_string" );
-        m_dataModel.DirtyVariable( "has_grenade" );
-        m_dataModel.DirtyVariable( "has_decoy" );
-        m_dataModel.DirtyVariable( "has_flash" );
-        m_dataModel.DirtyVariable( "has_flash_pair" );
-        m_dataModel.DirtyVariable( "has_smoke" );
-        m_dataModel.DirtyVariable( "has_fire" );
-        m_dataModel.DirtyVariable( "has_c4" );
-
-        m_dataModel.Update();
+            m_pInstance->Show( Rml::ModalFlag::None, Rml::FocusFlag::None );
     }
-    else
+    else if( m_bVisible )
     {
-        if( m_bVisible )
-        {
-            m_pInstance->Hide();
-        }
+        m_pInstance->Hide();
     }
-
-end:
     m_bVisible = bShow;
 }
 
@@ -305,10 +278,6 @@ void RkHudInfoBar::SetActive(bool bActive)
 
 bool RkHudInfoBar::ShouldDraw()
 {
-    C_CSPlayer *localPlayer = C_CSPlayer::GetLocalCSPlayer();
-
-    return localPlayer &&
-    cl_drawhud.GetBool() &&
-    ( localPlayer->IsAlive() || ( localPlayer->IsObserver() && localPlayer->GetObserverMode() == OBS_MODE_IN_EYE || localPlayer->GetObserverMode() == OBS_MODE_CHASE ) ) &&
-    CHudElement::ShouldDraw();
+    C_CSPlayer *player = GetHudPlayer();
+    return player && player->IsAlive() && cl_drawhud.GetBool() && CHudElement::ShouldDraw();
 }
