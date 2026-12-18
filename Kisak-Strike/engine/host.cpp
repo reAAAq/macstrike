@@ -4138,6 +4138,12 @@ void _Host_RunFrame (float time)
 			s_chBufferConCommandHack[0] = 0;
 		}
 #endif
+#if SUPPORT_NET_CONSOLE && !defined( DEDICATED )
+		// NET_RunFrame normally polls the console on simulation ticks. A
+		// paused demo has no ticks, but still needs to accept demo_resume.
+		if ( !numticks && g_pNetConsoleMgr && g_pNetConsoleMgr->IsActive() && demoplayer->IsPlaybackPaused() )
+			g_pNetConsoleMgr->RunFrame();
+#endif
 		Cbuf_Execute ();
 
 		if ( NET_IsDedicatedForXbox() )
