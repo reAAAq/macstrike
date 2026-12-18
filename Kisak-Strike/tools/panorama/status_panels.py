@@ -79,3 +79,23 @@ def hudradio(p):
         for j, choice in enumerate(choices + ("Cancel",)):
             key = j + 1 if j < len(choices) else 0
             box(panel, 18, 48 + j*32, 335, 31, style="font-size: 0.21rem;").text = f"{key}    {choice}"
+
+
+@binding(None)
+def hudautodisconnect(p):
+    p.root.set("style", "left: 50%; top: 2.82rem; width: 5.6rem; margin-left: -2.8rem; height: 1.02rem; "
+                        "background-color: #211613eb; border-top: 2px #fa7755;")
+    box(p.root, 23, 24, 52, 52, src=p.icon(p.find("TimerIcon").get("src")))
+    box(p.root, 100, 15, 436, 38, id="TopLabel", cls="digits",
+        style="font-size: 0.29rem; color: #ff9580;").text = "CONNECTION PROBLEM"
+    box(p.root, 100, 57, 436, 34, id="BottomLabel", cls="digits", style="font-size: 0.23rem;")
+
+
+@binding(None)
+def huddemoplayback(p):
+    p.find("demoplayback-timer-row")
+    p.root.set("style", "left: 50%; bottom: 0.09rem; margin-left: -2.6rem; width: 5.2rem; height: 0.68rem; "
+                        "background-color: #101820de;")
+    box(p.root, 14, 12, 490, 30, id="time", cls="digits", style="font-size: 0.24rem; text-align: center;")
+    track = box(p.root, 16, 49, 488, 5, style="background-color: #ffffff33;")
+    box(track, 0, 0, 0, 5, id="seek", style="background-color: #91c9df;")

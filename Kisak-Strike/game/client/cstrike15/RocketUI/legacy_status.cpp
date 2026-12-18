@@ -6,12 +6,13 @@
 #include "c_cs_player.h"
 #include "c_playerresource.h"
 #include "voice_status.h"
+#include "inetchannelinfo.h"
 #include <tier0/valve_minmax_off.h>
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
 
 namespace
 {
-LegacyUI::Overlay damage, freeze, voice, hint, vote, radio;
+LegacyUI::Overlay damage, freeze, voice, hint, vote, radio, timeout, playback;
 struct Status
 {
     float damageUntil[4]{};
@@ -175,6 +176,8 @@ void RkHudRoundTimer::CloseStatus()
         panel->Close();
     LegacyUI::CloseRadio();
     radio.Close();
+    playback.Close();
+    timeout.Close();
     status.nextVoice = 0;
 }
 
@@ -185,6 +188,28 @@ void RkHudRoundTimer::UpdateStatus( bool visible )
         !C_CSPlayer::GetLocalCSPlayer() || !C_CSPlayer::GetLocalCSPlayer()->IsAlive()) )
         LegacyUI::CloseRadio();
     radio.Sync( "hudradio", visible && LegacyUI::RadioGroup(), false );
+    const bool demo = visible && engine->IsPlayingDemo() && !engine->IsPlayingTimeDemo();
+    auto *channel = visible && !demo ? engine->GetNetChannelInfo() : nullptr;
+    bool stalled = channel && !channel->IsLoopback() && channel->IsTimingOut();
+    if( timeout.Sync( "hudautodisconnect", stalled, false ) && stalled )
+    {
+        int left = (int)ceil( channel->GetTimeoutSeconds() - channel->GetTimeSinceLastReceived() );
+        Label( timeout.document, "BottomLabel", "Disconnecting in " + std::to_string( MAX( 0, left ) ) + "s" );
+    }
+    if( playback.Sync( "huddemoplayback", demo, false ) && demo )
+    {
+        int total = MAX( 1, engine->GetDemoPlaybackTotalTicks() );
+        int tick = clamp( engine->GetDemoPlaybackTick(), 0, total );
+        int seconds = (int)(tick * gpGlobals->interval_per_tick);
+        int length = (int)(total * gpGlobals->interval_per_tick);
+        char text[96];
+        V_snprintf( text, sizeof(text), "%s    %d:%02d  /  %d:%02d    %.2fx",
+                    engine->IsPaused() ? "PAUSED" : "DEMO", seconds/60, seconds%60,
+                    length/60, length%60, engine->GetDemoPlaybackTimeScale() );
+        Label( playback.document, "time", text );
+        if( auto *bar = playback.document->GetElementById( "seek" ) )
+            bar->SetProperty( Rml::PropertyId::Width, Rml::Property( 100.f*tick/total, Rml::Property::PERCENT ) );
+    }
     bool hit = false;
     for( float until : status.damageUntil )
         hit |= now < until;
