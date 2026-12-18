@@ -114,7 +114,15 @@ div, img { position: absolute; }
         ET.indent(self.doc)
         # RmlUi 4 reads quoted attributes verbatim, including comparison operators.
         rml = ET.tostring(self.doc, encoding="utf-8").replace(b"&gt;", b">")
-        publish(self.output / (self.name + ".rml"), rml)
+        document = self.name + ".rml"
+        publish(self.output / document, rml)
+        # RmlUi caches failed texture loads for the process lifetime. Publish
+        # the dependency list last so the client can preflight before parsing.
+        files = {node.attrib["src"] for node in self.doc.iter("img")}
+        files.add(document)
+        entries = [f'  "{name}" "{(self.output / name).stat().st_size}"' for name in sorted(files)]
+        manifest = '"HudAssets"\n{\n' + "\n".join(entries) + "\n}\n"
+        publish(self.output / (self.name + ".vdf"), manifest.encode())
 
 
 def box(parent, x, y, width, height, *, src=None, cls="", style="", **attrs):

@@ -62,6 +62,9 @@ class InstalledGameTests(unittest.TestCase):
                     self.assertIsNotNone(doc.find(f".//*[@id='{key}']"))
                 images = {img.attrib["src"] for img in doc.iter("img")}
                 self.assertTrue(images)
+                manifest = (out / (name + ".vdf")).read_text()
+                for file in images | {name + ".rml"}:
+                    self.assertIn(f'"{file}" "{(out / file).stat().st_size}"', manifest)
                 for file in images:
                     path = out / relative(file)
                     with Image.open(path) as img:
