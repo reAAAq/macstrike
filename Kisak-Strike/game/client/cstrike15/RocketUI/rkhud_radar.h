@@ -39,6 +39,8 @@ public:
     bool MsgFunc_ProcessSpottedEntityUpdate( const CCSUsrMsg_ProcessSpottedEntityUpdate &msg );
 
     void UpdateRadarFrame();
+    bool ShowOverview( bool visible );
+    void CloseOverview();
     void UpdateRadarSize();
 
     Rml::ElementDocument    *m_pInstance;

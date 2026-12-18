@@ -51,7 +51,7 @@ bool RkHudRadar::MsgFunc_ProcessSpottedEntityUpdate(const CCSUsrMsg_ProcessSpott
         int z = update.origin_z() * 4;
         int yaw = update.angle_y();
 
-        const char *szEntClassName;
+        const char *szEntClassName = nullptr;
         int classID = update.class_id();
         for ( ClientClass *pCur = g_pClientClassHead; pCur; pCur = pCur->m_pNext )
         {
@@ -66,6 +66,9 @@ bool RkHudRadar::MsgFunc_ProcessSpottedEntityUpdate(const CCSUsrMsg_ProcessSpott
         {
             Warning( "Unknown entity class received in ProcessSpottedEntityUpdate.\n" );
         }
+
+        if( !szEntClassName && !update.defuser() )
+            continue;
 
         // Clients are unaware of the defuser class type, so we need to flag defuse entities manually
         if( update.defuser() )
@@ -151,6 +154,8 @@ void RkHudRadar::UpdateRadarFrame()
     if( activePlayer->IsObserver() && (activePlayer->GetObserverMode() == OBS_MODE_IN_EYE || activePlayer->GetObserverMode() == OBS_MODE_CHASE) )
         activePlayer = ToCSPlayer(activePlayer->GetObserverTarget());
 
+    if( !activePlayer )
+        return;
     float currTime = gpGlobals->curtime;
 
     // The Radar packets are designed to supplement an existing regular radar.
@@ -172,7 +177,7 @@ void RkHudRadar::UpdateRadarFrame()
         }
 
         // if dormant and we dont have any recent information from the server
-        if( player->IsDormant() && ( ( currTime - playerInfo.timelastSpotted ) > rocket_hud_radar_info_linger_time.GetFloat() ) )
+        if( (player->IsDormant() || (player->GetTeamNumber() != activePlayer->GetTeamNumber() && !player->IsSpotted())) && ( playerInfo.entId != i || ( currTime - playerInfo.timelastSpotted ) > rocket_hud_radar_info_linger_time.GetFloat() ) )
         {
             m_playerElements[index]->SetProperty("opacity", "0");
             continue;
@@ -184,7 +189,7 @@ void RkHudRadar::UpdateRadarFrame()
         float originDiffX;
         float originDiffY;
 
-        if( player->IsDormant() )
+        if( player->IsDormant() || (player->GetTeamNumber() != activePlayer->GetTeamNumber() && !player->IsSpotted()) )
         {
             originDiffX = activePlayer->GetAbsOrigin().x - playerInfo.originX;
             originDiffY = activePlayer->GetAbsOrigin().y - playerInfo.originY;
@@ -231,6 +236,7 @@ static void UnloadRkRadar()
     if( !pRadar->m_pInstance )
         return;
 
+    pRadar->CloseOverview();
     pRadar->m_pInstance->Close();
     pRadar->m_pInstance = nullptr;
     pRadar->m_bVisible = false;
@@ -304,6 +310,7 @@ RkHudRadar::~RkHudRadar() noexcept
 
 void RkHudRadar::LevelInit()
 {
+    V_memset( m_spottedPlayers, 0, sizeof(m_spottedPlayers) );
     LoadRkRadar();
 
     HOOK_HUD_MESSAGE( RkHudRadar, ProcessSpottedEntityUpdate );
@@ -319,6 +326,7 @@ void RkHudRadar::ShowPanel(bool bShow, bool force)
     if( !m_pInstance )
         return;
 
+    bShow = !ShowOverview( bShow ) && bShow;
     if( bShow )
     {
         if( !m_bVisible )

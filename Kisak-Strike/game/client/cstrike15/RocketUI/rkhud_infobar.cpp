@@ -13,6 +13,7 @@
 DECLARE_HUDELEMENT( RkHudInfoBar );
 
 extern ConVar cl_hud_color;
+extern ConVar cl_hud_radar_scale;
 extern ConVar cl_hud_background_alpha;
 extern ConVar cl_hud_healthammo_style;
 
@@ -408,7 +409,17 @@ void RkHudInfoBar::UnloadPanels()
 
 void RkHudInfoBar::SyncPanels( bool visible )
 {
-    money.Sync( "hudmoney", visible );
+    const bool openingMoney = !money.document;
+    if( money.Sync( "hudmoney", visible ) )
+    {
+        static float top = 0;
+        const float target = 3.14f * cl_hud_radar_scale.GetFloat() * LegacyUI::Size();
+        if( target != top || openingMoney )
+        {
+            top = target;
+            money.document->GetElementById( "hudmoney" )->SetProperty( Rml::PropertyId::Top, Rml::Property( top, Rml::Property::PX ) );
+        }
+    }
     const bool hadSelection = selection.document != nullptr;
     const bool showSelection = selection.Sync( "hudweaponselection", visible );
     const int requested = LegacyUI::Enabled() ? 3 : LegacyUI::Mode();
