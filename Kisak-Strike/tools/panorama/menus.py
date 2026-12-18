@@ -128,6 +128,42 @@ def mainmenu(p):
     button(group, "quit-menu-btn", "QUIT", 940, 740, 224)
 
 
+def setting_text(control):
+    """Keep English fallbacks and look up actual labels in the engine language."""
+    key = control.get("convar")
+    names = {
+        "csm_quality_level": "CSM", "gpu_mem_level": "Model_Texture_Detail",
+        "cpu_level": "Effect_Detail", "gpu_level": "Shader_Detail",
+        "mat_queue_mode": "Multicore", "mat_forceaniso": "Filtering_Mode",
+        "mat_antialias": "Antialiasing_Mode", "cl_radar_rotate": "Radar_Rotate",
+        "cl_radar_always_centered": "Radar_Centered",
+        "cl_hud_playercount_showcount": "HUD_PCount_Style",
+        "cl_hud_healthammo_style": "HUD_HealthAmmo_Style", "cl_hud_color": "HUD_Color",
+    }
+    if key in names:
+        control.set("desc-token", "#SFUI_Settings_" + names[key])
+    elif key == "mat_monitorgamma":
+        control.set("desc-token", "#GameUI_Brightness")
+    for i in range(int(control.get("enum-values-count", "0"))):
+        attr = f"enum-name-{i}"
+        name = control.get(attr, "")
+        token = None
+        if name == "VERY LOW":
+            token = "SFUI_CSM_Low"
+        elif name in ("LOW", "MEDIUM", "HIGH", "VERY HIGH", "ENABLED", "DISABLED"):
+            token = "SFUI_Settings_" + name.title().replace(" ", "_")
+        elif key == "mat_forceaniso":
+            token = "SFUI_Settings_" + name.replace("-", "").replace(" ", "_")
+        elif key in ("cl_radar_rotate", "cl_radar_always_centered", "cl_showfps"):
+            token = "GameUI_Yes" if i else "GameUI_No"
+        elif key == "cl_hud_playercount_showcount":
+            token = "SFUI_Settings_HUD_PCount_Style_" + ("B" if i else "A")
+        elif key in ("cl_hud_healthammo_style", "cl_hud_color"):
+            token = f"SFUI_Settings_{names[key]}_{i}"
+        if token:
+            control.set(attr + "-token", "#" + token)
+
+
 @binding(None, "layout/settings/settings.xml")
 def settings(p):
     screen(p)
@@ -150,6 +186,7 @@ sliderbar { width: 0.15rem; height: 0.27rem; background-color: white; }
     original = ET.parse(p.images.game / "rocketui/panel_options.rml")
     for i, control in enumerate(original.findall("./body/*[@convar]")):
         holder = box(group, 48 + (i % 3)*374, 130 + (i // 3)*127, 350, 104, cls="setting")
+        setting_text(control)
         holder.append(control)
     box(group, 48, 509, 720, 48, cls="title").text = "GAME"
     for i, (name, title, options) in enumerate((
@@ -166,5 +203,6 @@ sliderbar { width: 0.15rem; height: 0.27rem; background-color: white; }
         for idx, option in enumerate(options):
             control.set("enum-value-" + str(idx), str(idx))
             control.set("enum-name-" + str(idx), option)
+        setting_text(control)
     button(group, "save", "SAVE VIDEO SETTINGS", 592, 830, 315)
     button(group, "close", "CLOSE", 936, 830, 202)

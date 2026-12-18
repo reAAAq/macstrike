@@ -2,6 +2,27 @@
 
 #include <strtools.h>
 #include <convar.h>
+#include <interfaces/interfaces.h>
+#include <vgui/ILocalize.h>
+#include <RmlUi/Core/StringUtilities.h>
+
+// Localized strings are text. Both SetInnerRML and select.Add parse markup.
+static Rml::String SettingLabel( const Rml::XMLAttributes &attrs, const Rml::String &key,
+                                 const Rml::String &fallback )
+{
+    const auto token = Rml::Get( attrs, key + "-token", Rml::String() );
+    if( !token.empty() && g_pVGuiLocalize )
+    {
+        const wchar_t *value = g_pVGuiLocalize->Find( token.c_str() );
+        if( value && *value )
+        {
+            char text[512];
+            V_UnicodeToUTF8( value, text, sizeof(text) );
+            return Rml::StringUtilities::EncodeRml( text );
+        }
+    }
+    return Rml::Get( attrs, key, fallback );
+}
 
 // RmlUI warns about leaks unless we add an instancer
 // this kind of a HACK
@@ -36,7 +57,7 @@ KisakConvarSetting::~KisakConvarSetting() noexcept
 }
 void KisakConvarSetting::ParseBasicAttributes(const Rml::XMLAttributes &attributes)
 {
-    m_displayName = Rml::Get(attributes, "desc", Rml::String( "No Description" ) );
+    m_displayName = SettingLabel(attributes, "desc", Rml::String( "No Description" ) );
     m_refConvar = new ConVarRef(Rml::Get(attributes, "convar", Rml::String( "rocket_rml_error_no_convar") ).c_str() );
 
     // Description Text
@@ -192,7 +213,7 @@ Rml::ElementPtr KisakConvarSettingEnumInstancer::InstanceElement(Rml::Element *p
 
         // now get the name for each one.
         V_snprintf( attributeStr, sizeof(attributeStr), "enum-name-%d", i );
-        settingEnum->m_enumValueNames[i] = Rml::Get(attributes, attributeStr, Rml::String("RML ERROR! UNKNOWN_ENUM_NAME" ) );
+        settingEnum->m_enumValueNames[i] = SettingLabel(attributes, attributeStr, Rml::String("RML ERROR! UNKNOWN_ENUM_NAME" ) );
 
         // Add a new dropdown option..
         settingEnum->m_pElemSelect->Add( settingEnum->m_enumValueNames[i], Rml::ToString(settingEnum->m_enumValues[i]) );
