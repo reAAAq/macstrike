@@ -4,8 +4,7 @@
 #include "hud_macros.h"
 #include "rkhud_chat.h"
 #include "c_cs_player.h"
-#include "filesystem.h"
-#include "tier1/KeyValues.h"
+#include "legacy_ui.h"
 
 #include <tier0/valve_minmax_off.h> // included to fix an error with min/max and rocketui
 
@@ -16,11 +15,6 @@ DECLARE_HUDELEMENT( RkHudInfoBar );
 extern ConVar cl_hud_color;
 extern ConVar cl_hud_background_alpha;
 extern ConVar cl_hud_healthammo_style;
-
-static ConVar rocket_hud_panorama( "rocket_hud_panorama", "0", FCVAR_NONE,
-    "Use converted Legacy HUD panels (1 = health/armor, 2 = ammo, 3 = both).", true, 0, true, 3 );
-static ConVar rocket_hud_panorama_scale( "rocket_hud_panorama_scale", "1", FCVAR_NONE,
-    "Scale the converted panels relative to the 1080p design.", true, 0.5f, true, 1.5f );
 
 // Struct layout for data-binding model.
 struct InfoBarData
@@ -317,50 +311,6 @@ void RkHudInfoBar::LevelShutdown()
     UnloadRkInfoBar();
 }
 
-// A failed RmlUi texture load is cached until shutdown. Check the generated
-// files first so restoring a missing icon and toggling the panel can recover.
-static bool HasPanelAssets( const char *name )
-{
-    const Rml::String base = "rocketui/panorama/";
-    KeyValues::AutoDelete manifest( "HudAssets" );
-    if( !manifest->LoadFromFile( g_pFullFileSystem, (base + name + ".vdf").c_str(), "GAME" ) ||
-        !manifest->GetFirstValue() )
-        return false;
-    FOR_EACH_VALUE( manifest, file )
-    {
-        int length = file->GetInt();
-        if( length <= 0 || g_pFullFileSystem->Size( (base + file->GetName()).c_str(), "GAME" ) != (unsigned)length )
-            return false;
-    }
-    return true;
-}
-
-// These optional documents share infobar_model and the infobar's reload callback.
-static Rml::ElementDocument *LoadPanel( const char *name )
-{
-    if( HasPanelAssets( name ) )
-    {
-        const Rml::String path = Rml::String( "panorama/" ) + name + ".rml";
-        auto *doc = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_HUD, path.c_str(), nullptr, nullptr );
-        if( doc )
-        {
-            Rml::Element *root = doc->GetElementById( name );
-            if( root && root->GetDataModel() )
-                return doc;
-            doc->Close();
-        }
-    }
-    Warning( "[RocketUI] Incomplete %s cache, keeping the existing HUD.\n", name );
-    return nullptr;
-}
-
-static void ClosePanel( Rml::ElementDocument *&panel )
-{
-    if( panel )
-        panel->Close();
-    panel = nullptr;
-}
-
 static void ReserveChatSpace( float size )
 {
     auto *chat = GET_HUDELEMENT( RkHudChat );
@@ -384,8 +334,8 @@ void RkHudInfoBar::UnloadPanels()
 {
     if( m_healthPanel )
         ReserveChatSpace( 0 );
-    ClosePanel( m_healthPanel );
-    ClosePanel( m_weaponPanel );
+    LegacyUI::ClosePanel( m_healthPanel );
+    LegacyUI::ClosePanel( m_weaponPanel );
     m_requestedPanels = 0;
     m_panelSize = 0;
     m_lastPlayer = -1;
@@ -394,7 +344,7 @@ void RkHudInfoBar::UnloadPanels()
 
 void RkHudInfoBar::SyncPanels( bool visible )
 {
-    const int requested = rocket_hud_panorama.GetInt();
+    const int requested = LegacyUI::Enabled() ? 3 : LegacyUI::Mode();
     const int changed = requested ^ m_requestedPanels;
     if( changed & 1 )
     {
@@ -404,9 +354,9 @@ void RkHudInfoBar::SyncPanels( bool visible )
         if( hp && ap )
         {
             if( requested & 1 )
-                m_healthPanel = LoadPanel( "hudhealtharmor" );
+                m_healthPanel = LegacyUI::LoadPanel( "hudhealtharmor" );
             else
-                ClosePanel( m_healthPanel );
+                LegacyUI::ClosePanel( m_healthPanel );
             const char *state = m_healthPanel ? "hidden" : "visible";
             hp->GetParentNode()->SetProperty( "visibility", state );
             ap->GetParentNode()->SetProperty( "visibility", state );
@@ -418,9 +368,9 @@ void RkHudInfoBar::SyncPanels( bool visible )
         if( ammo )
         {
             if( requested & 2 )
-                m_weaponPanel = LoadPanel( "hudweaponpanel" );
+                m_weaponPanel = LegacyUI::LoadPanel( "hudweaponpanel" );
             else
-                ClosePanel( m_weaponPanel );
+                LegacyUI::ClosePanel( m_weaponPanel );
             ammo->GetParentNode()->SetProperty( "visibility", m_weaponPanel ? "hidden" : "visible" );
         }
     }
@@ -428,13 +378,12 @@ void RkHudInfoBar::SyncPanels( bool visible )
     if( !requested && !changed )
         return;
 
-    const float size = RocketUI()->AccessHudContext()->GetDimensions().y *
-                       rocket_hud_panorama_scale.GetFloat() * (100.0f / 1080);
+    const float size = LegacyUI::Size();
     auto sync = [&]( Rml::ElementDocument *panel, int bit ) {
         if( !panel )
             return;
         if( (changed & bit) || size != m_panelSize )
-            panel->SetProperty( Rml::PropertyId::FontSize, Rml::Property( size, Rml::Property::PX ) );
+            LegacyUI::SetSize( panel, size );
         if( (changed & bit) || visible != m_bVisible )
         {
             if( visible )
