@@ -53,6 +53,7 @@ void RocketLoadingScreenDocument::LoadDialog()
 
 void RocketLoadingScreenDocument::UnloadDialog()
 {
+    m_bVisible = false;
     if( m_pInstance )
     {
         m_pInstance->Close();
@@ -63,6 +64,17 @@ void RocketLoadingScreenDocument::UnloadDialog()
         RocketUI()->DenyInputToGame( false, "LoadingScreen" );
         m_bGrabbingInput = false;
     }
+}
+
+void RocketLoadingScreenDocument::LevelReady()
+{
+    if( !m_bVisible || !m_pInstance )
+        return;
+    // The short map name is unavailable when loading begins before connecting.
+    if( engine->IsPlayingDemo() )
+        ShowPanel( false );
+    else
+        LegacyUI::LevelArtwork( m_pInstance );
 }
 
 void RocketLoadingScreenDocument::ShowPanel(bool bShow, bool immediate)
@@ -97,7 +109,7 @@ void RocketLoadingScreenDocument::ShowPanel(bool bShow, bool immediate)
         }
 
         // if we were visible, we need to join the game most likely and show the team select.
-        if( m_bVisible )
+        if( m_bVisible && !engine->IsPlayingDemo() )
         {
             engine->ClientCmd_Unrestricted( "joingame" );
             RocketTeamMenuDocument::ShowPanel( true );

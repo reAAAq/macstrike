@@ -10,6 +10,7 @@ protected:
 
     RocketLoadingScreenDocument( );
 public:
+    static void LevelReady();
     static void LoadDialog( void );
     static void UnloadDialog( void );
     static void ShowPanel( bool bShow, bool immediate = false );

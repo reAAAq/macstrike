@@ -1220,15 +1220,8 @@ void CBaseModPanel::OnLevelLoadingStarted( const char *levelName, bool bShowProg
 		}
 	}
 #elif defined( INCLUDE_ROCKETUI )
-    // kick off the rocketui screen load if it hasn't been opened yet
-	if( !RocketLoadingScreenDocument::IsVisible() )
-    {
-        if( levelName )
-        {
-            // TODO: some fancy stuff with the rocketui loading screen.
-        }
-        RocketLoadingScreenDocument::ShowPanel( true );
-    }
+	if ( !RocketLoadingScreenDocument::IsVisible() )
+		RocketLoadingScreenDocument::ShowPanel( true );
 #endif
 }
 
@@ -1244,6 +1237,9 @@ void CBaseModPanel::OnLevelLoadingFinished()
 	}
 
 	m_bLevelLoading = false;
+#if defined( INCLUDE_ROCKETUI )
+	RocketLoadingScreenDocument::LevelReady();
+#endif
 
 	UpdateRichPresenceInfo();
 
