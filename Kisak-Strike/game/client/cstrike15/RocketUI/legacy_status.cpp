@@ -12,7 +12,8 @@
 
 namespace
 {
-LegacyUI::Overlay damage, freeze, voice, hint, vote, radio, timeout, playback;
+ConVar showTarget( "hud_showtargetid", "1", FCVAR_ARCHIVE, "Show the player identified by the game under the crosshair" );
+LegacyUI::Overlay damage, freeze, voice, hint, vote, radio, timeout, playback, target;
 struct Status
 {
     float damageUntil[4]{};
@@ -178,6 +179,7 @@ void RkHudRoundTimer::CloseStatus()
     radio.Close();
     playback.Close();
     timeout.Close();
+    target.Close();
     status.nextVoice = 0;
 }
 
@@ -233,6 +235,23 @@ void RkHudRoundTimer::UpdateStatus( bool visible )
         Label( vote.document, "option1", (status.voting ? "No   " : "") + std::to_string( status.no ) );
     }
     auto *local = C_CSPlayer::GetLocalCSPlayer();
+    // GetIDTarget already applies mp_playerid, smoke, flash and the hold timer.
+    int index = visible && local && LegacyUI::Enabled() && showTarget.GetBool() ? local->GetIDTarget() : 0;
+    auto *player = index > 0 && index <= gpGlobals->maxClients ? ToCSPlayer( UTIL_PlayerByIndex( index ) ) : nullptr;
+    bool show = player && player->IsAlive() && !player->IsDormant() && !local->IsBlinded();
+    if( target.Sync( "hudreticle", show, false ) && show )
+    {
+        bool ally = player->GetTeamNumber() == local->GetTeamNumber() && !local->IsOtherEnemy( player );
+        Rml::String text = g_PR->GetPlayerName( index );
+        if( ally )
+            text += "   " + std::to_string( player->GetHealth() ) + "%";
+        Label( target.document, "target", text );
+        if( auto *element = target.document->GetElementById( "target" ) )
+        {
+            element->SetClass( "friend", ally );
+            element->SetClass( "enemy", !ally );
+        }
+    }
     bool killed = visible && local && !local->IsAlive() && status.killer > 0 &&
         status.killer <= gpGlobals->maxClients && g_PR->IsConnected( status.killer );
     if( freeze.Sync( "hudfreezepanel", killed, false ) && killed )

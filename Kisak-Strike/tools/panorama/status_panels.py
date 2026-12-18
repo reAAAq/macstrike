@@ -99,3 +99,15 @@ def huddemoplayback(p):
     box(p.root, 14, 12, 490, 30, id="time", cls="digits", style="font-size: 0.24rem; text-align: center;")
     track = box(p.root, 16, 49, 488, 5, style="background-color: #ffffff33;")
     box(track, 0, 0, 0, 5, id="seek", style="background-color: #91c9df;")
+
+
+@binding(None)
+def hudreticle(p):
+    p.find("NameBG")
+    p.root.set("style", "left: 50%; top: 53%; width: 4.8rem; height: 0.45rem; margin-left: -2.4rem;")
+    box(p.root, 0, 0, 480, 40, id="target", cls="digits",
+        style="font-size: 0.23rem; text-align: center; overflow: hidden;")
+    p.style.text += """
+.friend { color: #b5d4ee; }
+.enemy { color: #ff6757; }
+"""

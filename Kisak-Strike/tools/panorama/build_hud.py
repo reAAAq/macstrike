@@ -15,7 +15,7 @@ from notices import huddeathnotice
 from radar import hudradar
 from scoreboard import endofmatch, scoreboard
 from shop import buymenu
-from status_panels import (hudautodisconnect, huddamageindicator, huddemoplayback, hudfreezepanel, hudhinttext, hudradio,
+from status_panels import (hudautodisconnect, huddamageindicator, huddemoplayback, hudfreezepanel, hudhinttext, hudradio, hudreticle,
                            hudvoicestatus, hudvote)
 from teamcounter import hudteamcounter
 from panel import Panel, box, gradient, rem
@@ -165,7 +165,7 @@ PANELS = {
     **{fn.__name__: fn for fn in (
         hudgameicons, hudmoney, hudweaponselection, hudradar, hudchat, hudteamcounter, huddeathnotice,
         hudalerts, hudprogressbar, hudspecplayer, hudwinpanel, huddamageindicator,
-        hudautodisconnect, huddemoplayback, hudfreezepanel, hudhinttext, hudradio, hudvoicestatus, hudvote, scoreboard, endofmatch,
+        hudautodisconnect, huddemoplayback, hudfreezepanel, hudhinttext, hudradio, hudreticle, hudvoicestatus, hudvote, scoreboard, endofmatch,
         loadingscreen, teamselectmenu, buymenu, pausemenu, mainmenu, settings,
     )},
 }
