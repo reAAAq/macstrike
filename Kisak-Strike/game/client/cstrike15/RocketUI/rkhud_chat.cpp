@@ -49,7 +49,7 @@ static bool __MsgFunc_RadioText( const CCSUsrMsg_RadioText &msg )
         }
         return token;
     };
-    Rml::String name = msg.params( 0 ).c_str();
+    Rml::String name = g_PR && g_PR->IsConnected( index ) ? g_PR->GetPlayerName( index ) : "Radio";
     if( !msg.params( 1 ).empty() )
         name += " @ " + localized( msg.params( 1 ).c_str() );
     chat->AddChatString( name.c_str(), localized( msg.params( 2 ).c_str() ).c_str(), RkHudChat::FRIEND );
