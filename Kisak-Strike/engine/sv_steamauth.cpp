@@ -232,6 +232,7 @@ void CSteam3Server::Activate()
 		Warning( "*  This server will operate in LAN mode only.  *\n" );
 		Warning( "************************************************\n" );
 		m_eServerMode = eServerModeNoAuthentication;
+		m_bLogOnResult = true;
 		sv_lan.SetValue( true );
 		return;
 	}
@@ -282,6 +283,7 @@ steam_no_good:
 		Warning( "************************************************\n" );
 #endif
 		m_eServerMode = eServerModeNoAuthentication;
+		m_bLogOnResult = true;
 		if ( !IsPS3() )
 			sv_lan.SetValue( true );
 		return;

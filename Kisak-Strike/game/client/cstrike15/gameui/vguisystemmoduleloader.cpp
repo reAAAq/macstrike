@@ -180,9 +180,15 @@ bool CVGuiSystemModuleLoader::LoadPlatformModules(CreateInterfaceFn *factorylist
 		// load the module (LoadModule calls GetLocalCopy() under steam)
 		printf("****loading %s\n", dllPath);
 		CSysModule *mod = g_pFullFileSystem->LoadModule(dllPath, "EXECUTABLE_PATH");
+		if (!mod && dllPath && dllPath[0])
+		{
+			char szStrippedModule[MAX_PATH];
+			V_StripExtension(dllPath, szStrippedModule, sizeof(szStrippedModule));
+			mod = g_pFullFileSystem->LoadModule(szStrippedModule, "EXECUTABLE_PATH");
+		}
 		if (!mod)
 		{
-			Error("Platform Error: bad module '%s', not loading\n", it->GetString("dll"));
+			Warning("Platform Error: bad module '%s', not loading\n", it->GetString("dll"));
 			bSuccess = false;
 			continue;
 		}

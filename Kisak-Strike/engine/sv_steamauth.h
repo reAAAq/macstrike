@@ -52,7 +52,7 @@ public:
 	bool BLoggedOn() { return SteamGameServer() && SteamGameServer()->BLoggedOn(); }
 	bool CompareUserID( const USERID_t & id1, const USERID_t & id2 );
 	const CSteamID& GetGSSteamID() const;
-	bool BHasLogonResult() const { return m_bLogOnResult; }
+	bool BHasLogonResult() const { return m_bLogOnResult || BLanOnly(); }
 	
 	uint16 GetQueryPort() const	{ return m_QueryPort; }
 

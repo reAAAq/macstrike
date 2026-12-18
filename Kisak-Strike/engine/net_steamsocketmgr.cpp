@@ -235,6 +235,7 @@ private:
 				}
 
 				// Recv socket data
+				fromlen = sizeof( from );
 				int ret = ::recvfrom( m_s, ( char* ) pThreadBufferSyscall->buf, sizeof( pThreadBufferSyscall->buf ), 0, &from, (socklen_t*)&fromlen );
 				if ( ret <= 0 )
 				{
