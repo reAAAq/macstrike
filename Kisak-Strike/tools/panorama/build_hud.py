@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from assets import Images, Panorama
+from scoreboard import scoreboard
 from radar import hudradar
 from chat import hudchat
 from notices import huddeathnotice
@@ -153,6 +154,7 @@ def weapon_panel(panel):
 
 
 PANELS = {"hudhealtharmor": health_armor, "hudweaponpanel": weapon_panel}
+PANELS["scoreboard"] = scoreboard
 PANELS["hudradar"] = hudradar
 PANELS["hudchat"] = hudchat
 PANELS["huddeathnotice"] = huddeathnotice

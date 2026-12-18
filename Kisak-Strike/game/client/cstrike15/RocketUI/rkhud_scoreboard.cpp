@@ -5,6 +5,8 @@
 #include "c_cs_player.h"
 #include "in_buttons.h"
 #include "c_playerresource.h"
+#include "c_cs_playerresource.h"
+#include "legacy_ui.h"
 
 #include <tier0/valve_minmax_off.h> // included to fix an error with min/max and rocketui
 #include <c_team.h>
@@ -14,12 +16,17 @@
 DECLARE_HUDELEMENT( RkHudScoreboard );
 
 // Struct layout for data-binding model.
+static LegacyUI::Overlay board;
+
 struct PlayerEntry
 {
     int entid;
     Rml::String name;
     int teamnum;
 
+    bool dead, local;
+    Rml::String balance;
+    int score;
     int cash;
     int kills;
     int deaths;
@@ -28,6 +35,7 @@ struct PlayerEntry
 };
 struct ScoreboardData
 {
+    Rml::String mapName;
     int tScore;
     int ctScore;
     int numSpecs;
@@ -49,6 +57,8 @@ static void UnloadRkScoreboard()
         return;
 
     Rml::Context *hudCtx = RocketUI()->AccessHudContext();
+    board.Close();
+    pScoreboard->m_bVisible = false;
     if( hudCtx )
     {
         hudCtx->RemoveDataModel( "scoreboard_model" );
@@ -97,6 +107,10 @@ static void LoadRkScoreboard()
         playerentry_handle.RegisterMember("kills", &PlayerEntry::kills);
         playerentry_handle.RegisterMember("deaths", &PlayerEntry::deaths);
         playerentry_handle.RegisterMember("assists", &PlayerEntry::assists);
+        playerentry_handle.RegisterMember("dead", &PlayerEntry::dead);
+        playerentry_handle.RegisterMember("local", &PlayerEntry::local);
+        playerentry_handle.RegisterMember("balance", &PlayerEntry::balance);
+        playerentry_handle.RegisterMember("score", &PlayerEntry::score);
         playerentry_handle.RegisterMember("ping", &PlayerEntry::ping);
     }
 
@@ -104,6 +118,7 @@ static void LoadRkScoreboard()
     constructor.RegisterArray<Rml::Vector<PlayerEntry>>();
 
     // Bind the two PlayerEntry arrays of players
+    constructor.Bind("map_name", &scoreboardData.mapName);
     constructor.Bind("ctplayers", &scoreboardData.ctPlayers);
     constructor.Bind("tplayers", &scoreboardData.tPlayers);
 
@@ -162,117 +177,51 @@ void RkHudScoreboard::LevelShutdown()
 
 void RkHudScoreboard::Update()
 {
-    IGameResources *gr = GameResources();
-    if( !gr )
+    C_CS_PlayerResource *gr = GetCSResources();
+    C_CSPlayer *local = C_CSPlayer::GetLocalCSPlayer();
+    if( !gr || !local )
         return;
 
-    for( int i = 1; i < gpGlobals->maxClients; i++ )
+    scoreboardData.mapName = engine->GetLevelNameShort();
+    scoreboardData.ctPlayers.clear();
+    scoreboardData.tPlayers.clear();
+    scoreboardData.numSpecs = 0;
+    for( int i = 1; i <= gpGlobals->maxClients; ++i )
     {
-        PlayerEntry *playerEntry = nullptr;
-        int foundIndex = 0;
+        if( !gr->IsConnected( i ) )
+            continue;
+        const int team = gr->GetTeam( i );
+        if( team == TEAM_SPECTATOR )
+            ++scoreboardData.numSpecs;
+        if( team != TEAM_CT && team != TEAM_TERRORIST )
+            continue;
 
-        int playerTeam = gr->GetTeam(i);
-
-        // look for existing entry in these arrays
-        for( int index = 0; index < scoreboardData.ctPlayers.size(); index++ )
+        PlayerEntry row{};
+        row.entid = i;
+        row.teamnum = team;
+        row.dead = !gr->IsAlive( i );
+        row.local = i == local->entindex();
+        row.name = Rml::String( gr->IsFakePlayer( i ) ? "BOT " : "" ) + gr->GetPlayerName( i );
+        row.balance = " ";
+        C_CSPlayer *player = ToCSPlayer( UTIL_PlayerByIndex( i ) );
+        if( player && team == local->GetTeamNumber() )
         {
-            if( scoreboardData.ctPlayers[index].entid == i )
-            {
-                // delete this entry if team has changed since.
-                if( playerTeam != scoreboardData.ctPlayers[index].teamnum )
-                {
-                    scoreboardData.ctPlayers.erase( scoreboardData.ctPlayers.begin() + index );
-                    if( index > 0 )
-                        index--;
-                    continue;
-                }
-                playerEntry = &scoreboardData.ctPlayers[index];
-                foundIndex = index;
-                break;
-            }
+            row.cash = player->GetAccount();
+            row.balance = "$" + std::to_string( row.cash );
         }
-        for( int index = 0; index < scoreboardData.tPlayers.size(); index++ )
-        {
-            if( scoreboardData.tPlayers[index].entid == i )
-            {
-                // delete this entry if team has changed since.
-                if( playerTeam != scoreboardData.tPlayers[index].teamnum )
-                {
-                    scoreboardData.tPlayers.erase( scoreboardData.tPlayers.begin() + index );
-                    if( index > 0 )
-                        index--;
-                    continue;
-                }
-                playerEntry = &scoreboardData.tPlayers[index];
-                foundIndex = index;
-                break;
-            }
-        }
-
-        if( gr->IsConnected( i ) )
-        {
-            // Create a new entry for this player.
-            if( !playerEntry )
-            {
-                PlayerEntry entry = {0};
-                entry.entid = i;
-                if( playerTeam == TEAM_TERRORIST )
-                {
-                    entry.teamnum = TEAM_TERRORIST;
-                    scoreboardData.tPlayers.push_back( entry );
-                    playerEntry = &scoreboardData.tPlayers[scoreboardData.tPlayers.size() - 1];
-                }
-                else if( playerTeam == TEAM_CT )
-                {
-                    entry.teamnum = TEAM_CT;
-                    scoreboardData.ctPlayers.push_back( entry );
-                    playerEntry = &scoreboardData.ctPlayers[scoreboardData.ctPlayers.size() - 1];
-                }
-                else
-                {
-                    //spectators dont get an entry
-                    continue;
-                }
-            }
-
-            C_CSPlayer *player = ToCSPlayer( UTIL_PlayerByIndex( i ) );
-            if( !player )
-                continue;
-
-            // Update the data in the player's entry. *playerEntry will be set at this point.
-            if( player->IsBot() )
-            {
-                playerEntry->name = ( Rml::String("BOT ") + gr->GetPlayerName( i ) );
-            }
-            else
-            {
-                playerEntry->name = gr->GetPlayerName( i );
-            }
-            playerEntry->cash = player->GetAccount();
-            playerEntry->kills = gr->GetKills( i );
-            playerEntry->deaths = gr->GetDeaths( i );
-            playerEntry->assists = g_PR->GetAssists( i );
-            playerEntry->ping = gr->GetPing( i );
-        }
-        else
-        {
-            if( playerEntry )
-            {
-                // Player has disconnected, need to remove his row.
-                if( playerEntry->teamnum == TEAM_TERRORIST )
-                {
-                    scoreboardData.tPlayers.erase( scoreboardData.tPlayers.begin() + foundIndex );
-                }
-                else if( playerEntry->teamnum == TEAM_CT )
-                {
-                    scoreboardData.ctPlayers.erase( scoreboardData.ctPlayers.begin() + foundIndex );
-                }
-            }
-        }
+        row.kills = gr->GetKills( i );
+        row.deaths = gr->GetDeaths( i );
+        row.assists = gr->GetAssists( i );
+        row.score = gr->GetScore( i );
+        row.ping = gr->GetPing( i );
+        (team == TEAM_CT ? scoreboardData.ctPlayers : scoreboardData.tPlayers).push_back( row );
     }
 
-
-    scoreboardData.numSpecs = GetGlobalTeam( TEAM_SPECTATOR )->GetNumPlayers();
+    for( auto *team : { &scoreboardData.ctPlayers, &scoreboardData.tPlayers } )
+        std::sort( team->begin(), team->end(), []( const PlayerEntry &a, const PlayerEntry &b ) {
+            return a.score != b.score ? a.score > b.score : a.entid < b.entid;
+        } );
+    m_dataModel.DirtyVariable( "map_name" );
     scoreboardData.ctScore = gr->GetTeamScore( TEAM_CT );
     scoreboardData.tScore = gr->GetTeamScore( TEAM_TERRORIST );
 
@@ -293,25 +242,13 @@ void RkHudScoreboard::ShowPanel( bool bShow, bool force )
     if( !m_pInstance )
         return;
 
+    const bool converted = board.Sync( "scoreboard", bShow );
+    const bool base = bShow && !converted;
+    if( m_bVisible != base )
+        LegacyUI::Show( m_pInstance, base );
+    m_bVisible = base;
     if( bShow )
-    {
-        // Update the information every frame while the scoreboard is open.
         Update();
-
-        if( !m_bVisible )
-        {
-            m_pInstance->Show();
-        }
-    }
-    else
-    {
-        if( m_bVisible )
-        {
-            m_pInstance->Hide();
-        }
-    }
-
-    m_bVisible = bShow;
 }
 
 void RkHudScoreboard::SetActive(bool bActive)
