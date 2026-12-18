@@ -274,7 +274,7 @@ private:
 	bool EnsureRenderEncoder();
 	void ShutdownPipelines();
 	bool EnsureBlitResources();
-	bool EnsureUIResources();
+	MetalPSOHandle GetUIPipeline();
 	void BlitTextureWithQuad(
 		MetalTextureObjHandle srcTex, uint32_t srcW, uint32_t srcH, const int32_t *pSrcRectLTRB,
 		MetalTextureObjHandle dstTex, uint32_t dstW, uint32_t dstH, uint32_t dstSlice, uint32_t dstMip, const int32_t *pDstRectLTRB,
@@ -414,16 +414,15 @@ public:
 	MetalSamplerHandle				m_blitNearestSampler;
 	MetalSamplerHandle				m_blitLinearSampler;
 
-	MetalPSOHandle					m_uiTexPSO;
-	MetalPSOHandle					m_uiColorPSO;
-	MetalPSOHandle					m_uiTexPSO_sRGB;
-	MetalPSOHandle					m_uiColorPSO_sRGB;
+	std::unordered_map<uint64_t, MetalPSOHandle> m_uiPipelines;
+	std::unordered_map<uintptr_t, MetalTextureObjHandle> m_uiTextures;
+	uintptr_t                       m_nextUITexture = 1;
+	MetalTextureObjHandle           m_uiWhiteTexture;
 	MetalDSSHandle					m_disabledDSS;
 	int								m_nUIViewportW;
 	int								m_nUIViewportH;
 	bool							m_bUIScissorEnable;
 	MetalScissorState				m_uiScissor;
-	bool							m_bUIHasTransform;
 	float							m_uiTransform[16];
 
 	double							m_flLastPresentMs;

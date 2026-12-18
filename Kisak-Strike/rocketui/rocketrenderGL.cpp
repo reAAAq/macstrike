@@ -1,4 +1,7 @@
 #include "rocketrender.h"
+#ifdef OSX
+#include "tometal/tometal.h"
+#endif
 
 #if defined RMLUI_PLATFORM_WIN32
 #include <win32/IncludeWindows.h>
@@ -27,6 +30,10 @@ RocketRender::RocketRender() { }
 
 void RocketRender::PrepareGLState()
 {
+#ifdef OSX
+    if (ToMetal_IsEnabled())
+        return ToMetal_BeginUIFrame(m_width, m_height);
+#endif
     glUseProgram(0);
     glActiveTexture(GL_TEXTURE0);
     glDisable(GL_CULL_FACE);
@@ -98,6 +105,10 @@ void RocketRender::PrepareGLState()
 
 void RocketRender::UnprepareGLState()
 {
+#ifdef OSX
+    if (ToMetal_IsEnabled())
+        return ToMetal_EndUIFrame();
+#endif
     glDisableClientState(GL_VERTEX_ARRAY);
     glDisableClientState(GL_COLOR_ARRAY);
     glDisableClientState(GL_TEXTURE_COORD_ARRAY);
@@ -111,6 +122,16 @@ void RocketRender::UnprepareGLState()
 void RocketRender::RenderGeometry( Rml::Vertex *vertices, int num_vertices, int *indices, int num_indices,
                                    Rml::TextureHandle texture, const Rml::Vector2f &translation )
 {
+#ifdef OSX
+    if (ToMetal_IsEnabled())
+    {
+        static_assert(sizeof(Rml::Vertex) == 20 && __builtin_offsetof(Rml::Vertex, position) == 0 &&
+                      __builtin_offsetof(Rml::Vertex, colour) == 8 && __builtin_offsetof(Rml::Vertex, tex_coord) == 12,
+                      "Update the packed Metal UI vertex layout");
+        return ToMetal_RenderUIGeometry(vertices, num_vertices, indices, num_indices,
+                                       texture, translation.x, translation.y);
+    }
+#endif
     RMLUI_UNUSED(num_vertices);
     glPushMatrix();
 
@@ -146,6 +167,10 @@ Rml::CompiledGeometryHandle RocketRender::CompileGeometry(Rml::Vertex *vertices,
 // Called by RmlUi when it wants to enable or disable scissoring to clip content.
 void RocketRender::EnableScissorRegion(bool enable)
 {
+#ifdef OSX
+    if (ToMetal_IsEnabled())
+        return ToMetal_EnableUIScissor(enable);
+#endif
     if (enable) {
         if (!m_transformEnabled) {
             glEnable(GL_SCISSOR_TEST);
@@ -163,6 +188,10 @@ void RocketRender::EnableScissorRegion(bool enable)
 // Called by RmlUi when it wants to change the scissor region.
 void RocketRender::SetScissorRegion(int x, int y, int width, int height)
 {
+#ifdef OSX
+    if (ToMetal_IsEnabled())
+        return ToMetal_SetUIScissor(x, y, width, height);
+#endif
     if (!m_transformEnabled) {
         glScissor(x, y, width, height);
     } else {
@@ -301,6 +330,13 @@ bool RocketRender::LoadTexture(Rml::TextureHandle &texture_handle, Rml::Vector2i
 
 bool RocketRender::GenerateTexture(Rml::TextureHandle &texture_handle, const Rml::byte *source, const Rml::Vector2i &source_dimensions)
 {
+#ifdef OSX
+    if (ToMetal_IsEnabled())
+    {
+        texture_handle = ToMetal_CreateUITexture(source, source_dimensions.x, source_dimensions.y);
+        return texture_handle != 0;
+    }
+#endif
     GLuint texture_id = 0;
     glGenTextures(1, &texture_id);
     if (texture_id == 0)
@@ -325,11 +361,25 @@ bool RocketRender::GenerateTexture(Rml::TextureHandle &texture_handle, const Rml
 
 void RocketRender::ReleaseTexture(Rml::TextureHandle texture)
 {
+#ifdef OSX
+    if (ToMetal_IsEnabled())
+        return ToMetal_ReleaseUITexture(texture);
+#endif
     glDeleteTextures(1, (GLuint*) &texture);
 }
 
 void RocketRender::SetTransform(const Rml::Matrix4f *transform)
 {
+#ifdef OSX
+    if (ToMetal_IsEnabled())
+    {
+        if (!transform)
+            return ToMetal_SetUITransform(nullptr);
+        if (std::is_same<Rml::Matrix4f, Rml::ColumnMajorMatrix4f>::value)
+            return ToMetal_SetUITransform(transform->data());
+        return ToMetal_SetUITransform(transform->Transpose().data());
+    }
+#endif
     m_transformEnabled = (bool)transform;
 
     if (transform)

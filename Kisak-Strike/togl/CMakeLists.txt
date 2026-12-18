@@ -59,6 +59,7 @@ if( GL )
             "${SRCDIR}/tometal/metal_shader.mm"
             "${SRCDIR}/tometal/metal_pipeline.mm"
             "${SRCDIR}/tometal/metal_query.mm"
+            "${SRCDIR}/tometal/metal_ui.mm"
         )
         target_sources(${OUTBINNAME} PRIVATE ${TOMETAL_OBJCXX} "${SRCDIR}/tometal/dx9asmtomsl.cpp")
         set_source_files_properties(${TOMETAL_OBJCXX} PROPERTIES COMPILE_FLAGS "-fobjc-arc")

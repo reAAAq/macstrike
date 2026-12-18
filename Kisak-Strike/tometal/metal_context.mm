@@ -218,15 +218,10 @@ CMetalContext::CMetalContext()
 	, m_blitLinearPSO( nil )
 	, m_blitNearestSampler( nil )
 	, m_blitLinearSampler( nil )
-	, m_uiTexPSO( nil )
-	, m_uiColorPSO( nil )
-	, m_uiTexPSO_sRGB( nil )
-	, m_uiColorPSO_sRGB( nil )
 	, m_disabledDSS( nil )
 	, m_nUIViewportW( 0 )
 	, m_nUIViewportH( 0 )
 	, m_bUIScissorEnable( false )
-	, m_bUIHasTransform( false )
 	, m_flLastPresentMs( 0.0 )
 {
 	memset( &m_presentCfg, 0, sizeof( m_presentCfg ) );
@@ -470,10 +465,9 @@ void CMetalContext::Shutdown()
 		m_blitLinearPSO = nil;
 		m_blitNearestSampler = nil;
 		m_blitLinearSampler = nil;
-		m_uiTexPSO = nil;
-		m_uiColorPSO = nil;
-		m_uiTexPSO_sRGB = nil;
-		m_uiColorPSO_sRGB = nil;
+		m_uiPipelines.clear();
+		m_uiTextures.clear();
+		m_uiWhiteTexture = nil;
 		m_disabledDSS = nil;
 
 		m_fallbackBlackTex2D = nil;
@@ -1546,21 +1540,3 @@ void CMetalContext::EndOcclusionQuery()
 		}
 	}
 }
-
-#ifndef TOMETAL_HAS_UI_IMPL
-__attribute__((weak)) void CMetalContext::BeginUIFrame( int viewportWidth, int viewportHeight ) { m_nUIViewportW = viewportWidth; m_nUIViewportH = viewportHeight; }
-__attribute__((weak)) void CMetalContext::EndUIFrame() {}
-__attribute__((weak)) uintptr_t CMetalContext::CreateUITexture( const uint8_t *pRGBA8, uint32_t width, uint32_t height ) { (void)pRGBA8; (void)width; (void)height; return 0; }
-__attribute__((weak)) void CMetalContext::ReleaseUITexture( uintptr_t hTexture ) { (void)hTexture; }
-__attribute__((weak)) void CMetalContext::EnableUIScissor( bool bEnable ) { m_bUIScissorEnable = bEnable; }
-__attribute__((weak)) void CMetalContext::SetUIScissor( int x, int y, int width, int height ) { m_uiScissor = { x, y, x + width, y + height }; }
-__attribute__((weak)) void CMetalContext::SetUITransform( const float *pColumnMajor4x4 )
-{
-	if ( pColumnMajor4x4 ) { m_bUIHasTransform = true; memcpy( m_uiTransform, pColumnMajor4x4, 16 * sizeof( float ) ); }
-	else { m_bUIHasTransform = false; }
-}
-__attribute__((weak)) void CMetalContext::RenderUIGeometry( const void *pRmlVertices, int numVertices, const int *pIndices, int numIndices, uintptr_t hTexture, float translateX, float translateY )
-{
-	(void)pRmlVertices; (void)numVertices; (void)pIndices; (void)numIndices; (void)hTexture; (void)translateX; (void)translateY;
-}
-#endif
