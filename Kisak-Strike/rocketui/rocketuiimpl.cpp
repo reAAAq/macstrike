@@ -129,7 +129,7 @@ Rml::Context* RocketUIImpl::AccessMenuContext()
 {
     return m_ctxMenu;
 }
-bool RocketUIImpl::LoadFont( const char *filepath, const char *family, bool valveFont )
+bool RocketUIImpl::LoadFont( const char *filepath, const char *family, bool valveFont, bool fallback )
 {
     CUtlBuffer font;
     if( !g_pFullFileSystem->ReadFile( filepath, "GAME", font ) )
@@ -153,7 +153,7 @@ bool RocketUIImpl::LoadFont( const char *filepath, const char *family, bool valv
     const int length = font.TellPut();
     unsigned char *data = new unsigned char[length];
     font.Get( data, length );
-    if( !Rml::LoadFontFace( data, length, family, Rml::Style::FontStyle::Normal, Rml::Style::FontWeight::Normal, false ) )
+    if( !Rml::LoadFontFace( data, length, family, Rml::Style::FontStyle::Normal, Rml::Style::FontWeight::Normal, fallback ) )
     {
         delete[] data;
         return false;
@@ -169,6 +169,10 @@ bool RocketUIImpl::LoadFonts()
         return false;
 
     // Keep minimal installs independent of the optional Panorama font pack.
+    const char *chinese = "panorama/fonts/notosanssc-bold.vfont";
+    if( g_pFullFileSystem->FileExists( chinese, "GAME" ) )
+        LoadFont( chinese, "Noto Sans SC", true, true );
+
     const char *stratum = "panorama/fonts/stratum2bold.vfont";
     if( g_pFullFileSystem->FileExists( stratum, "GAME" ) )
     {
