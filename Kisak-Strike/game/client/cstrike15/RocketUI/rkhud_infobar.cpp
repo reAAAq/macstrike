@@ -2,6 +2,7 @@
 
 #include "cbase.h"
 #include "hud_macros.h"
+#include "rkhud_chat.h"
 #include "c_cs_player.h"
 #include "filesystem.h"
 
@@ -349,8 +350,28 @@ static void ClosePanel( Rml::ElementDocument *&panel )
     panel = nullptr;
 }
 
+static void ReserveChatSpace( float size )
+{
+    auto *chat = GET_HUDELEMENT( RkHudChat );
+    if( chat && chat->m_pInstance )
+    {
+        if( size > 0 )
+        {
+            chat->m_pInstance->SetProperty( "top", "auto" );
+            chat->m_pInstance->SetProperty( Rml::PropertyId::Bottom, Rml::Property( 0.72f * size, Rml::Property::PX ) );
+        }
+        else
+        {
+            chat->m_pInstance->RemoveProperty( Rml::PropertyId::Top );
+            chat->m_pInstance->RemoveProperty( Rml::PropertyId::Bottom );
+        }
+    }
+}
+
 void RkHudInfoBar::UnloadPanels()
 {
+    if( m_healthPanel )
+        ReserveChatSpace( 0 );
     ClosePanel( m_healthPanel );
     ClosePanel( m_weaponPanel );
     m_requestedPanels = 0;
@@ -392,7 +413,7 @@ void RkHudInfoBar::SyncPanels( bool visible )
         }
     }
     m_requestedPanels = requested;
-    if( !requested )
+    if( !requested && !changed )
         return;
 
     const float size = RocketUI()->AccessHudContext()->GetDimensions().y *
@@ -412,6 +433,30 @@ void RkHudInfoBar::SyncPanels( bool visible )
     };
     sync( m_healthPanel, 1 );
     sync( m_weaponPanel, 2 );
+    if( (changed & 1) || (m_healthPanel && (size != m_panelSize || visible != m_bVisible)) )
+        ReserveChatSpace( m_healthPanel ? size : 0 );
+
+    // The original rightmost column lists equipment. Leave room for both
+    // the bottom ammo strip and the defuser above it.
+    if( (changed & 2) || (m_weaponPanel && size != m_panelSize) )
+    {
+        auto *ammo = m_pInstance->GetElementById( "current_ammo" );
+        auto *row = ammo ? ammo->GetParentNode()->GetParentNode() : nullptr;
+        auto *gear = row ? row->GetLastChild() : nullptr;
+        if( gear && gear != ammo->GetParentNode() && gear->IsClassSet( "col" ) )
+        {
+            if( m_weaponPanel )
+            {
+                gear->SetProperty( "position", "relative" );
+                gear->SetProperty( Rml::PropertyId::Top, Rml::Property( -1.05f * size, Rml::Property::PX ) );
+            }
+            else
+            {
+                gear->RemoveProperty( Rml::PropertyId::Position );
+                gear->RemoveProperty( Rml::PropertyId::Top );
+            }
+        }
+    }
     m_panelSize = size;
 }
 
