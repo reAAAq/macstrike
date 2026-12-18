@@ -73,7 +73,7 @@ void RocketTeamMenuEventListener::FireGameEvent(IGameEvent *event)
 
     if( !V_strcmp( type, "jointeam_failed" ) )
     {
-        ConMsg("oy vey the jointeam failed\n");
+        RocketTeamMenuDocument::ShowPanel( true );
     }
     else if( !V_strcmp( type, "player_spawned" ) )
     {
@@ -126,6 +126,12 @@ void RocketTeamMenuDocument::LoadDialog()
 
 void RocketTeamMenuDocument::UnloadDialog()
 {
+    if( m_bGrabbingInput )
+    {
+        RocketUI()->DenyInputToGame( false, "TeamMenu" );
+        m_bGrabbingInput = false;
+    }
+    m_bVisible = false;
     if( m_pInstance )
     {
         m_pInstance->Close();

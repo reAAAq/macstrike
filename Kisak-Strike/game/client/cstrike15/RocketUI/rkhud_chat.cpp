@@ -288,6 +288,9 @@ static void UnloadRkChat()
     if( !pChat->m_pInstance )
         return;
 
+    if( pChat->ChatRaised() )
+        pChat->StopMessageMode();
+    pChat->ShowPanel( false, false );
     pChat->m_pInstance->Close();
     pChat->m_pInstance = nullptr;
 }
@@ -362,9 +365,6 @@ void RkHudChat::LevelInit( void )
 void RkHudChat::LevelShutdown( void )
 {
     m_iMode = MM_NONE;
-
-    if( m_bGrabbingInput )
-        RocketUI()->DenyInputToGame( false, "Hud_Chat" );
 
     UnloadRkChat();
 }
