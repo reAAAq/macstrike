@@ -210,7 +210,7 @@ void RkHudRoundTimer::ShowPanel(bool bShow, bool force)
     UpdateStatus( bShow );
     const bool converted = teamCounter.Sync( "hudteamcounter", bShow );
     C_CSPlayer *subject = bShow && LegacyUI::Enabled() ? GetHudPlayer() : nullptr;
-    const bool showWin = bShow && gpGlobals->curtime < winUntil &&
+    const bool showWin = bShow && !LegacyUI::MatchEnded() && gpGlobals->curtime < winUntil &&
         (winningTeam == TEAM_CT || winningTeam == TEAM_TERRORIST);
     const bool showProgress = subject && subject->IsAlive() && subject->m_iProgressBarDuration > 0;
     const bool showSpec = subject && subject != C_CSPlayer::GetLocalCSPlayer() && subject->IsAlive();

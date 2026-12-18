@@ -6,6 +6,7 @@ namespace LegacyUI
 {
     int Mode();
     bool Enabled();
+    bool MatchEnded();
     float Size();
     bool Equipment( const char *weapon, char *path, int size );
     Rml::ElementDocument *Menu( RocketDesinationContext_t context, const char *name, const char *fallback,

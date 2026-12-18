@@ -18,6 +18,7 @@ DECLARE_HUDELEMENT( RkHudScoreboard );
 // Struct layout for data-binding model.
 static LegacyUI::Overlay board, match;
 static bool matchEnded;
+bool LegacyUI::MatchEnded() { return matchEnded; }
 static float nextUpdate;
 
 struct PlayerEntry
