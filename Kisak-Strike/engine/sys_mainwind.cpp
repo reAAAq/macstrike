@@ -2506,10 +2506,13 @@ bool CGame::Init( void *pvInstance )
 	m_hInstance = (HINSTANCE)pvInstance;
 #endif
 
-	m_hInputContext = g_pInputStackSystem->PushInputContext();
+	if ( g_pInputStackSystem )
+	{
+		m_hInputContext = g_pInputStackSystem->PushInputContext();
 
-	// Capture + hide the mouse
-	g_pInputStackSystem->SetMouseCapture( m_hInputContext, true );
+		// Capture + hide the mouse
+		g_pInputStackSystem->SetMouseCapture( m_hInputContext, true );
+	}
 
 	return true;
 }
@@ -2517,7 +2520,7 @@ bool CGame::Init( void *pvInstance )
 
 bool CGame::Shutdown( void )
 {
-	if ( m_hInputContext != INPUT_CONTEXT_HANDLE_INVALID )
+	if ( g_pInputStackSystem && m_hInputContext != INPUT_CONTEXT_HANDLE_INVALID )
 	{
 		g_pInputStackSystem->PopInputContext();
 		m_hInputContext = INPUT_CONTEXT_HANDLE_INVALID;
@@ -2546,7 +2549,7 @@ void *CGame::GetMainWindow( void )
 #if defined(USE_SDL)
 void** CGame::GetMainWindowAddress( void )
 {
-	m_hWindow = (SDL_Window *)g_pLauncherMgr->GetWindowRef();
+	m_hWindow = g_pLauncherMgr ? (SDL_Window *)g_pLauncherMgr->GetWindowRef() : NULL;
 	return (void**)&m_hWindow;
 }
 #elif defined( WIN32 ) 

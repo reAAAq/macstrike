@@ -344,7 +344,7 @@ public:
 
 	virtual void CacheBuildingStart()
 	{
-		if ( IsX360() )
+		if ( IsX360() || !g_pVGuiLocalize )
 		{
 			return;
 		}
@@ -360,7 +360,7 @@ public:
 
 	virtual void CacheBuildingUpdateProgress( float percent, char const *cachefile )
 	{
-		if ( IsX360() )
+		if ( IsX360() || !g_pVGuiLocalize )
 		{
 			return;
 		}
@@ -385,7 +385,7 @@ public:
 
 	virtual void CacheBuildingFinish()
 	{
-		if ( IsX360() )
+		if ( IsX360() || !g_pVGuiLocalize )
 		{
 			return;
 		}

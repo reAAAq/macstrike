@@ -282,6 +282,7 @@ bool CSys::LoadModules( CDedicatedAppSystemGroup *pAppSystemGroup )
 		{ "datacache" DLL_EXT_STRING,			DATACACHE_INTERFACE_VERSION },
 		{ "datacache" DLL_EXT_STRING,			MDLCACHE_INTERFACE_VERSION },
 		{ "datacache" DLL_EXT_STRING,			STUDIO_DATA_CACHE_INTERFACE_VERSION },
+		{ "soundemittersystem" DLL_EXT_STRING,	SOUNDEMITTERSYSTEM_INTERFACE_VERSION },
 		{ "vscript" DLL_EXT_STRING,			VSCRIPT_INTERFACE_VERSION },
 
 		{ g_pszengine,						VENGINE_HLDS_API_VERSION },

@@ -814,8 +814,7 @@ bool CMaterialSystem::Connect( CreateInterfaceFn factory )
 #endif
 
 	g_pLauncherMgr = (ILauncherMgr *)factory( "SDLMgrInterface001", NULL );
-	if ( !g_pLauncherMgr )
-		return false;
+	// Note: g_pLauncherMgr is NULL when unified materialsystem_client is loaded by headless srcds_osx (shaderapiempty).
 
 #elif defined( _PS3 )
 	g_pHWConfig = g_pHardwareConfig;

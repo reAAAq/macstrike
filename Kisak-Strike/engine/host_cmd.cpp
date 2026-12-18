@@ -666,6 +666,10 @@ void Host_PrintStatus( cmd_source_t commandSource, void ( *print )(const char *f
 	{
 		print( "map     : %s at: %d x, %d y, %d z\n", sv.GetMapName(), (int)MainViewOrigin()[0], (int)MainViewOrigin()[1], (int)MainViewOrigin()[2]);
 	}
+	else if ( sv.IsDedicated() )
+	{
+		print( "map     : %s\n", sv.GetMapName() );
+	}
 #else
 	{
 		print( "map     : %s\n", sv.GetMapName() );
