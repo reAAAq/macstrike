@@ -19,6 +19,7 @@ public:
     virtual void SetActive(bool bActive);
     virtual bool ShouldDraw(void);
     void ShowPanel(bool bShow, bool force);
+    void FireGameEvent( IGameEvent *event ) override;
 
     Rml::ElementDocument *m_pInstance;
     Rml::DataModelHandle m_dataModel;

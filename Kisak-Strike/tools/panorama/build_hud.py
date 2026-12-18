@@ -5,6 +5,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from assets import Images, Panorama
+from events import hudspecplayer
+from events import hudalerts
+from events import hudprogressbar
+from events import hudwinpanel
 from menus import settings
 from shop import buymenu
 from menus import mainmenu
@@ -160,6 +164,10 @@ def weapon_panel(panel):
 
 
 PANELS = {"hudhealtharmor": health_armor, "hudweaponpanel": weapon_panel}
+PANELS["hudspecplayer"] = hudspecplayer
+PANELS["hudalerts"] = hudalerts
+PANELS["hudprogressbar"] = hudprogressbar
+PANELS["hudwinpanel"] = hudwinpanel
 PANELS["settings"] = settings
 PANELS["buymenu"] = buymenu
 PANELS["mainmenu"] = mainmenu

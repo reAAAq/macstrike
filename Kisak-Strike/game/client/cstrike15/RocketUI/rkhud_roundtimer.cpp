@@ -13,10 +13,26 @@ DECLARE_HUDELEMENT( RkHudRoundTimer );
 
 // Struct layout for data-binding model.
 extern ConVar cl_hud_playercount_showcount;
-static LegacyUI::Overlay teamCounter;
+static LegacyUI::Overlay teamCounter, winPanel, progressBar, alerts, spectator;
+static int winningTeam;
+static float winUntil, alertUntil;
+static Rml::String mvpName, alertText;
+
+static Rml::String Localized( const char *token, const char *fallback )
+{
+    const wchar_t *value = g_pVGuiLocalize->Find( token );
+    if( !value )
+        return fallback;
+    char text[256];
+    V_UnicodeToUTF8( value, text, sizeof(text) );
+    return text;
+}
 
 struct RoundTimerData
 {
+    Rml::String win_text, mvp, action, alert, observed;
+    int winner, progress, spec_team;
+    bool has_mvp;
     Rml::String clock;
     bool urgent, counts;
     int ct_alive, t_alive, ct_total, t_total;
@@ -47,6 +63,10 @@ static void UnloadRkRoundTimer()
     if( !pRoundTimer->m_pInstance )
         return;
 
+    spectator.Close();
+    alerts.Close();
+    progressBar.Close();
+    winPanel.Close();
     teamCounter.Close();
     pRoundTimer->m_bVisible = false;
     Rml::Context *hudCtx = RocketUI()->AccessHudContext();
@@ -94,6 +114,15 @@ static void LoadRkRoundTimer()
         /* Exit */
     }
 
+    constructor.Bind( "win_text", &roundTimerData.win_text );
+    constructor.Bind( "mvp", &roundTimerData.mvp );
+    constructor.Bind( "action", &roundTimerData.action );
+    constructor.Bind( "alert", &roundTimerData.alert );
+    constructor.Bind( "observed", &roundTimerData.observed );
+    constructor.Bind( "winner", &roundTimerData.winner );
+    constructor.Bind( "progress", &roundTimerData.progress );
+    constructor.Bind( "spec_team", &roundTimerData.spec_team );
+    constructor.Bind( "has_mvp", &roundTimerData.has_mvp );
     constructor.Bind( "clock", &roundTimerData.clock );
     constructor.Bind( "urgent", &roundTimerData.urgent );
     constructor.Bind( "counts", &roundTimerData.counts );
@@ -127,11 +156,45 @@ RkHudRoundTimer::~RkHudRoundTimer() noexcept
 
 void RkHudRoundTimer::LevelInit()
 {
+    winningTeam = 0;
+    winUntil = alertUntil = 0;
+    mvpName.clear();
+    for( const char *name : { "round_end", "round_mvp", "round_start", "bomb_planted", "bomb_defused" } )
+        ListenForGameEvent( name );
     LoadRkRoundTimer();
+}
+
+void RkHudRoundTimer::FireGameEvent( IGameEvent *event )
+{
+    const char *name = event->GetName();
+    if( !V_strcmp( name, "round_start" ) )
+    {
+        winningTeam = 0;
+        mvpName.clear();
+        winUntil = alertUntil = 0;
+    }
+    else if( !V_strcmp( name, "round_end" ) )
+    {
+        winningTeam = event->GetInt( "winner" );
+        winUntil = gpGlobals->curtime + 7;
+    }
+    else if( !V_strcmp( name, "round_mvp" ) )
+    {
+        int i = engine->GetPlayerForUserID( event->GetInt( "userid" ) );
+        if( g_PR && i > 0 && g_PR->IsConnected( i ) )
+            mvpName = g_PR->GetPlayerName( i );
+    }
+    else if( !V_strcmp( name, "bomb_planted" ) || !V_strcmp( name, "bomb_defused" ) )
+    {
+        alertUntil = gpGlobals->curtime + 4;
+        alertText = !V_strcmp( name, "bomb_planted" ) ? Localized( "#Time_Bomb_Planted", "Bomb planted" )
+            : Localized( "#SFUI_Notice_Bomb_Defused", "The bomb has been defused." );
+    }
 }
 
 void RkHudRoundTimer::LevelShutdown()
 {
+    StopListeningForAllEvents();
     UnloadRkRoundTimer();
 }
 
@@ -142,6 +205,15 @@ void RkHudRoundTimer::ShowPanel(bool bShow, bool force)
 
     bShow = bShow && CSGameRules() && g_PR;
     const bool converted = teamCounter.Sync( "hudteamcounter", bShow );
+    C_CSPlayer *subject = bShow && LegacyUI::Enabled() ? GetHudPlayer() : nullptr;
+    const bool showWin = bShow && gpGlobals->curtime < winUntil &&
+        (winningTeam == TEAM_CT || winningTeam == TEAM_TERRORIST);
+    const bool showProgress = subject && subject->IsAlive() && subject->m_iProgressBarDuration > 0;
+    const bool showSpec = subject && subject != C_CSPlayer::GetLocalCSPlayer() && subject->IsAlive();
+    winPanel.Sync( "hudwinpanel", showWin );
+    progressBar.Sync( "hudprogressbar", showProgress );
+    alerts.Sync( "hudalerts", bShow && gpGlobals->curtime < alertUntil && !showProgress );
+    spectator.Sync( "hudspecplayer", showSpec );
     const bool base = bShow && !converted;
     if( m_bVisible != base )
         LegacyUI::Show( m_pInstance, base );
@@ -159,6 +231,34 @@ void RkHudRoundTimer::ShowPanel(bool bShow, bool force)
             m_dataModel.DirtyVariable( key );
         }
     };
+    if( showWin && winPanel.document )
+    {
+        if( winningTeam != roundTimerData.winner )
+        {
+            const auto text = winningTeam == TEAM_CT ? Localized( "#SFUI_WinPanel_CT_Win", "Counter-Terrorists Win" )
+                : Localized( "#SFUI_WinPanel_T_Win", "Terrorists Win" );
+            update( "win_text", roundTimerData.win_text, text );
+            update( "winner", roundTimerData.winner, winningTeam );
+        }
+        update( "has_mvp", roundTimerData.has_mvp, !mvpName.empty() );
+        update( "mvp", roundTimerData.mvp, mvpName );
+    }
+    if( showSpec )
+    {
+        update( "observed", roundTimerData.observed, g_PR->GetPlayerName( subject->entindex() ) );
+        update( "spec_team", roundTimerData.spec_team, subject->GetTeamNumber() );
+    }
+    if( showProgress )
+    {
+        const float elapsed = gpGlobals->curtime - subject->m_flProgressBarStartTime;
+        const int pct = clamp( (int)(100.f * elapsed / subject->m_iProgressBarDuration), 0, 100 );
+        update( "progress", roundTimerData.progress, pct );
+        const char *action = subject->m_bIsDefusing ? "DEFUSING" :
+            (subject->m_bIsGrabbingHostage ? "RESCUING HOSTAGE" : "PLANTING" );
+        update( "action", roundTimerData.action, action );
+    }
+    if( gpGlobals->curtime < alertUntil )
+        update( "alert", roundTimerData.alert, alertText );
     update( "seconds_left", roundTimerData.SecondsLeft, seconds % 60 );
     update( "minutes_left", roundTimerData.MinutesLeft, seconds / 60 );
     update( "ct_score", roundTimerData.ctScore, g_PR->GetTeamScore( TEAM_CT ) );
