@@ -36,6 +36,6 @@ include(${CMAKE_MODULE_PATH}/source_exe_base.cmake)
 
 target_sources(${OUTBINNAME} PRIVATE main.cpp)
 
-if( LINUXALL )
+if( LINUXALL OR OSXALL )
     target_link_libraries(${OUTBINNAME} dl pthread)
 endif()

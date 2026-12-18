@@ -43,7 +43,7 @@ elseif( USE_BULLET_PHYSICS )
     add_definitions(-DUSE_BULLET_PHYSICS)
 endif()
 
-if( LINUXALL )
+if( LINUXALL OR OSXALL )
     target_link_libraries(${OUTBINNAME} SDL2)
 endif()
 
@@ -51,8 +51,12 @@ target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/public/filesystem_init.cpp")
 target_sources(${OUTBINNAME} PRIVATE "launcher.cpp")
 target_sources(${OUTBINNAME} PRIVATE "reslistgenerator.cpp")
 
-target_link_libraries(${OUTBINNAME} appframework_client tier1_client tier2_client tier3_client interfaces_client )
-target_link_libraries(${OUTBINNAME} ${LIBPUBLIC}/libsteam_api.so) # Link to proprietary steamapi
+target_link_libraries(${OUTBINNAME} appframework_client tier1_client tier2_client tier3_client interfaces_client libtier0_client libvstdlib_client )
+if( APPLE )
+    target_link_libraries(${OUTBINNAME} steam_api "-framework Carbon" "-framework Cocoa" "-framework OpenGL" "-framework IOKit")
+else()
+    target_link_libraries(${OUTBINNAME} ${LIBPUBLIC}/libsteam_api.so) # Link to proprietary steamapi
+endif()
 if( NOT IS_LIB_PROJECT AND GL )
     target_link_libraries(${OUTBINNAME} libtogl_client) # Link to precompiled togl
 endif()

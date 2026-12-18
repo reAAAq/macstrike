@@ -676,16 +676,14 @@ int main( int argc, char *argv[] )
 	    //lwss - add dll path in error
 		printf( "Failed to load the launcher(%s) (%s)\n", pLauncherPath, dlerror() );
 		//lwss end
-		while(1);
-		return 0;
+		return 1;
 	}
 	
 	LauncherMain_t main = (LauncherMain_t)dlsym( launcher, "LauncherMain" );
 	if ( !main )
 	{
 		printf( "Failed to load the launcher entry proc\n" );
-		while(1);
-		return 0;
+		return 1;
 	}
 
 	return main( argc, argv );
