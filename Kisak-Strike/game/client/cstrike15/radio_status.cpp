@@ -60,7 +60,7 @@ void LegacyUI::CloseRadio()
 
 bool LegacyUI::RadioSlot( int slot )
 {
-	if ( !g_whichMenu || slot < 1 || slot > 10 )
+	if ( !g_whichMenu || slot < 0 || slot > 9 )
 		return false;
 	engine->ClientCmd_Unrestricted( VarArgs( "menuselect %d", slot ) );
 	return true;
