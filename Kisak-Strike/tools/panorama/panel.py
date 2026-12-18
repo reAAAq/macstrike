@@ -1,4 +1,4 @@
-"""Small, explicit Panorama-to-RmlUi adapter for the lower HUD panels."""
+"""Small, explicit Panorama-to-RmlUi adapter for Legacy panels."""
 import io
 import re
 import xml.etree.ElementTree as ET
@@ -16,6 +16,12 @@ def publish(path, data):
     with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
         tmp.write(data)
     Path(tmp.name).replace(path)
+
+
+def texture(path, image):
+    out = io.BytesIO()
+    image.save(out, format="TGA")
+    publish(path, out.getvalue())
 
 
 def gradient(value):
@@ -47,9 +53,10 @@ def rem(px):
 
 
 class Panel:
-    def __init__(self, name, code, images, output):
+    def __init__(self, name, code, images, output, model="infobar_model", layout=None):
         self.name, self.images, self.output = name, images, output
-        self.xml = ET.fromstring(code.files[f"layout/hud/{name}.xml"])
+        self.xml = ET.fromstring(code.files[layout or f"layout/hud/{name}.xml"])
+        self.extra_files = set()
         self.defines, self.rules, self.textures = {}, {}, {}
         for include in self.xml.findall("styles/include"):
             path = include.attrib["src"].removeprefix("file://{resources}/")
@@ -63,7 +70,11 @@ div, img { position: absolute; }
 .digits { white-space: nowrap; line-height: 1.1; font-effect: shadow(1px 1px #0009); }
 """
         body = ET.SubElement(self.doc, "body")
-        self.root = ET.SubElement(body, "div", {"id": name, "data-model": "infobar_model"})
+        self.root = ET.SubElement(body, "div", {"id": name})
+        if model:
+            self.root.set("data-model", model)
+        if model != "infobar_model":
+            return
         for i in range(12):
             self.root.set(f"data-class-tint{i}", f"hud_color == {i}")
             color = self.defines[f"color-hud-{i}"]
@@ -99,9 +110,7 @@ div, img { position: absolute; }
         raise ValueError(f"Missing {key} in {self.name}")
 
     def texture(self, name, image):
-        out = io.BytesIO()
-        image.save(out, format="TGA")
-        publish(self.output / name, out.getvalue())
+        texture(self.output / name, image)
         return name
 
     def icon(self, url):
@@ -119,6 +128,7 @@ div, img { position: absolute; }
         # RmlUi caches failed texture loads for the process lifetime. Publish
         # the dependency list last so the client can preflight before parsing.
         files = {node.attrib["src"] for node in self.doc.iter("img")}
+        files.update(self.extra_files)
         files.add(document)
         entries = [f'  "{name}" "{(self.output / name).stat().st_size}"' for name in sorted(files)]
         manifest = '"HudAssets"\n{\n' + "\n".join(entries) + "\n}\n"
@@ -134,3 +144,11 @@ def box(parent, x, y, width, height, *, src=None, cls="", style="", **attrs):
     attrs["style"] = (f"left: {rem(x)}; top: {rem(y)}; width: {rem(width)}; "
                       f"height: {rem(height)}; {style}").rstrip()
     return ET.SubElement(parent, "img" if src else "div", attrs)
+
+
+def binding(model, layout=None, equipment=False):
+    def register(convert):
+        convert.options = dict(model=model, layout=layout)
+        convert.equipment = equipment
+        return convert
+    return register

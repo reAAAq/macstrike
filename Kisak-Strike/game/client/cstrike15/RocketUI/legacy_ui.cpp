@@ -21,6 +21,28 @@ float Size()
            rocket_hud_panorama_scale.GetFloat() * (100.0f / 1080);
 }
 
+// Event names can come from the server. Only select local equipment sprites.
+// Call on inventory changes or events, never in the paint loop.
+bool Equipment( const char *weapon, char *path, int size )
+{
+    V_strncpy( path, "equipment_knife.tga", size );
+    if( !weapon || !*weapon )
+        return false;
+    if( !V_strncmp( weapon, "weapon_", 7 ) )
+        weapon += 7;
+    for( const char *p = weapon; *p; ++p )
+        if( !(*p >= 'a' && *p <= 'z') && !(*p >= '0' && *p <= '9') && *p != '_' )
+            return false;
+    char file[128];
+    if( V_strlen( weapon ) > 64 )
+        return false;
+    V_snprintf( file, sizeof(file), "rocketui/panorama/equipment_%s.tga", weapon );
+    if( !g_pFullFileSystem->FileExists( file, "GAME" ) )
+        return false;
+    V_strncpy( path, V_UnqualifiedFileName( file ), size );
+    return true;
+}
+
 // A failed RmlUi texture load is cached until shutdown. Check the generated
 // files first so restoring a missing icon and toggling the panel can recover.
 bool HasAssets( const char *name )

@@ -26,17 +26,16 @@ def lookup(index, name):
 
 
 class Panorama:
-    """Read the two HUD layouts and their CSS from the ZIP inside code.pbin."""
+    """Read the layouts and their CSS from the ZIP inside code.pbin."""
 
     def __init__(self, game):
         with ZipFile(game / "panorama/code.pbin") as z:
             index = {relative(entry.filename): entry for entry in z.infolist()
                      if not entry.is_dir()}
             self.files = {}
-            for name in ("layout/hud/hudhealtharmor.xml", "layout/hud/hudweaponpanel.xml",
-                         "styles/hud/hudhealtharmor.css", "styles/hud/hudweaponpanel.css",
-                         "styles/csgostyles.css"):
-                self.files[name] = z.read(lookup(index, "panorama/" + name)).decode("utf-8-sig")
+            for name, entry in index.items():
+                if name.startswith("panorama/") and name.endswith((".xml", ".css")):
+                    self.files[name[9:]] = z.read(entry).decode("utf-8-sig")
 
 
 class Images:
@@ -68,7 +67,7 @@ class Images:
 
         while ext := field():
             while folder := field():
-                keep = folder.startswith(self.prefix.encode()) and ext in (b"svg", b"png")
+                keep = folder.startswith(self.prefix.encode()) and ext in (b"svg", b"png", b"jpg")
                 while stem := field():
                     crc, size, archive, offset, count, end = self.entry.unpack_from(tree, pos)
                     pos += self.entry.size
@@ -97,7 +96,7 @@ class Images:
             raise ValueError(f"VPK CRC mismatch: {key}")
         return data
 
-    def raster(self, url):
+    def raster(self, url, size=128):
         prefix = "file://{images}/"
         if not url.startswith(prefix):
             raise ValueError(f"Unsupported image URL: {url}")
@@ -107,8 +106,11 @@ class Images:
             # Resize the viewport, not just the drawing transform. resvg-py
             # 0.2 otherwise clips the scaled drawing to the original canvas.
             root = ET.fromstring(data)
+            if "viewBox" not in root.attrib:
+                dims = [float(root.attrib[k].removesuffix("px")) for k in ("width", "height")]
+                root.set("viewBox", f"0 0 {dims[0]} {dims[1]}")
             _, _, w, h = map(float, root.attrib["viewBox"].replace(",", " ").split())
-            scale = 128 / max(w, h)
+            scale = size / max(w, h)
             root.set("width", str(round(w * scale)))
             root.set("height", str(round(h * scale)))
             data = svg_to_bytes(svg_string=ET.tostring(root, encoding="unicode"),

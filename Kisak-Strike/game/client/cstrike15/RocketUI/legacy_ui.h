@@ -7,6 +7,7 @@ namespace LegacyUI
     int Mode();
     bool Enabled();
     float Size();
+    bool Equipment( const char *weapon, char *path, int size );
     bool HasAssets( const char *name );
     Rml::ElementDocument *LoadPanel( const char *name, bool requireModel = true );
     void ClosePanel( Rml::ElementDocument *&panel );

@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from assets import Images, Panorama
+from equipment import equipment
 from panel import Panel, box, gradient, rem
 
 
@@ -151,8 +152,11 @@ PANELS = {"hudhealtharmor": health_armor, "hudweaponpanel": weapon_panel}
 def build(game, output):
     code, images = Panorama(game), Images(game)
     output.mkdir(parents=True, exist_ok=True)
+    icons = equipment(images, output)
     for name, convert in PANELS.items():
-        panel = Panel(name, code, images, output)
+        panel = Panel(name, code, images, output, **getattr(convert, "options", {}))
+        if getattr(convert, "equipment", False):
+            panel.extra_files.update(icons)
         convert(panel)
         panel.save()
         print(f"Built {output / (name + '.rml')}")
