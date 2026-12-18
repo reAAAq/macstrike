@@ -117,7 +117,7 @@ CInputSystem::CInputSystem()
 	// This is B.S., must be a compile-time assert with valid expression:
 	// Assert( (MAX_JOYSTICKS + 7) >> 3 << sizeof(unsigned short) ); 
 
-#if !defined( _CERT ) && !defined(LINUX)
+#if !defined( _CERT ) && !defined(POSIX)
 	V_memset( m_press_x360_buttons, 0, sizeof( m_press_x360_buttons ) );
 #endif
 
@@ -1046,7 +1046,7 @@ void CInputSystem::PollInputState_Windows()
 //-----------------------------------------------------------------------------
 void CInputSystem::PollInputState( bool bIsInGame )
 {
-#if !defined( _CERT ) && !defined(LINUX)
+#if !defined( _CERT ) && !defined(POSIX)
 	PollPressX360Button();
 #endif
 
@@ -2403,7 +2403,7 @@ bool CInputSystem::IsSamplingForCurrentDevice( void )
 }
 
 
-#ifndef LINUX
+#ifndef POSIX
 
 #if !defined( _CERT )
 // [mhansen] Add support for pressing Xbox 360 controller buttons (should work on PS3 too)

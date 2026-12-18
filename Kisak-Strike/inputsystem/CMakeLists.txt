@@ -20,7 +20,7 @@ include(${CMAKE_MODULE_PATH}/source_dll_base.cmake)
 
 add_definitions(-DNO_STRING_T -DVERSION_SAFE_STEAM_API_INTERFACES -DPROTECTED_THINGS_ENABLE)
 
-if( LINUXALL )
+if( LINUXALL OR OSXALL )
     target_link_libraries(${OUTBINNAME} SDL2)
 endif()
 
@@ -33,7 +33,7 @@ endif()
 if( OSXALL )
     #$File	"joystick_osx.cpp"		[$OSXALL]
 endif()
-if( LINUXALL )
+if( LINUXALL OR OSXALL )
     target_sources(${OUTBINNAME} PRIVATE "joystick_linux.cpp")
 endif()
 target_sources(${OUTBINNAME} PRIVATE "steamcontroller.cpp")
@@ -45,5 +45,9 @@ endif()
 target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/common/platforminputdevice.cpp")
 
 target_link_libraries(${OUTBINNAME} tier2_client mathlib_client)
-#Requires evil proprietary link to libsteam_api
-target_link_libraries(${OUTBINNAME} ${LIBPUBLIC}/libsteam_api.so)
+if( APPLE )
+    target_link_libraries(${OUTBINNAME} steam_api)
+else()
+    #Requires evil proprietary link to libsteam_api
+    target_link_libraries(${OUTBINNAME} ${LIBPUBLIC}/libsteam_api.so)
+endif()

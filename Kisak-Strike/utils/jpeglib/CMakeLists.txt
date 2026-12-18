@@ -12,7 +12,7 @@ set(OUTLIBNAME "jpeglib_client")
 include(${CMAKE_MODULE_PATH}/detect_platform.cmake)
 include(${CMAKE_MODULE_PATH}/source_lib_base.cmake)
 
-include_directories(${SRCDIR}/public/jpeglib)
+include_directories(BEFORE ${SRCDIR}/public/jpeglib)
 add_definitions(-DSTRICT)
 
 if( POSIX )

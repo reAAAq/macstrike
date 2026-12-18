@@ -174,6 +174,8 @@ struct DmElementReference_t
 //-----------------------------------------------------------------------------
 // Base DmElement we inherit from in higher-level classes 
 //-----------------------------------------------------------------------------
+template< class T > void CopyElements( const CUtlVector< T* > &from, CUtlVector< T* > &to, TraversalDepth_t depth = TD_DEEP );
+
 class CDmElement
 {
 public:
@@ -1039,7 +1041,7 @@ int DmeEstimateMemorySize( T* pElement )
 // copy groups of elements together so that references between them are maintained
 //-----------------------------------------------------------------------------
 template< class T >
-void CopyElements( const CUtlVector< T* > &from, CUtlVector< T* > &to, TraversalDepth_t depth = TD_DEEP )
+void CopyElements( const CUtlVector< T* > &from, CUtlVector< T* > &to, TraversalDepth_t depth )
 {
 	CDisableUndoScopeGuard sg;
 
