@@ -37,4 +37,8 @@ endif()
 target_link_libraries(${OUTBINNAME} RmlCore RmlDebugger) #thirdparty/RmlUI
 
 #target_link_libraries(${OUTBINNAME} ${SRCDIR}/thirdparty/RmlUi/build/libRmlDebugger.so)
-target_link_libraries(${OUTBINNAME} GL tier2_client tier3_client libtogl_client)
+if( APPLE )
+    target_link_libraries(${OUTBINNAME} "-framework OpenGL" appframework_client tier2_client tier3_client libtogl_client libvstdlib_client)
+else()
+    target_link_libraries(${OUTBINNAME} GL tier2_client tier3_client libtogl_client)
+endif()

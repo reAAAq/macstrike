@@ -37,7 +37,11 @@ if(APPLE)
 
 		else(IOS)
 			# set the architectures for OS X
-			set (OSXI_ARCH x86_64)
+			if(CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64")
+				set (OSXI_ARCH arm64)
+			else()
+				set (OSXI_ARCH x86_64)
+			endif()
 			set (CMAKE_OSX_ARCHITECTURES ${OSXI_ARCH} CACHE STRING  "Build architecture for OS X universal binaries")
 		endif(IOS)
 	endif (NOT CMAKE_OSX_ARCHITECTURES AND BUILD_UNIVERSAL_BINARIES)
@@ -147,6 +151,7 @@ endif()
 
 if(NOT IOS)
 	option(BUILD_SHARED_LIBS "Build shared (dynamic) libraries" ON)
+	set(BUILD_SHARED_LIBS ON)
 endif(NOT IOS)
 
 option(BUILD_LUA_BINDINGS "Build Lua bindings" OFF)
@@ -314,11 +319,21 @@ foreach(library ${LIBRARIES})
 	)
 
 	#Kisak-Strike memoverride.cpp
-	target_compile_definitions(${NAME} PRIVATE -DLINUX -D_LINUX -DPOSIX -DCOMPILER_GCC -DBASE -DNDEBUG -DGNUC)
-	target_include_directories(${NAME} PRIVATE ../../public)
-	# e2k workaround
-	if(NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "e2k")
-		target_sources(${NAME} PRIVATE ../../public/tier0/memoverride.cpp)
+	if(APPLE)
+		target_compile_definitions(${NAME} PRIVATE -DOSX -D_OSX -DPOSIX -D_POSIX -DPLATFORM_POSIX -DPLATFORM_64BITS -DCOMPILER_GCC -DBASE -DNDEBUG -DGNUC -DNO_HOOK_MALLOC -DNO_MEMOVERRIDE_NEW_DELETE)
+		set_target_properties(${NAME} PROPERTIES
+			LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/../game/bin/osx64"
+			MACOSX_RPATH ON
+			BUILD_WITH_INSTALL_RPATH ON
+			INSTALL_RPATH "@loader_path;/opt/homebrew/lib"
+		)
+	else()
+		target_compile_definitions(${NAME} PRIVATE -DLINUX -D_LINUX -DPOSIX -DCOMPILER_GCC -DBASE -DNDEBUG -DGNUC)
+		target_include_directories(${NAME} PRIVATE ../../public)
+		# e2k workaround
+		if(NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "e2k")
+			target_sources(${NAME} PRIVATE ../../public/tier0/memoverride.cpp)
+		endif()
 	endif()
 	#end
 	set_target_properties(${NAME} PROPERTIES

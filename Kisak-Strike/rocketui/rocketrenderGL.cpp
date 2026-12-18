@@ -5,10 +5,8 @@
 #include <gl/Gl.h>
 #include <gl/Glu.h>
 #elif defined RMLUI_PLATFORM_MACOSX
-#include <AGL/agl.h>
-#include <OpenGL/gl.h>
+#include "SDL_opengl.h"
 #include <OpenGL/glu.h>
-#include <OpenGL/glext.h>
 #elif defined RMLUI_PLATFORM_UNIX
 #include <GL/glx.h>
 #include <GL/gl.h>
