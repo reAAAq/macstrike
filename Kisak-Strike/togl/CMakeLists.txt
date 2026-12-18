@@ -45,6 +45,13 @@ if( GL )
     if( OSXALL )
         #source
         target_sources(${OUTBINNAME} PRIVATE "${TOGL_SRCDIR}/glmgrcocoa.mm")
+        add_executable(tometal_shader_test EXCLUDE_FROM_ALL
+            "${SRCDIR}/tometal/tests/shader_translation.cpp"
+            "${SRCDIR}/tometal/dx9asmtomsl.cpp"
+        )
+        # The translator is standalone. Drop the directory's implicit engine
+        # libraries so the test can run directly from the build directory.
+        set_property(TARGET tometal_shader_test PROPERTY LINK_LIBRARIES "")
         target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_context.mm")
         target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_buffer.mm")
         target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_texture.mm")
