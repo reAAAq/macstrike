@@ -27,7 +27,21 @@ One 1280×800 windowed run per backend on an Apple M3 Pro with `fps_max 0` and `
 | Metal | 1,440 | 119.38 | 62.70 | 15.17 ms |
 | OpenGL | 2,781 | 230.77 | 98.32 | 8.87 ms |
 
-Metal still trails OpenGL in this test. A separate instrumented run spent about 5–7 ms per frame waiting for `CAMetalLayer.nextDrawable`. The results include presentation time and depend on the display and window configuration.
+The initial Metal result included about 5–7 ms per frame waiting for a drawable in a separate profiling run. The results depend on the display and window configuration.
+
+## Why Metal ran near 120 FPS
+
+On this M3 Pro, the saved SDL display was the built-in ProMotion panel. The render thread waited inside `CAMetalLayer.nextDrawable` for a reusable presentation buffer. With `displaySyncEnabled` off, a separate SDL/Metal clear-only test on that panel still averaged 120.6 submissions/s and spent 7.91 ms per frame in `nextDrawable`.
+
+For the following runs, the same client binary ran `./scripts/benchmark_dust2.py -metal -metal_stats` with its 1280×800 window centered entirely on each display. The benchmark sets `fps_max 0` and `mat_vsync 0`. The 120 FPS menu limit only applies when disconnected. Each row represents a single run. The engine counts frames even when the compositor replaces one before scanout.
+
+| SDL index on test Mac | Display | Maximum Hz | Engine FPS | 1% low FPS | Mean frame time |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 0 | Built-in Retina | 120 | 120.00 | 64.77 | 8.33 ms |
+| 1 | VG258QM | 240 | 314.08 | 103.35 | 3.18 ms |
+| 2 | ZOWIE XL LCD | 144 | 222.80 | 71.28 | 4.49 ms |
+
+To repeat, close the client and save the desired `sdl_displayindex` in `game/csgo/cfg/config.cfg` before launching. The engine reads this setting during startup. Check where the window opens, as display numbering varies by setup. Restore the original value after testing.
 
 ## Visual checks
 
