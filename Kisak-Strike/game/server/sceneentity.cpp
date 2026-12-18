@@ -1145,7 +1145,10 @@ void CSceneEntity::OnRestore()
 		
 		if ( ShouldNetwork() )
 		{
+			bool bOldLock = engine->LockNetworkStringTables( false );
+			PrecacheInstancedScene( STRING( m_iszSceneFile ) );
 			m_nSceneStringIndex = g_pStringTableClientSideChoreoScenes->AddString( CBaseEntity::IsServer(), STRING( m_iszSceneFile ) );
+			engine->LockNetworkStringTables( bOldLock );
 		}
 
 		UpdateTransmitState();
@@ -2645,7 +2648,10 @@ void CSceneEntity::StartPlayback( void )
 
 		if ( ShouldNetwork() )
 		{
+			bool bOldLock = engine->LockNetworkStringTables( false );
+			PrecacheInstancedScene( STRING( m_iszSceneFile ) );
 			m_nSceneStringIndex = g_pStringTableClientSideChoreoScenes->AddString( CBaseEntity::IsServer(), STRING( m_iszSceneFile ) );
+			engine->LockNetworkStringTables( bOldLock );
 		}
 
 		UpdateTransmitState();

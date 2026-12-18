@@ -1797,7 +1797,7 @@ void CNetworkStringTable::Dump( void )
 
 #ifndef SHARED_NET_STRING_TABLES
 
-static ConVar sv_temp_baseline_string_table_buffer_size( "sv_temp_baseline_string_table_buffer_size", "131072", 0, "Buffer size for writing string table baselines" );
+static ConVar sv_temp_baseline_string_table_buffer_size( "sv_temp_baseline_string_table_buffer_size", "262144", 0, "Buffer size for writing string table baselines" );
 
 bool CNetworkStringTable::WriteBaselines( CSVCMsg_CreateStringTable_t &msg )
 {

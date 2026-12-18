@@ -227,7 +227,14 @@ protected:
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-CGameResponseSystem::CGameResponseSystem() : m_bPrecache(true)
+// NOTE(macos-arm64 / CS:GO 1.38.x): Since Operation Shattered Web (2019+),
+// scripts/talker/response_rules.txt references 18,293 .vcd scenes across 45+
+// custom player agents. Eagerly precaching all response scenes during
+// LevelInitPreEntity() (which runs inside MapEntity_ParseAllEntities before
+// cs_gameinterface.cpp's LevelInit_ParseAllEntities could disable m_bPrecache)
+// overflows the 8,192-entry "Scenes" stringtable and the 256 KB signon packet.
+// Scenes and their sounds are instead precached lazily in CSceneEntity::StartPlayback.
+CGameResponseSystem::CGameResponseSystem() : m_bPrecache(false)
 {};
 
 //-----------------------------------------------------------------------------

@@ -59,12 +59,10 @@ void CServerGameClients::GetPlayerLimits( int& minplayers, int& maxplayers, int 
 
 void CServerGameDLL::LevelInit_ParseAllEntities( const char *pMapEntities )
 {
-	if ( Q_strcmp( STRING(gpGlobals->mapname), "cs_" ) )
-	{
-		// don't precache AI responses (hostages) if it's not a hostage rescure map
-		extern IResponseSystem *g_pResponseSystem;
-		g_pResponseSystem->PrecacheResponses( false );	
-	}
+	// Always keep eager response-rule scene precaching disabled for 2020+ CS:GO
+	// assets (18,293 agent/hostage .vcd scenes); active scenes precache on playback.
+	extern IResponseSystem *g_pResponseSystem;
+	g_pResponseSystem->PrecacheResponses( false );
 }
 
 //

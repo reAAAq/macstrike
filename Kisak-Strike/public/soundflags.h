@@ -140,7 +140,7 @@ enum SoundFlags_t
 
 #define SND_FLAG_BITS_ENCODE 13
 
-#define MAX_SOUND_INDEX_BITS	13
+#define MAX_SOUND_INDEX_BITS	15
 #define	MAX_SOUNDS				(1<<MAX_SOUND_INDEX_BITS)
 
 // Todo: Morasky, we need to test against this #!
