@@ -136,7 +136,7 @@ bool RocketUIImpl::LoadFont( const char *filepath, const char *family, bool valv
         return false;
 
     const int size = font.TellPut();
-    if( size <= 0 || size >= 8 * 1024 * 1024 )
+    if( size <= 0 || size >= 16 * 1024 * 1024 )
         return false;
 
     if( valveFont )
@@ -171,7 +171,8 @@ bool RocketUIImpl::LoadFonts()
     // Keep minimal installs independent of the optional Panorama font pack.
     const char *chinese = "panorama/fonts/notosanssc-bold.vfont";
     if( g_pFullFileSystem->FileExists( chinese, "GAME" ) )
-        LoadFont( chinese, "Noto Sans SC", true, true );
+        if( !LoadFont( chinese, "Noto Sans SC", true, true ) )
+            Warning( "[RocketUI] Could not load Noto Sans SC.\n" );
 
     const char *stratum = "panorama/fonts/stratum2bold.vfont";
     if( g_pFullFileSystem->FileExists( stratum, "GAME" ) )
