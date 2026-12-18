@@ -7,6 +7,7 @@
 #include "rocketsystem.h"
 #include "rocketrender.h"
 #include "rocketfilesystem.h"
+#include "valvefont.h"
 
 #include <RmlUi/Core.h>
 #include <RmlUi/Debugger.h>
@@ -128,49 +129,55 @@ Rml::Context* RocketUIImpl::AccessMenuContext()
 {
     return m_ctxMenu;
 }
-bool RocketUIImpl::LoadFont( const char *filepath, const char *path )
+bool RocketUIImpl::LoadFont( const char *filepath, const char *family, bool valveFont )
 {
-    unsigned char *fontBuffer = NULL;
     CUtlBuffer font;
-    unsigned int fontLen;
-
-    if( !g_pFullFileSystem->ReadFile( filepath, path, font ) )
-    {
-        fprintf(stderr, "[RocketUI]Failed to read %s font.", filepath );
+    if( !g_pFullFileSystem->ReadFile( filepath, "GAME", font ) )
         return false;
+
+    const int size = font.TellPut();
+    if( size <= 0 || size >= 8 * 1024 * 1024 )
+        return false;
+
+    if( valveFont )
+    {
+        // DecodeFont trusts the count byte immediately before the VFONT1 tag.
+        if( size <= 7 )
+            return false;
+        const int count = static_cast<const unsigned char *>(font.Base())[size - 7];
+        if( count == 0 || count >= size - 6 || !ValveFont::DecodeFont( font ) )
+            return false;
     }
 
-    fontLen = font.Size() - 1;
-
-    if( fontLen >= ( 8 * 1024 * 1024 ) )
+    // FreeType references the memory until Rml::Shutdown().
+    const int length = font.TellPut();
+    unsigned char *data = new unsigned char[length];
+    font.Get( data, length );
+    if( !Rml::LoadFontFace( data, length, family, Rml::Style::FontStyle::Normal, Rml::Style::FontWeight::Normal, false ) )
     {
-        fprintf(stderr, "[RocketUI]Font (%s) is over 8MB!(%d). Not Loading.\n", filepath, fontLen );
+        delete[] data;
         return false;
     }
-
-    fprintf(stderr, "[RocketUI]Font size (%d)\n", fontLen );
-
-    fontBuffer = new unsigned char[ fontLen + 1 ];
-    // Add to list of alloc'd fonts. Freetype will use this memory until we Shutdown.
-    m_fontAllocs.AddToTail( fontBuffer );
-
-    font.Get( fontBuffer, fontLen );
-
-    if( !Rml::LoadFontFace( fontBuffer, fontLen, "Lato", Rml::Style::FontStyle::Normal, Rml::Style::FontWeight::Normal, false ) )
-    {
-        fprintf(stderr,  "[RocketUI]Failed to Initialize Lato font\n" );
-        return false;
-    }
-
+    m_fontAllocs.AddToTail( data );
     return true;
 }
 
 bool RocketUIImpl::LoadFonts()
 {
-    bool fontsOK = true;
-    fontsOK &= LoadFont( "rocketui/fonts/Lato-Black.ttf", "GAME" );
+    const char *lato = "rocketui/fonts/Lato-Black.ttf";
+    if( !LoadFont( lato, "Lato" ) )
+        return false;
 
-    return fontsOK;
+    // Keep minimal installs independent of the optional Panorama font pack.
+    const char *stratum = "panorama/fonts/stratum2bold.vfont";
+    if( g_pFullFileSystem->FileExists( stratum, "GAME" ) )
+    {
+        if( LoadFont( stratum, "HudDigits", true ) )
+            return true;
+        Warning( "[RocketUI] Invalid Stratum2 font, using Lato for HUD digits.\n" );
+    }
+
+    return LoadFont( lato, "HudDigits" );
 }
 
 Rml::ElementDocument *RocketUIImpl::LoadDocumentFile(RocketDesinationContext_t ctx, const char *filepath,

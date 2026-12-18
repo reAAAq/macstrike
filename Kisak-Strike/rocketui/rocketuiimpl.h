@@ -138,7 +138,7 @@ public:
         return m_ctxCurrent;
     }
 private:
-    bool LoadFont( const char *filepath, const char *path );
+    bool LoadFont( const char *filepath, const char *family, bool valveFont = false );
     bool LoadFonts();
 
 public:
