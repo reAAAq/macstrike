@@ -6,8 +6,7 @@
 #undef PROTECTED_THINGS_ENABLE
 
 #ifdef OSX
-#include <OpenGL/gl.h>
-#include <OpenGL/glext.h>
+#include "SDL_opengl.h"
 #else
 #include <GL/gl.h>
 #include <GL/glext.h>

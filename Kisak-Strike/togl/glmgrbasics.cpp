@@ -2591,7 +2591,9 @@ bool	GLMDetectOGLP( void )
 #ifndef _WIN32
 	#include <unistd.h>
 	//lwss: remove deprecated header.
-	//#include <sys/sysctl.h>
+	#ifdef OSX
+	#include <sys/sysctl.h>
+	#endif
 	//lwss end
 #endif
 

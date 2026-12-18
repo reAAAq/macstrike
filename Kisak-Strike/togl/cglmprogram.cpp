@@ -135,7 +135,7 @@ CGLMProgram::~CGLMProgram( )
 	GLMShaderDesc *glslDesc = &m_descs[kGLMGLSL];
 	if (glslDesc->m_object.glsl)
 	{
-		gGL->glDeleteShader( (uint)glslDesc->m_object.glsl );	// why do I need a cast here again ?
+		gGL->glDeleteObjectARB( glslDesc->m_object.glsl );	// why do I need a cast here again ?
 		glslDesc->m_object.glsl = 0;
 	}
 
@@ -354,7 +354,7 @@ void	CGLMProgram::Compile( EGLMProgramLang lang )
 			arbDesc = &m_descs[ kGLMARB ];
 			
 			// make sure no GLSL program is set up
-			gGL->glUseProgram(0);
+			gGL->glUseProgramObjectARB( (GLhandleARB)0 );
 			// bind our program container to context
 			GLenum arbTarget = GLMProgTypeToARBEnum( m_type );
 
@@ -411,7 +411,7 @@ void	CGLMProgram::Compile( EGLMProgramLang lang )
 			gGL->glBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, 0 );
 
 			// no GLSL program either
-			gGL->glUseProgram(0);
+			gGL->glUseProgramObjectARB( (GLhandleARB)0 );
 			
 			// pump text into GLSL shader object
 
@@ -795,7 +795,7 @@ void	CGLMProgram::LogSlow( EGLMProgramLang lang )
 				m_type==kGLMVertexProgram ? "VS" : "FS",
 				this,
 				lang==kGLMGLSL ? "GLSL" : "ARB",
-				(int)(lang==kGLMGLSL ? (int)desc->m_object.glsl : (int)desc->m_object.arb),
+				(int)(lang==kGLMGLSL ? (intp)desc->m_object.glsl : (int)desc->m_object.arb),
 				m_text
 		);
 #endif
@@ -809,7 +809,7 @@ void	CGLMProgram::LogSlow( EGLMProgramLang lang )
 					m_type==kGLMVertexProgram ? "VS" : "FS",
 					this,
 					lang==kGLMGLSL ? "GLSL" : "ARB",
-					(int)(lang==kGLMGLSL ? (int)desc->m_object.glsl : (int)desc->m_object.arb),
+					(int)(lang==kGLMGLSL ? (intp)desc->m_object.glsl : (int)desc->m_object.arb),
 					desc->m_slowMark+1
 			);
 		}
@@ -965,7 +965,7 @@ bool CGLMShaderPair::ValidateProgramPair()
 
 		if (m_valid)
 		{
-			gGL->glUseProgram( m_program );
+			gGL->glUseProgramObjectARB( m_program );
 
 			m_ctx->NewLinkedProgram();
 
