@@ -43,13 +43,39 @@ For the following runs, the same client binary ran `./scripts/benchmark_dust2.py
 
 To repeat, close the client and save the desired `sdl_displayindex` in `game/csgo/cfg/config.cfg` before launching. The engine reads this setting during startup. Check where the window opens, as display numbering varies by setup. Restore the original value after testing.
 
+## Experimental asynchronous presentation
+
+With `-metal_async_present` and VSync off, one background request waits for the next drawable. The render thread submits every scene to the GPU. When a drawable is ready, the same command buffer also copies the current back buffer and presents it. Other frames skip the final copy and presentation. No older frames queue up for the display. GPU completion still controls reuse of the three frame slots. The default path and VSync-enabled games keep blocking presentation.
+
+From the workspace root, run the two benchmarks on the same display, or launch an interactive match with the last command.
+
+```sh
+./scripts/benchmark_dust2.py -metal -metal_stats
+./scripts/benchmark_dust2.py -metal -metal_stats -metal_async_present
+./scripts/play_csgo.sh de_dust2 10 -metal -metal_async_present -mat_vsync 0 +fps_max 0
+```
+
+With `-metal_stats`, each 300-frame report includes elapsed seconds, drawables submitted to Metal, and presented callbacks with positive (`shown`) or zero (`replaced`) presentation times. Callbacks can cross a report boundary. Divide the sum of `shown` by the sum of `elapsed` across complete intervals during play to estimate displayed frames per second. Rendering extra frames costs GPU time and power even when the display cannot show them all.
+
+On the M3 Pro built-in display with ProMotion enabled, the same build gave the following Dust II results at 1280×800. The fixed views used the three-camera benchmark with nine stationary bots. Desktop fullscreen used `-fullscreen -noexclusivefs` in place of `-windowed`, with the original 1280×800 back buffer. For the active-bot run, the local player stayed at CT spawn for 15 seconds with `net_graph 1`.
+
+| Mode | Async | Engine FPS | 1% low FPS | Shown/s (approx.) |
+| --- | --- | ---: | ---: | ---: |
+| Window, fixed views | Off | 119.70 | 70.11 | 119.4 |
+| Window, fixed views | On | 352.58 | 112.10 | 118.2 |
+| Window, nine active bots | On | 308.26 | 92.76 | 117.4 |
+| Desktop fullscreen, fixed views, run 1 | On | 256.54 | 44.17 | 109.3 |
+| Desktop fullscreen, fixed views, run 2 | On | 351.61 | 103.66 | 117.8 |
+
+In the windowed fixed views, render-thread time to obtain or poll for a drawable dropped from 6.25 ms to about 0.002 ms per frame. The displayed rates use complete 300-frame intervals within each timed sample. These short runs measure throughput and frame pacing. They do not measure input latency.
+
 ## Visual checks
 
 The Dust II T-spawn capture shows the railing and pole shadows on the road. Mirage and Inferno both entered a local match with nine bots and exited with status 0 under `MTL_DEBUG_LAYER=1`. An earlier Mirage run showed black geometry at CT spawn. This did not recur in the follow-up captures, including the one with the shader comparison fix. To recheck it, join CT on a local server and use `sv_cheats 1`, `setpos -1830 -1896 -201` and `setang 0 0 0`.
 
 ## Profiling
 
-Use `./scripts/benchmark_dust2.py -metal -metal_stats` and read the lines starting with `[ToMetal]` in `/tmp/bench_csgo_metal.log`. Each line covers 300 frames. The drawable and slot times measure CPU waits. The GPU durations of the scene and presentation commands can overlap with those waits.
+Use `./scripts/benchmark_dust2.py -metal -metal_stats` and read the lines starting with `[ToMetal]` in `/tmp/bench_csgo_metal.log`. Each line covers 300 frames. The drawable and slot times measure CPU time on the render thread. With asynchronous presentation, `drawable` includes only the poll and request scheduling. The GPU durations of the scene and presentation commands can overlap with CPU waits.
 
 The renderer reads the previous run's pipeline archive from `game/csgo/shader_cache_metal.bin`. It builds a separate archive for eligible color pipelines used in this run and replaces the file on clean shutdown. A failed serialization leaves the previous file intact. Depth-only pipelines use the in-memory cache.
 

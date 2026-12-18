@@ -166,6 +166,66 @@ fragment float4 tometal_blit_ps(
 }
 )MSL";
 
+// Only the drawable acquisition runs off-thread. A single outstanding request
+// bounds the work even if the window is occluded. The group hands ownership of
+// the drawable back to the render thread before it is read or replaced.
+class CMetalDrawablePrefetch
+{
+public:
+	explicit CMetalDrawablePrefetch( CAMetalLayer *layer ) : m_layer( layer )
+	{
+		Request();
+	}
+
+	~CMetalDrawablePrefetch()
+	{
+		dispatch_group_wait( m_pending, DISPATCH_TIME_FOREVER );
+	}
+
+	id<CAMetalDrawable> TryTake()
+	{
+		if ( dispatch_group_wait( m_pending, DISPATCH_TIME_NOW ) != 0 )
+			return nil;
+
+		id<CAMetalDrawable> drawable = m_ready;
+		m_ready = nil;
+		Request(); // Also retry a timed-out nextDrawable on the next frame.
+		return drawable;
+	}
+
+private:
+	void Request()
+	{
+		dispatch_group_async( m_pending, dispatch_get_global_queue( QOS_CLASS_USER_INTERACTIVE, 0 ), ^{
+			@autoreleasepool
+			{
+				m_ready = [m_layer nextDrawable];
+			}
+		} );
+	}
+
+	CAMetalLayer *m_layer;
+	dispatch_group_t m_pending = dispatch_group_create();
+	id<CAMetalDrawable> m_ready = nil;
+};
+
+// Presented handlers can outlive the Metal context and its GPU completion fence.
+struct MetalPresentStats
+{
+	std::atomic<uint32_t> shown{0}, replaced{0};
+	uint32_t submitted = 0;
+	double start = 0;
+};
+
+void CMetalContext::ConfigurePresentation()
+{
+	if ( m_metalLayer && !m_presentCfg.bVsync && CommandLine()->FindParm( "-metal_async_present" ) )
+	{
+		m_drawablePrefetch.reset( new CMetalDrawablePrefetch( m_metalLayer ) );
+		Msg( "[ToMetal] Async presentation enabled (one prefetched drawable)\n" );
+	}
+}
+
 //-----------------------------------------------------------------------------
 // CMetalContext Implementation
 //-----------------------------------------------------------------------------
@@ -318,6 +378,8 @@ bool CMetalContext::Init( const MetalPresentConfig &cfg )
 	@autoreleasepool
 	{
 		m_collectStats = CommandLine()->FindParm( "-metal_stats" ) != 0;
+		if ( m_collectStats )
+			m_presentStats = std::make_shared<MetalPresentStats>();
 		m_presentCfg = cfg;
 		m_device = MTLCreateSystemDefaultDevice();
 		if ( !m_device )
@@ -431,6 +493,7 @@ bool CMetalContext::Init( const MetalPresentConfig &cfg )
 		EnsureBlitResources();
 
 		g_pMetalContext = this;
+		ConfigurePresentation();
 		Msg( "[ToMetal] Initialized native Metal backend on '%s' (%ux%u, vsync=%d, maxWorkingSet=%llu MB)\n",
 			[[m_device name] UTF8String],
 			cfg.backBufferWidth, cfg.backBufferHeight,
@@ -444,6 +507,7 @@ void CMetalContext::Shutdown()
 {
 	@autoreleasepool
 	{
+		m_drawablePrefetch.reset();
 		FlushCommandBuffer( true );
 
 		if ( g_pMetalContext == this )
@@ -505,6 +569,8 @@ bool CMetalContext::Reset( const MetalPresentConfig &cfg )
 {
 	@autoreleasepool
 	{
+		// Discard any prefetched drawable before resizing or changing layers.
+		m_drawablePrefetch.reset();
 		FlushCommandBuffer( true );
 		ReclaimRetiredBuffers();
 
@@ -522,6 +588,7 @@ bool CMetalContext::Reset( const MetalPresentConfig &cfg )
 			}
 		}
 
+		ConfigurePresentation();
 		m_viewport = { 0, 0, cfg.backBufferWidth, cfg.backBufferHeight, 0.0f, 1.0f };
 		m_scissor = { 0, 0, (int32_t)cfg.backBufferWidth, (int32_t)cfg.backBufferHeight };
 		m_bViewportDirty = true;
@@ -814,10 +881,15 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 			}
 		}
 
-		// Let the GPU start the scene while the window server releases the next
-		// drawable. The following blit is ordered after it on the same queue.
+		if ( m_collectStats && !m_presentStats->start )
+			m_presentStats->start = Plat_FloatTime();
+
+		// In blocking mode, submit the scene before waiting for a drawable.
+		// In async mode, keep the scene and optional final blit in one command
+		// buffer. Even a frame without a drawable must reach the GPU and signal
+		// its frame slot before we reuse the ring buffer.
 		id<MTLCommandBuffer> scene = m_currentCmdBuf;
-		if ( scene )
+		if ( !m_drawablePrefetch && scene )
 		{
 			m_currentCmdBuf = nil;
 			[scene addCompletedHandler:^( id<MTLCommandBuffer> _Nonnull completed ) {
@@ -829,7 +901,7 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 			[scene commit];
 		}
 		double start = m_collectStats ? Plat_FloatTime() : 0;
-		id<CAMetalDrawable> drawable = m_metalLayer ? [m_metalLayer nextDrawable] : nil;
+		id<CAMetalDrawable> drawable = m_drawablePrefetch ? m_drawablePrefetch->TryTake() : [m_metalLayer nextDrawable];
 		if ( m_collectStats )
 			m_drawableWaitMs += ( Plat_FloatTime() - start ) * 1000;
 		id<MTLCommandBuffer> cmd = EnsureCommandBuffer();
@@ -874,6 +946,15 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 				[enc endEncoding];
 			}
 
+			if ( m_collectStats )
+			{
+				auto stats = m_presentStats;
+				++stats->submitted;
+				[drawable addPresentedHandler:^( id<MTLDrawable> finished ) {
+					auto &counter = finished.presentedTime > 0 ? stats->shown : stats->replaced;
+					counter.fetch_add( 1, std::memory_order_relaxed );
+				}];
+			}
 			[cmd presentDrawable:drawable];
 		}
 
@@ -919,9 +1000,15 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 			m_frameSlotWaitMs += ( Plat_FloatTime() - start ) * 1000;
 			if ( ++m_statsFrames == 300 )
 			{
-				fprintf( stderr, "[ToMetal] 300 frames, ms/frame: drawable=%.3f slot=%.3f sync=%.3f (%u flushes) gpu_scene_and_present=%.3f\n",
+				auto &stats = *m_presentStats;
+				const double now = Plat_FloatTime();
+				fprintf( stderr, "[ToMetal] 300 frames, ms/frame: drawable=%.3f slot=%.3f sync=%.3f (%u flushes) gpu_scene_and_present=%.3f"
+					" elapsed=%.4f submitted=%u shown=%u replaced=%u\n",
 					m_drawableWaitMs / m_statsFrames, m_frameSlotWaitMs / m_statsFrames,
-					m_flushWaitMs / m_statsFrames, m_syncFlushes, m_gpuMicros.exchange( 0 ) / ( 1000.0 * m_statsFrames ) );
+					m_flushWaitMs / m_statsFrames, m_syncFlushes, m_gpuMicros.exchange( 0 ) / ( 1000.0 * m_statsFrames ),
+					now - stats.start, stats.submitted, stats.shown.exchange( 0 ), stats.replaced.exchange( 0 ) );
+				stats.submitted = 0;
+				stats.start = now;
 				m_drawableWaitMs = m_frameSlotWaitMs = m_flushWaitMs = 0;
 				m_syncFlushes = m_statsFrames = 0;
 			}

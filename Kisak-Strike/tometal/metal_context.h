@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <atomic>
+#include <memory>
 #include <vector>
 #include <unordered_map>
 
@@ -51,6 +52,8 @@ typedef void *MetalLayerHandle;
 class CMetalTexture;
 class CMetalShader;
 class CMetalQuery;
+class CMetalDrawablePrefetch;
+struct MetalPresentStats;
 struct IDirect3DVertexDeclaration9;
 
 struct MetalPresentConfig
@@ -270,6 +273,10 @@ public:
 	double GetLastPresentMs() const { return m_flLastPresentMs; }
 
 private:
+	void ConfigurePresentation();
+	std::unique_ptr<CMetalDrawablePrefetch> m_drawablePrefetch;
+	std::shared_ptr<MetalPresentStats> m_presentStats;
+
 	void InitDefaultD3DStates();
 	bool EnsureRenderEncoder();
 	void ShutdownPipelines();
