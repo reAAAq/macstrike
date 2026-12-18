@@ -52,6 +52,33 @@ def rem(px):
     return f"{px / 100:g}rem"
 
 
+# Use the language already selected by the engine. Missing tokens keep the
+# readable inline label, including on stripped-down language installations.
+TOKENS = {
+    "RESUME GAME": "SFUI_PauseMenu_ResumeGameButton",
+    "CHOOSE TEAM": "SFUI_PauseMenu_SwitchTeamsButton",
+    "SELECT A TEAM": "SFUI_Choose_Team",
+    "TERRORISTS": "SFUI_T_Label",
+    "COUNTER-TERRORISTS": "SFUI_CT_Label",
+    "SPECTATE": "SFUI_TeamButtonSpectate",
+    "AUTO SELECT": "SFUI_TeamButtonAuto",
+    "SETTINGS": "SFUI_LobbyGameSettings_OKButton",
+    "CONTINUE": "SFUI_Continue",
+    "DISCONNECT": "SFUI_PauseMenu_ExitGameButton",
+    "BACK": "SFUI_Back",
+    "CLOSE": "GameUI_Close",
+    "QUIT": "UI_Quit",
+    "PRACTICE WITH BOTS": "play_setting_offline",
+    "PISTOL": "SFUI_WPNHUD_Pistol",
+    "HEAVY": "SFUI_WPNHUD_Heavy",
+    "RIFLE": "SFUI_WPNHUD_Rifle",
+    "GRENADE": "SFUI_WPNHUD_Grenade",
+    "SMG": "SFUI_WPNHUD_SMG",
+    "EQUIPMENT": "LoadoutSlot_Equipment",
+    "GAME": "settings_game",
+}
+
+
 class Panel:
     def __init__(self, name, code, images, output, model="infobar_model", layout=None):
         self.name, self.images, self.output = name, images, output
@@ -120,6 +147,10 @@ div, img { position: absolute; }
         return self.textures[url]
 
     def save(self):
+        for label in self.doc.iter("div"):
+            if label.text in TOKENS and not len(label):
+                label.set("class", (label.get("class", "") + " localized").strip())
+                label.set("token", "#" + TOKENS[label.text])
         ET.indent(self.doc)
         # RmlUi 4 reads quoted attributes verbatim, including comparison operators.
         rml = ET.tostring(self.doc, encoding="utf-8").replace(b"&gt;", b">")

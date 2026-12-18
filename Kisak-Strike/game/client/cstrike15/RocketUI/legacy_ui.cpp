@@ -61,6 +61,24 @@ bool HasAssets( const char *name )
     return true;
 }
 
+static void Localize( Rml::ElementDocument *doc )
+{
+    Rml::ElementList labels;
+    doc->GetElementsByClassName( labels, "localized" );
+    for( auto *node : labels )
+    {
+        auto *label = dynamic_cast<Rml::ElementText*>( node->GetFirstChild() );
+        const auto token = node->GetAttribute<Rml::String>( "token", "" );
+        const wchar_t *value = g_pVGuiLocalize->Find( token.c_str() );
+        if( !label || !value || !*value )
+            continue;
+        char text[512];
+        V_UnicodeToUTF8( value, text, sizeof(text) );
+        if( V_stricmp( label->GetText().c_str(), text ) )
+            label->SetText( text );
+    }
+}
+
 Rml::ElementDocument *Menu( RocketDesinationContext_t context, const char *name, const char *fallback,
                             LoadDocumentFn load, UnloadDocumentFn unload )
 {
@@ -70,6 +88,7 @@ Rml::ElementDocument *Menu( RocketDesinationContext_t context, const char *name,
         auto *doc = RocketUI()->LoadDocumentFile( context, path.c_str(), load, unload );
         if( doc && doc->GetElementById( name ) )
         {
+            Localize( doc );
             const auto size = doc->GetContext()->GetDimensions();
             SetSize( doc, MIN( size.y / 10.8f, size.x / 13.f ) );
             return doc;
@@ -92,7 +111,14 @@ void LevelArtwork( Rml::ElementDocument *doc )
     {
         title->SetInnerRML( "" );
         auto text = doc->CreateElement( "#text" );
-        static_cast<Rml::ElementText*>( text.get() )->SetText( map.empty() ? "Counter-Strike" : map );
+        char token[128];
+        V_snprintf( token, sizeof(token), "#SFUI_Map_%s", map.c_str() );
+        const wchar_t *friendly = g_pVGuiLocalize->Find( token );
+        char display[256];
+        if( friendly )
+            V_UnicodeToUTF8( friendly, display, sizeof(display) );
+        static_cast<Rml::ElementText*>( text.get() )->SetText(
+            map.empty() ? "Counter-Strike" : (friendly ? Rml::String( display ) : map) );
         title->AppendChild( std::move( text ) );
     }
     if( map.empty() || map.find_first_not_of( "abcdefghijklmnopqrstuvwxyz0123456789_" ) != Rml::String::npos )
@@ -113,7 +139,10 @@ Rml::ElementDocument *LoadPanel( const char *name, bool requireModel )
         {
             Rml::Element *root = doc->GetElementById( name );
             if( root && (!requireModel || root->GetDataModel()) )
+            {
+                Localize( doc );
                 return doc;
+            }
             doc->Close();
         }
     }
