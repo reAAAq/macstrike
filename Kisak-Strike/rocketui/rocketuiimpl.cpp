@@ -218,6 +218,12 @@ Rml::ElementDocument *RocketUIImpl::LoadDocumentFile(RocketDesinationContext_t c
     {
         CUtlPair<LoadDocumentFn, UnloadDocumentFn> documentFuncPair( loadDocumentFunc, unloadDocumentFunc );
         CUtlPair<RocketDesinationContext_t, CUtlPair<LoadDocumentFn, UnloadDocumentFn>> reloadFunctionEntry( ctx, documentFuncPair );
+        // Level changes and reopening a panel reuse the same static owner.
+        for( int i = 0; i < m_documentReloadFuncs.Count(); ++i )
+            if( m_documentReloadFuncs[i].first == ctx &&
+                m_documentReloadFuncs[i].second.first == loadDocumentFunc &&
+                m_documentReloadFuncs[i].second.second == unloadDocumentFunc )
+                return document;
         m_documentReloadFuncs.AddToTail( reloadFunctionEntry );
     }
 
@@ -607,11 +613,12 @@ bool RocketUIImpl::ReloadDocuments()
     // Go through the copy and reload
     for( int i = 0; i < copyOfPairs.Count(); i++ )
     {
-        // Only reload the ones for the current context!
-        if( copyOfPairs[i].first == ROCKET_CONTEXT_HUD && m_ctxCurrent != m_ctxHud )
+        if( (copyOfPairs[i].first == ROCKET_CONTEXT_HUD && m_ctxCurrent != m_ctxHud) ||
+            (copyOfPairs[i].first == ROCKET_CONTEXT_MENU && m_ctxCurrent != m_ctxMenu) )
+        {
+            m_documentReloadFuncs.AddToTail( copyOfPairs[i] );
             continue;
-        if( copyOfPairs[i].first == ROCKET_CONTEXT_MENU && m_ctxCurrent != m_ctxMenu )
-            continue;
+        }
         if( copyOfPairs[i].first == ROCKET_CONTEXT_CURRENT )
         {
             // Unload only, these should only be used for popups/etc
@@ -667,6 +674,18 @@ void RocketUIImpl::SetScreenSize(int width, int height)
     m_ctxHud->SetDimensions( Rml::Vector2i( width, height ) );
     m_ctxMenu->SetDimensions( Rml::Vector2i( width, height ) );
 
+    for( auto *context : {m_ctxHud, m_ctxMenu} )
+    {
+        for( int i = 0; i < context->GetNumDocuments(); ++i )
+        {
+            auto *doc = context->GetDocument( i );
+            if( doc && doc->IsClassSet( "legacy-menu" ) )
+            {
+                const float size = MIN( height / 10.8f, width / 13.f );
+                doc->SetProperty( Rml::PropertyId::FontSize, Rml::Property( size, Rml::Property::PX ) );
+            }
+        }
+    }
     RocketRender::m_Instance.SetScreenSize( width, height );
 }
 
