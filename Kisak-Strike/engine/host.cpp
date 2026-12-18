@@ -2291,6 +2291,12 @@ void Host_ShutdownServer( void )
 
 	// clear structures
 #if !defined( DEDICATED )
+#if defined(OSX) && defined(DX_TO_GL_ABSTRACTION)
+	// Drain queued draws before releasing static lighting. On prop-heavy maps
+	// the per-mesh destruction calls alone can overflow a frame's call queue.
+	// Client sign-on re-enables queued rendering for the next game.
+	Host_AllowQueuedMaterialSystem( false );
+#endif
 	g_pShadowMgr->LevelShutdown();
 #endif
 	StaticPropMgr()->LevelShutdown();
