@@ -2573,7 +2573,7 @@ CShaderAPIDx8::CShaderAPIDx8() :
 	m_zPassSnapshot = -1;
 #endif
 
-#if defined( _PS3 ) || defined( _OSX )
+#if defined( _PS3 )
 	g_pShaderAPI = this;
 	g_pShaderDevice = this;
 #endif

@@ -70,4 +70,6 @@ target_sources(${OUTBINNAME} PRIVATE "cmatqueuedrendercontext.cpp")
 target_link_libraries(${OUTBINNAME} bitmap_client mathlib_client shaderlib_client tier2_client tier3_client vtf_client libvstdlib_client)
 
 #if building as dll..
-#$Implib togl [!$IS_LIB_PROJECT && $GL && !$DEDICATED]
+if( GL AND NOT DEDICATED )
+    target_link_libraries(${OUTBINNAME} libtogl_client)
+endif()
