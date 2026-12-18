@@ -1,48 +1,70 @@
-# CS:GO Legacy 下方 HUD
+# CS:GO Legacy 本地界面
 
-这两个可选面板使用本机 1.38.7.9 的 Panorama 布局、样式、字体和 VPK 图片。转换器把血甲、弹药用到的布局规则展开为 RocketUI 4 能加载的 RML、内联 RCSS、未压缩 TGA 和每个面板的 VDF 文件清单。客户端从 C++ 绑定数值，游戏进程不需要 Python、浏览器或 JS 引擎。
+macOS ARM64 客户端默认启用本地界面。生成工具读取已安装的 Legacy 资源，按面板转换为 RocketUI 能加载的 RML、内联样式、字体和 TGA。客户端通过 C++ 将游戏事件、玩家数据和控制台变量绑定到界面。游戏进程不需要 Python。
 
-## 安装
+## 安装和更新
 
-在本仓库根目录执行。需要 Python 3.9 或更高版本，已配置的 macOS ARM64 客户端构建目录，以及挂载好的本地游戏资源。
+从 Kisak-Strike 仓库根目录运行。以下命令假定已配置客户端构建目录，游戏已挂载在同级的 `game` 目录中，并且有可用的 Python 3.9 或更高版本。
 
 ```sh
 python3 -m venv build-client-arm64/pano-tools
 PY=build-client-arm64/pano-tools/bin/python
 "$PY" -m pip install -r tools/panorama/requirements.txt
-"$PY" tools/panorama/build_hud.py ../game/csgo
+"$PY" tools/panorama/build_hud.py ../game/csgo --verify-all
 ninja -C build-client-arm64 rocketui_client client_client
-../scripts/play_csgo.sh de_dust2 10 -metal -metal_async_present +rocket_hud_panorama 3
+../scripts/play_csgo.sh de_dust2 10 -metal -metal_async_present +fps_max 0
 ```
 
-转换只写入 `../game/csgo/rocketui/panorama/`。不修改 VPK、code.pbin、原有 RML 或原始字体。资源包或转换器更新后重新生成缓存，重启游戏即可使用新纹理和字体。另一个安装目录可以替换命令里的 `../game/csgo`。只有生成工具和测试需要 Python 依赖。
+客户端需要重新启动才能加载新动态库。启动脚本会直接进入地图，执行 `disconnect` 可以打开本地地图菜单。启动时加 `-language schinese` 可选用简体中文。部分自定义控件仍显示英文。
 
-## 控制台
+资源包、地图或转换脚本改变后，重新执行生成命令并重启游戏。生成器仅写入 `../game/csgo/rocketui/panorama/`，相同内容会复用缓存。它保留原来的 VPK、code.pbin、字体和 RocketUI 文档。仓库只跟踪源码和测试，无需提交本机资源或缓存。
+
+## 覆盖范围
+
+| 区域 | 已接入的内容 |
+| --- | --- |
+| 离线游戏 | 本地地图选择、加载、选队、暂停、视频和部分 HUD 设置 |
+| 对局 | 血量与护甲、弹药、装备栏、金钱、购买区、购买轮盘、雷达与楼层切换 |
+| 信息 | 聊天、无线电、队伍人数、时钟、击杀通知、准星目标、受伤方向、提示 |
+| 回合 | 目标状态、操作进度、观察对象、死亡镜头提示、胜利与 MVP、记分板、最终比分 |
+| 状态 | 语音活动、投票事件、超时提示、Demo 时间与播放速度 |
+
+本机 1.38.7.9 资源生成 30 份面板文档。地图菜单按本机安装情况列出最多八张带预览图的地图。购买选项和价格由当前游戏提供。雷达使用本地地图概览和客户端可见的玩家信息。
+
+`catalog.json` 记录原始资源的来源、校验值、可识别的引用和已适配面板。当前安装索引了 2,723 项，其中包括 302 个 XML、213 个 CSS、207 个 JS、4 个配置文件、1,783 个打包图像、181 个独立图像和 33 个字体文件。可用 `--verify-all` 检查打包图像的 CRC。面板各自的 VDF 清单用于加载前检查文档和图片长度。缺少文件时，已有界面保留旧版显示，新增元素可能隐藏。修复文件后重载或重启。
+
+转换器按面板读取原版布局节点、选定样式和图像。布局、动画、交互和数据绑定需要逐项适配。索引的 JS 不会执行，客户端缺少完整的 Panorama 原生控件和脚本接口。当前没有实现 Steam 库存、商城、好友大厅、官方匹配与 Game Coordinator 服务。Demo 面板提供状态显示，播放仍由引擎控制。
+
+## 控制台与回退
 
 | 命令 | 效果 |
 | --- | --- |
-| `rocket_hud_panorama 0` | 全部恢复原有 RocketUI，默认值 |
-| `rocket_hud_panorama 1` | 仅替换左下角血量和护甲 |
-| `rocket_hud_panorama 2` | 仅替换右下角弹药和拆弹器 |
-| `rocket_hud_panorama 3` | 开启两块面板 |
-| `rocket_hud_panorama_scale 1` | 按当前窗口高度缩放，允许 0.5 到 1.5 |
-| `cl_hud_healthammo_style 1` | 精简模式，设为 0 恢复进度条和弹药图标 |
-| `cl_hud_color 0` | 使用原版色表，范围 0 到 11 |
-| `cl_hud_background_alpha 0.5` | 调节背景透明度 |
+| `rocket_hud_panorama 4` | 默认启用全部可用面板 |
+| `rocket_hud_panorama 0` | 使用原有 RocketUI |
+| `rocket_hud_panorama 1`、`2`、`3` | 分别只启用血甲、只启用弹药、同时启用两者 |
+| `rocket_reload` | 重载当前界面上下文 |
+| `rocket_hud_panorama_scale 1` | 调整 HUD 缩放，范围 0.5 到 1.5 |
+| `cl_hud_healthammo_style 1` | 精简血甲和弹药，设为 0 恢复 |
+| `cl_hud_color 0`、`cl_hud_background_alpha 0.5` | 调整颜色与背景透明度 |
+| `cl_hud_playercount_showcount 1` | 用人数代替队员图标 |
+| `cl_radar_rotate 1`、`cl_radar_always_centered 1` | 控制雷达旋转与玩家居中 |
+| `cl_radar_scale 0.7`、`cl_hud_radar_scale 1` | 调整地图缩放与雷达尺寸 |
+| `rocket_settings` | 开关设置页 |
+| `buymenu`、`rocket_buy_slot 4`、`rocket_buy_slot 1` | 在购买区依次打开购买菜单、选择步枪、购买列表第一项 |
+| `radio1`、`radio2`、`radio3` | 打开对应无线电菜单，按数字键发送 |
 
-两个实验开关只影响本次进程。缓存缺少文件清单、RML 或图片，或文件大小与清单不符时，对应区域保留原有 UI。补齐缓存后先关再开该面板。缺少可用的 Stratum2 Bold 时回退到 Lato。保留旧版 `hud_infobar.rml` 里的 HP、AP 和 current_ammo 标识，客户端用它们定位要隐藏的旧列。
+两个 `rocket_hud_panorama` 系列变量只影响本次进程。大部分 HUD 可即时切换，聊天、购买和菜单在创建文档时选择版本。切换后可执行 `rocket_reload`。要从启动起使用旧版，在启动命令末尾加 `+rocket_hud_panorama 0`。
 
 ## 验证
 
 ```sh
-CSGO_DIR=../game/csgo build-client-arm64/pano-tools/bin/python tools/panorama/test_hud.py -v
+PY=build-client-arm64/pano-tools/bin/python
+CSGO_DIR=../game/csgo "$PY" tools/panorama/test_hud.py -v
+"$PY" tools/panorama/test_client.py ../game build-client-arm64/pano-e2e
 ```
 
-不传 CSGO_DIR 时仅运行无游戏资源的单元测试。完整测试在临时目录生成两块面板，核对数据模型、标识、图像、缓存复用和 CRC。手动回归时用相同地图、视角、分辨率、Bot 数量和呈现模式交替切换 0 和 3，待切换完成后再计时。
+第一条测试命令检查归档读取、路径、校验值、渐变、全部文档及清单、图像格式和二次构建的缓存复用。不设置 `CSGO_DIR` 时只运行独立单元测试。
 
-- 受伤、低血量、头盔和重甲应反映当前玩家或观战目标。切换精简模式不应留下进度条。
-- 切枪、开火、换弹、切刀时检查弹匣、备弹和图标。切刀应隐藏弹药，装备文字仍在。
-- 执行 `rocket_reload`、切图和切换 `cl_drawhud`，确认没有重叠、失焦或数值残留。
-- 仅在副本里移走一张血甲图片，关闭后重新开启两块面板，确认弹药仍可独立加载。
+第二条测试命令会在 macOS 上用 `cp -Rc` 创建临时游戏副本，将配置和截图目录隔离。输出目录须在游戏树外。它用独立端口和一次性控制台口令启动 1280×800 的 Metal 客户端，进入 Dust II 练习赛、购买武器、查看界面、切换模式、重载两次、结算并退出。测试关闭声音，在副本中开启本地测试命令。测试结束后删除临时副本，保留两份日志和 13 张 JPEG。
 
-首版只转换这两块面板用到的控件。武器选择列表仍用原有装备文字。击杀计数、StatTrak、手柄提示、主菜单和其他 Panorama 页面不在本次范围内。弹壳轨迹、阴影与部分间距按当前渲染器适配。
+自动检查包括连入本地对局、Bot 数量、命令是否可用、截图尺寸及非空内容、重载次数、缓存回退及客户端退出状态。还需查看截图确认视觉细节。语音、投票、拆包、死亡镜头、Demo 和网络超时等条件需要另行触发。测帧时固定地图、视角、分辨率、Bot 数量和呈现模式，交替切换 0 与 4。客户端渲染帧率和屏幕刷新率应分开记录。
