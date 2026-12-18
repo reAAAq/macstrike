@@ -1560,12 +1560,6 @@ void CMetalContext::EndOcclusionQuery()
 	}
 }
 
-uint64_t CMetalContext::InsertEventFence()
-{
-	EnsureCommandBuffer();
-	return m_nCurrentFrameId;
-}
-
 //-----------------------------------------------------------------------------
 // Stubs replaced by M2 (metal_texture.mm), M4 (metal_pipeline.mm), M5 (UI)
 //-----------------------------------------------------------------------------

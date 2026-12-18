@@ -2231,6 +2231,19 @@ HRESULT IDirect3DQuery9::Issue(DWORD dwIssueFlags)
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	Assert( m_device->m_nValidMarker == D3D_DEVICE_VALID_MARKER );
+#ifdef OSX
+	if ( m_pMetalQuery )
+	{
+		if ( dwIssueFlags == D3DISSUE_BEGIN && m_type == D3DQUERYTYPE_OCCLUSION )
+			m_pMetalQuery->IssueBegin();
+		else if ( dwIssueFlags == D3DISSUE_END )
+			m_pMetalQuery->IssueEnd();
+		else
+			return D3DERR_INVALIDCALL;
+		return S_OK;
+	}
+#endif
+
 	// Flags field for Issue
 	//	#define D3DISSUE_END (1 << 0) // Tells the runtime to issue the end of a query, changing it's state to "non-signaled".
 	//	#define D3DISSUE_BEGIN (1 << 1) // Tells the runtime to issue the beginng of a query.
@@ -2290,6 +2303,11 @@ HRESULT IDirect3DQuery9::GetData(void* pData,DWORD dwSize,DWORD dwGetDataFlags)
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	Assert( m_device->m_nValidMarker == D3D_DEVICE_VALID_MARKER );
+#ifdef OSX
+	if ( m_pMetalQuery )
+		return m_pMetalQuery->GetData( pData, dwSize, ( dwGetDataFlags & D3DGETDATA_FLUSH ) != 0 ) ? S_OK : S_FALSE;
+#endif
+
 	HRESULT	result = S_FALSE ;
 	DWORD nCurThreadId = ThreadGetCurrentId();
 
@@ -5983,6 +6001,26 @@ HRESULT IDirect3DDevice9::CreateQuery(D3DQUERYTYPE Type,IDirect3DQuery9** ppQuer
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		if ( ppQuery )
+			*ppQuery = NULL;
+		if ( Type != D3DQUERYTYPE_OCCLUSION && Type != D3DQUERYTYPE_EVENT )
+			return D3DERR_NOTAVAILABLE;
+		if ( ppQuery )
+		{
+			IDirect3DQuery9 *query = new IDirect3DQuery9;
+			query->m_device = this;
+			query->m_type = Type;
+			query->m_pMetalQuery = new CMetalQuery( m_pMetalCtx, Type );
+			m_ObjectStats.m_nTotalQueries++;
+			*ppQuery = query;
+		}
+		return S_OK;
+	}
+#endif
+
 	if (m_ctx->Caps().m_hasOcclusionQuery)
 	{
 		m_ObjectStats.m_nTotalQueries++;
@@ -6048,6 +6086,10 @@ IDirect3DQuery9::~IDirect3DQuery9()
 	if (m_device)
 	{
 		m_device->ReleasedQuery( this );
+#ifdef OSX
+		delete m_pMetalQuery;
+#endif
+
 
 		if (m_query)
 		{

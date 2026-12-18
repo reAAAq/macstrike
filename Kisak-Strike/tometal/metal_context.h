@@ -252,7 +252,6 @@ public:
 	uint32_t AllocateOcclusionSlot( uint64_t **ppResultPtrOut );
 	void BeginOcclusionQuery( uint32_t slotOffsetBytes );
 	void EndOcclusionQuery();
-	uint64_t InsertEventFence();
 
 	// RocketUI 2D HUD / Menu direct Metal hooks (M5)
 	void BeginUIFrame( int viewportWidth, int viewportHeight );
