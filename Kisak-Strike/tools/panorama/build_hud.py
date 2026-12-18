@@ -5,30 +5,19 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from assets import Images, Panorama
-from status_panels import hudradio
-from status_panels import hudvote
-from status_panels import hudhinttext
-from status_panels import hudfreezepanel
-from status_panels import hudvoicestatus
-from status_panels import huddamageindicator
-from events import hudspecplayer
-from events import hudalerts
-from events import hudprogressbar
-from events import hudwinpanel
-from menus import settings
-from shop import buymenu
-from menus import mainmenu
-from menus import pausemenu
-from menus import teamselectmenu
-from menus import loadingscreen
-from scoreboard import scoreboard
-from radar import hudradar
+from catalog import catalog
 from chat import hudchat
-from notices import huddeathnotice
-from teamcounter import hudteamcounter
-from inventory import hudweaponselection
-from inventory import hudmoney
 from equipment import equipment
+from events import hudalerts, hudprogressbar, hudspecplayer, hudwinpanel
+from inventory import hudmoney, hudweaponselection
+from menus import loadingscreen, mainmenu, pausemenu, settings, teamselectmenu
+from notices import huddeathnotice
+from radar import hudradar
+from scoreboard import scoreboard
+from shop import buymenu
+from status_panels import (huddamageindicator, hudfreezepanel, hudhinttext, hudradio,
+                           hudvoicestatus, hudvote)
+from teamcounter import hudteamcounter
 from panel import Panel, box, gradient, rem
 
 
@@ -169,33 +158,19 @@ def weapon_panel(panel):
                 src=src, cls="ink", data_if=f"ammo > {j}")
 
 
-PANELS = {"hudhealtharmor": health_armor, "hudweaponpanel": weapon_panel}
-PANELS["hudradio"] = hudradio
-PANELS["hudvote"] = hudvote
-PANELS["hudhinttext"] = hudhinttext
-PANELS["hudfreezepanel"] = hudfreezepanel
-PANELS["hudvoicestatus"] = hudvoicestatus
-PANELS["huddamageindicator"] = huddamageindicator
-PANELS["hudspecplayer"] = hudspecplayer
-PANELS["hudalerts"] = hudalerts
-PANELS["hudprogressbar"] = hudprogressbar
-PANELS["hudwinpanel"] = hudwinpanel
-PANELS["settings"] = settings
-PANELS["buymenu"] = buymenu
-PANELS["mainmenu"] = mainmenu
-PANELS["pausemenu"] = pausemenu
-PANELS["teamselectmenu"] = teamselectmenu
-PANELS["loadingscreen"] = loadingscreen
-PANELS["scoreboard"] = scoreboard
-PANELS["hudradar"] = hudradar
-PANELS["hudchat"] = hudchat
-PANELS["huddeathnotice"] = huddeathnotice
-PANELS["hudteamcounter"] = hudteamcounter
-PANELS["hudweaponselection"] = hudweaponselection
-PANELS["hudmoney"] = hudmoney
+PANELS = {
+    "hudhealtharmor": health_armor,
+    "hudweaponpanel": weapon_panel,
+    **{fn.__name__: fn for fn in (
+        hudmoney, hudweaponselection, hudradar, hudchat, hudteamcounter, huddeathnotice,
+        hudalerts, hudprogressbar, hudspecplayer, hudwinpanel, huddamageindicator,
+        hudfreezepanel, hudhinttext, hudradio, hudvoicestatus, hudvote, scoreboard,
+        loadingscreen, teamselectmenu, buymenu, pausemenu, mainmenu, settings,
+    )},
+}
 
 
-def build(game, output):
+def build(game, output, verify=False):
     code, images = Panorama(game), Images(game)
     output.mkdir(parents=True, exist_ok=True)
     icons = equipment(images, output)
@@ -206,11 +181,13 @@ def build(game, output):
         convert(panel)
         panel.save()
         print(f"Built {output / (name + '.rml')}")
+    catalog(code, images, output, PANELS, verify)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path, help="CS:GO directory containing pak01_dir.vpk")
     parser.add_argument("--output", type=Path, help="Override the rocketui/panorama cache")
+    parser.add_argument("--verify-all", action="store_true", help="Read and verify every packed image CRC")
     args = parser.parse_args()
-    build(args.game, args.output or args.game / "rocketui/panorama")
+    build(args.game, args.output or args.game / "rocketui/panorama", args.verify_all)

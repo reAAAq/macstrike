@@ -1,4 +1,4 @@
-"""Read only the requested HUD resources from an existing CS:GO install."""
+"""Resolve installed Legacy code, graphics and fonts without modifying the game archives."""
 import io
 import struct
 import xml.etree.ElementTree as ET
@@ -33,9 +33,13 @@ class Panorama:
             index = {relative(entry.filename): entry for entry in z.infolist()
                      if not entry.is_dir()}
             self.files = {}
+            self.entries = {}
             for name, entry in index.items():
-                if name.startswith("panorama/") and name.endswith((".xml", ".css")):
-                    self.files[name[9:]] = z.read(entry).decode("utf-8-sig")
+                if not name.startswith("panorama/"):
+                    continue
+                key = name[9:]
+                self.entries[key] = (entry.file_size, entry.CRC)
+                self.files[key] = z.read(entry).decode("utf-8-sig")
 
 
 class Images:
@@ -47,6 +51,9 @@ class Images:
     def __init__(self, game):
         self.game = game
         self.index = {}
+        root = game / self.prefix
+        self.loose = {p.relative_to(root).as_posix(): p for p in root.rglob("*")
+                      if p.is_file() and p.suffix.lower() in (".jpg", ".png", ".svg", ".jpeg")}
         with (game / "pak01_dir.vpk").open("rb") as directory:
             magic, version, length = struct.unpack("<III", directory.read(12))
             if magic != 0x55AA1234 or version not in (1, 2):
@@ -79,7 +86,10 @@ class Images:
                     pos += size
 
     def read(self, key):
-        crc, data, archive, offset, count = lookup(self.index, relative(key))
+        key = relative(key)
+        if key in self.loose:
+            return self.loose[key].read_bytes()
+        crc, data, archive, offset, count = lookup(self.index, key)
         if count:
             if archive == 0x7FFF:
                 path = self.game / "pak01_dir.vpk"
