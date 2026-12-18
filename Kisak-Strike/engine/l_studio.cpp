@@ -570,7 +570,10 @@ class CColorMeshData
 public:
 	void DestroyResource()
 	{
-		g_pFileSystem->AsyncFinish( m_hAsyncControl, true );
+		// The completion callback can evict this entry on its final CacheUnlock.
+		// Waiting on the job from inside that callback would deadlock.
+		if ( !m_bColorMeshValid )
+			g_pFileSystem->AsyncFinish( m_hAsyncControl, true );
 		g_pFileSystem->AsyncRelease( m_hAsyncControl );
 
 		// release the array of meshes
@@ -4608,6 +4611,10 @@ bool CModelRender::LoadStaticPropColorData( IHandleEntity *pProp, DataCacheHandl
 	fileRequest.pData = NULL;
 	fileRequest.pszFilename = fileName;
 	fileRequest.nOffset = 0;
+#if defined(OSX) && defined(DX_TO_GL_ABSTRACTION)
+	// Neither macOS backend permits concurrent mutations of the device's VB pool.
+	bD3DDeviceThreadSafe = false;
+#endif
 	fileRequest.flags = bD3DDeviceThreadSafe ? 0 : FSASYNC_FLAGS_SYNC;
 	fileRequest.nBytes = 0;
 
@@ -4643,11 +4650,23 @@ bool CModelRender::UpdateStaticPropColorData( IHandleEntity *pProp, ModelInstanc
 
 #ifndef DEDICATED
 	// find or allocate color meshes
-	CColorMeshData *pColorMeshData = FindOrCreateStaticPropColorData( handle );
-	if ( !pColorMeshData || pColorMeshData->m_hAsyncControl )
+	if ( !FindOrCreateStaticPropColorData( handle ) )
+		return false;
+
+	// Keep the mesh alive across cache activity, including synchronous IO
+	// callbacks that can unlock the entry before AsyncRead publishes its handle.
+	const DataCacheHandle_t meshHandle = m_ModelInstances[handle].m_ColorMeshHandle;
+	CColorMeshData *pColorMeshData = CacheLock( meshHandle );
+	if ( !pColorMeshData )
+		return false;
+	struct MeshLock
 	{
-		return pColorMeshData != NULL;
-	}
+		CModelRender *owner;
+		DataCacheHandle_t handle;
+		~MeshLock() { owner->CacheUnlock( handle ); }
+	} lock = { this, meshHandle };
+	if ( pColorMeshData->m_hAsyncControl )
+		return true;
 
 	// HACK: on PC, VB creation can fail due to device loss
 	if ( IsPC() && pColorMeshData->m_bHasInvalidVB )
