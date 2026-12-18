@@ -368,13 +368,14 @@ static void ReserveChatSpace( float size )
     {
         if( size > 0 )
         {
-            chat->m_pInstance->SetProperty( "top", "auto" );
-            chat->m_pInstance->SetProperty( Rml::PropertyId::Bottom, Rml::Property( 0.72f * size, Rml::Property::PX ) );
+            // The stock chat document uses top: 79% and auto margins. A bottom
+            // anchor includes those margins and can push the chat over the radar.
+            const float y = 0.79f * RocketUI()->AccessHudContext()->GetDimensions().y - 0.66f * size;
+            chat->m_pInstance->SetProperty( Rml::PropertyId::Top, Rml::Property( y, Rml::Property::PX ) );
         }
         else
         {
             chat->m_pInstance->RemoveProperty( Rml::PropertyId::Top );
-            chat->m_pInstance->RemoveProperty( Rml::PropertyId::Bottom );
         }
     }
 }
