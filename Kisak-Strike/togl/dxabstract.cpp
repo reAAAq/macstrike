@@ -20,6 +20,13 @@
 	extern ILauncherMgr *g_pLauncherMgr;
 #endif
 
+#ifdef OSX
+	#include "SDL.h"
+	#include "tometal/tometal.h"
+	#include "../tometal/metal_context.h"
+	#include "../tometal/metal_buffer.h"
+#endif
+
 #include "tier0/icommandline.h"
 #include "tier0/memdbgon.h"
 
@@ -539,10 +546,8 @@ HRESULT IDirect3DTexture9::GetSurfaceLevel(UINT Level,IDirect3DSurface9** ppSurf
 HRESULT IDirect3DDevice9::CreateCubeTexture(UINT EdgeLength,UINT Levels,DWORD Usage,D3DFORMAT Format,D3DPOOL Pool,IDirect3DCubeTexture9** ppCubeTexture,VD3DHANDLE* pSharedHandle, char *pDebugLabel)
 {
 	GL_BATCH_PERF_CALL_TIMER;
-	Assert( m_ctx->m_nCurOwnerThreadId == ThreadGetCurrentId() );
+	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	GLMPRINTF((">-A-  IDirect3DDevice9::CreateCubeTexture"));
-
-	Assert( m_ctx->m_nCurOwnerThreadId == ThreadGetCurrentId() );
 
 	m_ObjectStats.m_nTotalTextures++;
 
@@ -738,7 +743,7 @@ HRESULT IDirect3DDevice9::CreateVolumeTexture(UINT Width,UINT Height,UINT Depth,
 	GLMPRINTF((">-A-  IDirect3DDevice9::CreateVolumeTexture"));
 	// set dxtex->m_restype to D3DRTYPE_VOLUMETEXTURE...
 
-	Assert( m_ctx->m_nCurOwnerThreadId == ThreadGetCurrentId() );
+	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 
 	m_ObjectStats.m_nTotalTextures++;
 
@@ -1074,6 +1079,13 @@ IDirect3D9::~IDirect3D9()
 UINT IDirect3D9::GetAdapterCount()
 {	
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( ToMetal_IsEnabled() )
+	{
+		int nDisplays = SDL_GetNumVideoDisplays();
+		return ( nDisplays > 0 ) ? (UINT)nDisplays : 1;
+	}
+#endif
 	GLMgr::NewGLMgr();				// init GL manager
 
 	GLMDisplayDB *db = GetDisplayDB();
@@ -1190,6 +1202,22 @@ HRESULT IDirect3D9::GetDeviceCaps(UINT Adapter, D3DDEVTYPE DeviceType, D3DCAPS9*
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	// Generally called from "CShaderDeviceMgrDx8::ComputeCapsFromD3D" in ShaderDeviceDX8.cpp
+#ifdef OSX
+	if ( ToMetal_IsEnabled() )
+	{
+		GLMRendererInfoFields metalInfo;
+		memset( &metalInfo, 0, sizeof( metalInfo ) );
+		metalInfo.m_hasGammaWrites = true;
+		metalInfo.m_cantAttachSRGB = false;
+		metalInfo.m_hasMixedAttachmentSizes = true;
+		metalInfo.m_hasNativeClipVertexMode = true;
+		metalInfo.m_hasOcclusionQuery = true;
+		metalInfo.m_maxAniso = 16;
+		metalInfo.m_maxSamples = 4;
+		FillD3DCaps9( metalInfo, pCaps );
+		return S_OK;
+	}
+#endif
 
 	// "Adapter" is used to index amongst the set of fake-adapters maintained in the display DB
 	GLMDisplayDB *db = GetDisplayDB();
@@ -1216,6 +1244,23 @@ HRESULT IDirect3D9::GetAdapterIdentifier( UINT Adapter, DWORD Flags, D3DADAPTER_
 	Assert( Flags == D3DENUM_WHQL_LEVEL );	// we're not handling any other queries than this yet
 	
 	Q_memset( pIdentifier, 0, sizeof(*pIdentifier) );
+
+#ifdef OSX
+	if ( ToMetal_IsEnabled() )
+	{
+		uint64_t vidMemBytes = 0;
+		ToMetal_FillAdapterInfo(
+			pIdentifier->Driver, sizeof( pIdentifier->Driver ),
+			pIdentifier->Description, sizeof( pIdentifier->Description ),
+			&vidMemBytes );
+		pIdentifier->VendorId = 0x106B; // Apple Inc.
+		pIdentifier->DeviceId = 0x0001;
+		pIdentifier->SubSysId = 0;
+		pIdentifier->Revision = 0;
+		pIdentifier->VideoMemory = vidMemBytes;
+		return S_OK;
+	}
+#endif
 
 	GLMDisplayDB *db = GetDisplayDB();
 	int glmRendererIndex = -1;
@@ -1302,15 +1347,21 @@ HRESULT IDirect3D9::CheckDeviceFormat(UINT Adapter,D3DDEVTYPE DeviceType,D3DFORM
 	//	FramebufferSRGB stuff.
 	//	basically a format is only allowed to have SRGB usage for writing, if you have the framebuffer SRGB extension.
 	//	so, check for that capability with GLM adapter db, and if it's not there, don't mark that bit as usable in any of our formats.
-	GLMDisplayDB *db = GetDisplayDB();
-	int glmRendererIndex = -1;
-	int glmDisplayIndex = -1;
-	
 	GLMRendererInfoFields	glmRendererInfo;
 	GLMDisplayInfoFields	glmDisplayInfo;
-	
-	bool dbresult = db->GetFakeAdapterInfo( Adapter, &glmRendererIndex, &glmDisplayIndex, &glmRendererInfo, &glmDisplayInfo ); (void)dbresult;
-	Assert (!dbresult);
+	memset( &glmRendererInfo, 0, sizeof( glmRendererInfo ) );
+	memset( &glmDisplayInfo, 0, sizeof( glmDisplayInfo ) );
+
+#ifdef OSX
+	if ( !ToMetal_IsEnabled() )
+#endif
+	{
+		GLMDisplayDB *db = GetDisplayDB();
+		int glmRendererIndex = -1;
+		int glmDisplayIndex = -1;
+		bool dbresult = db->GetFakeAdapterInfo( Adapter, &glmRendererIndex, &glmDisplayIndex, &glmRendererInfo, &glmDisplayInfo ); (void)dbresult;
+		Assert (!dbresult);
+	}
 
 	Assert ((Usage & knownUsageMask) == Usage);
 
@@ -1429,6 +1480,10 @@ HRESULT IDirect3D9::CheckDeviceFormat(UINT Adapter,D3DDEVTYPE DeviceType,D3DFORM
 						case	D3DFMT_NV_INTZ:
 						case	D3DFMT_NV_RAWZ:
 						case	D3DFMT_NV_NULL:
+#ifdef OSX
+							legalUsage = ToMetal_IsEnabled() ? D3DUSAGE_RENDERTARGET : 0;
+							break;
+#endif
 						case	D3DFMT_ATI_D16:
 						case	D3DFMT_ATI_D24S8:
 						case	D3DFMT_ATI_2N:
@@ -1494,6 +1549,15 @@ HRESULT IDirect3D9::CheckDeviceFormat(UINT Adapter,D3DDEVTYPE DeviceType,D3DFORM
 UINT IDirect3D9::GetAdapterModeCount(UINT Adapter,D3DFORMAT Format)
 {
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( ToMetal_IsEnabled() )
+	{
+		if ( Format != D3DFMT_X8R8G8B8 )
+			return 0;
+		int nModes = SDL_GetNumDisplayModes( (int)Adapter );
+		return ( nModes > 0 ) ? (UINT)nModes : 1;
+	}
+#endif
 	GLMPRINTF(( "-X- IDirect3D9::GetAdapterModeCount: Adapter=%d || Format=%8x:%s", Adapter, Format, GLMDecode(eD3D_FORMAT, Format) ));
 
 	uint modeCount=0;
@@ -1518,6 +1582,29 @@ UINT IDirect3D9::GetAdapterModeCount(UINT Adapter,D3DFORMAT Format)
 HRESULT IDirect3D9::EnumAdapterModes(UINT Adapter,D3DFORMAT Format,UINT Mode,D3DDISPLAYMODE* pMode)
 {
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( ToMetal_IsEnabled() )
+	{
+		SDL_DisplayMode sdlMode;
+		if ( SDL_GetDisplayMode( (int)Adapter, (int)Mode, &sdlMode ) != 0 )
+		{
+			if ( Mode == 0 && SDL_GetDesktopDisplayMode( 0, &sdlMode ) == 0 )
+			{
+				pMode->Width = sdlMode.w;
+				pMode->Height = sdlMode.h;
+				pMode->RefreshRate = sdlMode.refresh_rate ? sdlMode.refresh_rate : 60;
+				pMode->Format = Format;
+				return S_OK;
+			}
+			return D3DERR_NOTAVAILABLE;
+		}
+		pMode->Width = sdlMode.w;
+		pMode->Height = sdlMode.h;
+		pMode->RefreshRate = sdlMode.refresh_rate ? sdlMode.refresh_rate : 60;
+		pMode->Format = Format;
+		return S_OK;
+	}
+#endif
 	GLMPRINTF(( "-X- IDirect3D9::EnumAdapterModes:    Adapter=%d || Format=%8x:%s || Mode=%d", Adapter, Format, GLMDecode(eD3D_FORMAT, Format), Mode ));
 
 	Assert(Format==D3DFMT_X8R8G8B8);
@@ -1567,6 +1654,28 @@ HRESULT IDirect3D9::CheckDeviceType(UINT Adapter,D3DDEVTYPE DevType,D3DFORMAT Ad
 HRESULT IDirect3D9::GetAdapterDisplayMode(UINT Adapter,D3DDISPLAYMODE* pMode)
 {
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( ToMetal_IsEnabled() )
+	{
+		SDL_DisplayMode sdlMode;
+		if ( SDL_GetDesktopDisplayMode( (int)Adapter, &sdlMode ) != 0 )
+		{
+			if ( SDL_GetDesktopDisplayMode( 0, &sdlMode ) != 0 )
+			{
+				pMode->Width = 1280;
+				pMode->Height = 720;
+				pMode->RefreshRate = 60;
+				pMode->Format = D3DFMT_X8R8G8B8;
+				return S_OK;
+			}
+		}
+		pMode->Width = sdlMode.w;
+		pMode->Height = sdlMode.h;
+		pMode->RefreshRate = sdlMode.refresh_rate ? sdlMode.refresh_rate : 60;
+		pMode->Format = D3DFMT_X8R8G8B8;
+		return S_OK;
+	}
+#endif
 	// asking what the current mode is
 	GLMPRINTF(("-X- IDirect3D9::GetAdapterDisplayMode: Adapter=%d", Adapter ));
 
@@ -1634,6 +1743,22 @@ HRESULT IDirect3D9::CheckDepthStencilMatch(UINT Adapter,D3DDEVTYPE DeviceType,D3
 HRESULT IDirect3D9::CheckDeviceMultiSampleType( UINT Adapter,D3DDEVTYPE DeviceType,D3DFORMAT SurfaceFormat,BOOL Windowed,D3DMULTISAMPLE_TYPE MultiSampleType,DWORD* pQualityLevels )
 {
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( ToMetal_IsEnabled() )
+	{
+		if ( MultiSampleType == D3DMULTISAMPLE_NONE ||
+			 MultiSampleType == D3DMULTISAMPLE_2_SAMPLES ||
+			 MultiSampleType == D3DMULTISAMPLE_4_SAMPLES )
+		{
+			if ( pQualityLevels )
+				*pQualityLevels = 1;
+			return S_OK;
+		}
+		if ( pQualityLevels )
+			*pQualityLevels = 0;
+		return D3DERR_NOTAVAILABLE;
+	}
+#endif
 	GLMDisplayDB *db = GetDisplayDB();
 
 	int glmRendererIndex = -1;
@@ -1996,25 +2121,31 @@ HRESULT IDirect3DDevice9::CreateVertexBuffer(UINT Length,DWORD Usage,DWORD FVF,D
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GLMPRINTF(( ">-A- IDirect3DDevice9::CreateVertexBuffer" ));
-	Assert( m_ctx->m_nCurOwnerThreadId == ThreadGetCurrentId() );
+	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	
 	m_ObjectStats.m_nTotalVertexBuffers++;
 
 	IDirect3DVertexBuffer9 *newbuff = new IDirect3DVertexBuffer9;
 	
 	newbuff->m_device = this;
-	
 	newbuff->m_ctx = m_ctx;
 
-		// FIXME need to find home or use for the Usage, FVF, Pool values passed in
-	uint options = 0;
-	
-	if (Usage&D3DUSAGE_DYNAMIC)
+#ifdef OSX
+	if ( m_pMetalCtx )
 	{
-		options |= GLMBufferOptionDynamic;
+		newbuff->m_pMetalBuffer = new CMetalBuffer( m_pMetalCtx, kMetalVertexBuffer, Length, ( Usage & D3DUSAGE_DYNAMIC ) != 0 );
 	}
-	
-	newbuff->m_vtxBuffer = m_ctx->NewBuffer( kGLMVertexBuffer, Length, options  ) ;
+	else
+#endif
+	{
+		// FIXME need to find home or use for the Usage, FVF, Pool values passed in
+		uint options = 0;
+		if (Usage&D3DUSAGE_DYNAMIC)
+		{
+			options |= GLMBufferOptionDynamic;
+		}
+		newbuff->m_vtxBuffer = m_ctx->NewBuffer( kGLMVertexBuffer, Length, options  ) ;
+	}
 	
 	newbuff->m_vtxDesc.Type		= D3DRTYPE_VERTEXBUFFER;
 	newbuff->m_vtxDesc.Usage	= Usage;
@@ -2038,6 +2169,13 @@ IDirect3DVertexBuffer9::~IDirect3DVertexBuffer9()
 	{
 		m_device->ReleasedVertexBuffer( this );
 
+#ifdef OSX
+		if ( m_pMetalBuffer )
+		{
+			delete m_pMetalBuffer;
+			m_pMetalBuffer = NULL;
+		}
+#endif
 		if (m_ctx && m_vtxBuffer)
 		{
 			GLMPRINTF(( ">-A- ~IDirect3DVertexBuffer9 deleting m_vtxBuffer" ));
@@ -2056,6 +2194,18 @@ HRESULT IDirect3DVertexBuffer9::Lock(UINT OffsetToLock,UINT SizeToLock,void** pp
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( m_device );
 	tmZoneFiltered( TELEMETRY_LEVEL2, 25, TMZF_NONE, "VB Lock" );
+
+#ifdef OSX
+	if ( m_pMetalBuffer )
+	{
+		*ppbData = m_pMetalBuffer->Lock(
+			OffsetToLock,
+			SizeToLock,
+			( Flags & D3DLOCK_DISCARD ) != 0,
+			( Flags & D3DLOCK_NOOVERWRITE ) != 0 );
+		return S_OK;
+	}
+#endif
 
 	// FIXME would be good to have "can't lock twice" logic
 
@@ -2081,6 +2231,14 @@ HRESULT IDirect3DVertexBuffer9::Unlock()
 	
 	tmZoneFiltered( TELEMETRY_LEVEL2, 25, TMZF_NONE, "VB Unlock" );
 
+#ifdef OSX
+	if ( m_pMetalBuffer )
+	{
+		m_pMetalBuffer->Unlock();
+		return S_OK;
+	}
+#endif
+
 	m_vtxBuffer->Unlock();
 	return S_OK;
 }
@@ -2090,6 +2248,14 @@ void IDirect3DVertexBuffer9::UnlockActualSize( uint nActualSize, const void *pAc
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( m_device );
 	tmZoneFiltered( TELEMETRY_LEVEL2, 25, TMZF_NONE, "VB UnlockActualSize" );
+
+#ifdef OSX
+	if ( m_pMetalBuffer )
+	{
+		m_pMetalBuffer->Unlock( (int32_t)nActualSize, pActualData );
+		return;
+	}
+#endif
 
 	m_vtxBuffer->Unlock( nActualSize, pActualData );
 }
@@ -2120,16 +2286,23 @@ HRESULT IDirect3DDevice9::CreateIndexBuffer(UINT Length,DWORD Usage,D3DFORMAT Fo
 	newbuff->m_restype = D3DRTYPE_INDEXBUFFER;		//	hmmmmmmm why are we not derived from d3dresource..
 		
 	newbuff->m_ctx = m_ctx;
-	
-		// FIXME need to find home or use for the Usage, Format, Pool values passed in
-	uint options = 0;
-	
-	if (Usage&D3DUSAGE_DYNAMIC)
-	{
-		options |= GLMBufferOptionDynamic;
-	}
 
-	newbuff->m_idxBuffer = m_ctx->NewBuffer( kGLMIndexBuffer, Length, options ) ;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		newbuff->m_pMetalBuffer = new CMetalBuffer( m_pMetalCtx, kMetalIndexBuffer, Length, ( Usage & D3DUSAGE_DYNAMIC ) != 0 );
+	}
+	else
+#endif
+	{
+		// FIXME need to find home or use for the Usage, Format, Pool values passed in
+		uint options = 0;
+		if (Usage&D3DUSAGE_DYNAMIC)
+		{
+			options |= GLMBufferOptionDynamic;
+		}
+		newbuff->m_idxBuffer = m_ctx->NewBuffer( kGLMIndexBuffer, Length, options ) ;
+	}
 	
 	newbuff->m_idxDesc.Format	= Format;
 	newbuff->m_idxDesc.Type		= D3DRTYPE_INDEXBUFFER;
@@ -2154,6 +2327,13 @@ IDirect3DIndexBuffer9::~IDirect3DIndexBuffer9()
 	{
 		m_device->ReleasedIndexBuffer( this );
 
+#ifdef OSX
+		if ( m_pMetalBuffer )
+		{
+			delete m_pMetalBuffer;
+			m_pMetalBuffer = NULL;
+		}
+#endif
 		if (m_ctx && m_idxBuffer)
 		{
 			GLMPRINTF(( ">-A- ~IDirect3DIndexBuffer9 deleting m_idxBuffer" ));
@@ -2177,6 +2357,18 @@ HRESULT IDirect3DIndexBuffer9::Lock(UINT OffsetToLock,UINT SizeToLock,void** ppb
 	// FIXME would be good to have "can't lock twice" logic
 
 	tmZoneFiltered( TELEMETRY_LEVEL2, 25, TMZF_NONE, "IB Lock" );
+
+#ifdef OSX
+	if ( m_pMetalBuffer )
+	{
+		*ppbData = m_pMetalBuffer->Lock(
+			OffsetToLock,
+			SizeToLock,
+			( Flags & D3DLOCK_DISCARD ) != 0,
+			( Flags & D3DLOCK_NOOVERWRITE ) != 0 );
+		return S_OK;
+	}
+#endif
 	
 	GLMBuffLockParams lockreq;
 	lockreq.m_nOffset		= OffsetToLock;
@@ -2196,6 +2388,14 @@ HRESULT IDirect3DIndexBuffer9::Unlock()
 
 	tmZoneFiltered( TELEMETRY_LEVEL2, 25, TMZF_NONE, "IB Unlock" );
 
+#ifdef OSX
+	if ( m_pMetalBuffer )
+	{
+		m_pMetalBuffer->Unlock();
+		return S_OK;
+	}
+#endif
+
 	m_idxBuffer->Unlock();
 
 	return S_OK;
@@ -2206,6 +2406,14 @@ void IDirect3DIndexBuffer9::UnlockActualSize( uint nActualSize, const void *pAct
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( m_device );
 	tmZoneFiltered( TELEMETRY_LEVEL2, 25, TMZF_NONE, "IB UnlockActualSize" );
+
+#ifdef OSX
+	if ( m_pMetalBuffer )
+	{
+		m_pMetalBuffer->Unlock( (int32_t)nActualSize, pActualData );
+		return;
+	}
+#endif
 
 	m_idxBuffer->Unlock( nActualSize, pActualData );
 }
@@ -2300,6 +2508,10 @@ HRESULT	IDirect3DDevice9::Create( IDirect3DDevice9Params *params )
 	m_params = *params;
 
 	m_ctx = NULL;
+	m_pMetalCtx = NULL;
+	m_nMetalOwnerThreadId = ThreadGetCurrentId();
+	m_pFBOs = NULL;
+	m_pDummy_vtx_buffer = NULL;
 		
 	V_memset( m_pRenderTargets, 0, sizeof( m_pRenderTargets ) );
 	m_pDepthStencil = NULL;
@@ -2318,6 +2530,80 @@ HRESULT	IDirect3DDevice9::Create( IDirect3DDevice9Params *params )
 	m_pixelShader = NULL;
 
 	m_pVertDecl = NULL;
+
+#ifdef OSX
+	if ( ToMetal_IsEnabled() )
+	{
+		MetalPresentConfig metalCfg;
+		memset( &metalCfg, 0, sizeof( metalCfg ) );
+		metalCfg.backBufferWidth = params->m_presentationParameters.BackBufferWidth;
+		metalCfg.backBufferHeight = params->m_presentationParameters.BackBufferHeight;
+		metalCfg.backBufferFormat = (uint32_t)params->m_presentationParameters.BackBufferFormat;
+		metalCfg.autoDepthStencilFormat = (uint32_t)params->m_presentationParameters.AutoDepthStencilFormat;
+		metalCfg.multiSampleCount = (uint32_t)params->m_presentationParameters.MultiSampleType;
+		metalCfg.bWindowed = ( params->m_presentationParameters.Windowed != 0 );
+		metalCfg.bVsync = ( params->m_presentationParameters.PresentationInterval != D3DPRESENT_INTERVAL_IMMEDIATE );
+		metalCfg.bEnableAutoDepthStencil = ( params->m_presentationParameters.EnableAutoDepthStencil != 0 );
+		metalCfg.pMetalLayer = g_pLauncherMgr ? g_pLauncherMgr->QueryInterface( "SDLMgrMetalLayer001" ) : NULL;
+
+		m_pMetalCtx = new CMetalContext();
+		if ( !m_pMetalCtx->Init( metalCfg ) )
+		{
+			delete m_pMetalCtx;
+			m_pMetalCtx = NULL;
+			return (HRESULT)-1;
+		}
+
+		result = this->CreateRenderTarget(
+			m_params.m_presentationParameters.BackBufferWidth,
+			m_params.m_presentationParameters.BackBufferHeight,
+			m_params.m_presentationParameters.BackBufferFormat,
+			m_params.m_presentationParameters.MultiSampleType,
+			m_params.m_presentationParameters.MultiSampleQuality,
+			true,
+			&m_pDefaultColorSurface,
+			NULL,
+			"InternalRT0" );
+		if ( result != S_OK )
+			return result;
+
+		result = this->SetRenderTarget( 0, m_pDefaultColorSurface );
+		if ( result != S_OK )
+			return result;
+
+		if ( m_params.m_presentationParameters.EnableAutoDepthStencil )
+		{
+			result = this->CreateDepthStencilSurface(
+				m_params.m_presentationParameters.BackBufferWidth,
+				m_params.m_presentationParameters.BackBufferHeight,
+				m_params.m_presentationParameters.AutoDepthStencilFormat,
+				m_params.m_presentationParameters.MultiSampleType,
+				m_params.m_presentationParameters.MultiSampleQuality,
+				TRUE,
+				&m_pDefaultDepthStencilSurface,
+				NULL );
+			if ( result != S_OK )
+				return result;
+
+			result = this->SetDepthStencilSurface( m_pDefaultDepthStencilSurface );
+			if ( result != S_OK )
+				return result;
+		}
+
+		memset( &this->gl, 0, sizeof( this->gl ) );
+		gl.m_ViewportBox.x = 0;
+		gl.m_ViewportBox.y = 0;
+		gl.m_ViewportBox.width = m_params.m_presentationParameters.BackBufferWidth;
+		gl.m_ViewportBox.height = m_params.m_presentationParameters.BackBufferHeight;
+		gl.m_ViewportBox.widthheight = m_params.m_presentationParameters.BackBufferWidth | ( m_params.m_presentationParameters.BackBufferHeight << 16 );
+		gl.m_ViewportDepthRange.flNear = 0.0f;
+		gl.m_ViewportDepthRange.flFar = 1.0f;
+
+		RenderedSize( m_params.m_presentationParameters.BackBufferWidth, m_params.m_presentationParameters.BackBufferHeight, true );
+		g_nTotalDrawsOrClears = 0;
+		return S_OK;
+	}
+#endif
 			
 	//============================================================================
 	// param block for GLM context create
@@ -2495,7 +2781,12 @@ HRESULT	IDirect3DDevice9::Create( IDirect3DDevice9Params *params )
 }
 
 IDirect3DDevice9::IDirect3DDevice9() :
-	m_nValidMarker( D3D_DEVICE_VALID_MARKER )
+	m_nValidMarker( D3D_DEVICE_VALID_MARKER ),
+	m_ctx( NULL ),
+	m_pMetalCtx( NULL ),
+	m_nMetalOwnerThreadId( 0 ),
+	m_pFBOs( NULL ),
+	m_pDummy_vtx_buffer( NULL )
 {
 }
 IDirect3DDevice9::~IDirect3DDevice9()
@@ -2538,8 +2829,18 @@ IDirect3DDevice9::~IDirect3DDevice9()
 	if ( m_ObjectStats.m_nTotalSurfaces ) ConMsg( "Leaking %i surfaces\n", m_ObjectStats.m_nTotalSurfaces );
 	if ( m_ObjectStats.m_nTotalQueries ) ConMsg( "Leaking %i queries\n", m_ObjectStats.m_nTotalQueries );
 	if ( m_ObjectStats.m_nTotalRenderTargets ) ConMsg( "Leaking %i render targets\n", m_ObjectStats.m_nTotalRenderTargets );
-	GLMgr::aGLMgr()->DelContext( m_ctx );
-	m_ctx = NULL;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		delete m_pMetalCtx;
+		m_pMetalCtx = NULL;
+	}
+#endif
+	if ( m_ctx )
+	{
+		GLMgr::aGLMgr()->DelContext( m_ctx );
+		m_ctx = NULL;
+	}
 	m_nValidMarker = 0xDEADBEEF;
 }
 
@@ -2573,6 +2874,81 @@ HRESULT IDirect3DDevice9::Reset(D3DPRESENT_PARAMETERS* pPresentationParameters)
 		pPresentationParameters->BackBufferCount,
 		pPresentationParameters->MultiSampleType,
 		pPresentationParameters->MultiSampleQuality );
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_params.m_presentationParameters = *pPresentationParameters;
+		if ( m_pDefaultColorSurface )
+		{
+			m_pDefaultColorSurface->Release( 0, "IDirect3DDevice9::Reset public release color surface" );
+			m_pDefaultColorSurface = NULL;
+		}
+		if ( m_pDefaultDepthStencilSurface )
+		{
+			m_pDefaultDepthStencilSurface->Release( 0, "IDirect3DDevice9::Reset public release depthstencil surface" );
+			m_pDefaultDepthStencilSurface = NULL;
+		}
+		this->SetDepthStencilSurface( NULL );
+		this->SetRenderTarget( 0, NULL );
+
+		MetalPresentConfig metalCfg;
+		memset( &metalCfg, 0, sizeof( metalCfg ) );
+		metalCfg.backBufferWidth = pPresentationParameters->BackBufferWidth;
+		metalCfg.backBufferHeight = pPresentationParameters->BackBufferHeight;
+		metalCfg.backBufferFormat = (uint32_t)pPresentationParameters->BackBufferFormat;
+		metalCfg.autoDepthStencilFormat = (uint32_t)pPresentationParameters->AutoDepthStencilFormat;
+		metalCfg.multiSampleCount = (uint32_t)pPresentationParameters->MultiSampleType;
+		metalCfg.bWindowed = ( pPresentationParameters->Windowed != 0 );
+		metalCfg.bVsync = ( pPresentationParameters->PresentationInterval != D3DPRESENT_INTERVAL_IMMEDIATE );
+		metalCfg.bEnableAutoDepthStencil = ( pPresentationParameters->EnableAutoDepthStencil != 0 );
+		metalCfg.pMetalLayer = g_pLauncherMgr ? g_pLauncherMgr->QueryInterface( "SDLMgrMetalLayer001" ) : NULL;
+
+		m_pMetalCtx->Reset( metalCfg );
+
+		result = this->CreateRenderTarget(
+			pPresentationParameters->BackBufferWidth,
+			pPresentationParameters->BackBufferHeight,
+			pPresentationParameters->BackBufferFormat,
+			pPresentationParameters->MultiSampleType,
+			pPresentationParameters->MultiSampleQuality,
+			true,
+			&m_pDefaultColorSurface,
+			NULL,
+			"InternalRT0" );
+		if ( result != S_OK )
+			return result;
+
+		this->SetRenderTarget( 0, m_pDefaultColorSurface );
+
+		if ( pPresentationParameters->EnableAutoDepthStencil )
+		{
+			result = this->CreateDepthStencilSurface(
+				pPresentationParameters->BackBufferWidth,
+				pPresentationParameters->BackBufferHeight,
+				pPresentationParameters->AutoDepthStencilFormat,
+				pPresentationParameters->MultiSampleType,
+				pPresentationParameters->MultiSampleQuality,
+				TRUE,
+				&m_pDefaultDepthStencilSurface,
+				NULL );
+			if ( result != S_OK )
+				return result;
+			this->SetDepthStencilSurface( m_pDefaultDepthStencilSurface );
+		}
+
+		gl.m_ViewportBox.x = 0;
+		gl.m_ViewportBox.y = 0;
+		gl.m_ViewportBox.width = pPresentationParameters->BackBufferWidth;
+		gl.m_ViewportBox.height = pPresentationParameters->BackBufferHeight;
+		gl.m_ViewportBox.widthheight = pPresentationParameters->BackBufferWidth | ( pPresentationParameters->BackBufferHeight << 16 );
+		gl.m_ViewportDepthRange.flNear = 0.0f;
+		gl.m_ViewportDepthRange.flFar = 1.0f;
+
+		RenderedSize( pPresentationParameters->BackBufferWidth, pPresentationParameters->BackBufferHeight, true );
+		return S_OK;
+	}
+#endif
 
 	//------------------------------------------------------------------------------- absorb new presentation params..
 	
@@ -2724,11 +3100,19 @@ HRESULT IDirect3DDevice9::SetViewport(CONST D3DVIEWPORT9* pViewport)
 	gl.m_ViewportBox.height	= pViewport->Height;	
 
 	gl.m_ViewportBox.widthheight = pViewport->Width | ( pViewport->Height << 16 );
-
-	m_ctx->WriteViewportBox( &gl.m_ViewportBox );
-
 	gl.m_ViewportDepthRange.flNear	=	pViewport->MinZ;
 	gl.m_ViewportDepthRange.flFar	=	pViewport->MaxZ;
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		MetalViewportState vp = { pViewport->X, pViewport->Y, pViewport->Width, pViewport->Height, pViewport->MinZ, pViewport->MaxZ };
+		m_pMetalCtx->SetViewport( vp );
+		return S_OK;
+	}
+#endif
+
+	m_ctx->WriteViewportBox( &gl.m_ViewportBox );
 	m_ctx->WriteViewportDepthRange( &gl.m_ViewportDepthRange );
 
 	return S_OK;
@@ -2758,6 +3142,13 @@ HRESULT IDirect3DDevice9::BeginScene()
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->BeginScene();
+		return S_OK;
+	}
+#endif
 	m_ctx->BeginFrame();
 
 	return S_OK;
@@ -2767,6 +3158,13 @@ HRESULT IDirect3DDevice9::EndScene()
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->EndScene();
+		return S_OK;
+	}
+#endif
 	m_ctx->EndFrame();
 	return S_OK;
 }
@@ -2839,7 +3237,7 @@ void IDirect3DDevice9::DumpStatsToConsole( const CCommand *pArgs )
 	}
 #endif
 	ConMsg( "Totals:\n" );
-	m_ObjectStats.m_nTotalFBOs = m_pFBOs->Count();
+	m_ObjectStats.m_nTotalFBOs = m_pFBOs ? m_pFBOs->Count() : 0;
 	PrintObjectStats( m_ObjectStats );
 	ObjectStats_t delta( m_ObjectStats );
 	delta -= m_PrevObjectStats;
@@ -2909,6 +3307,15 @@ HRESULT IDirect3DDevice9::Present(CONST RECT* pSourceRect,CONST RECT* pDestRect,
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 			
 	TOGL_NULL_DEVICE_CHECK;
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->Present( m_pDefaultColorSurface ? m_pDefaultColorSurface->m_pMetalTex : NULL );
+		g_nTotalDrawsOrClears = 0;
+		return S_OK;
+	}
+#endif
 
 	if ( m_bFBODirty )
 	{
@@ -3338,6 +3745,26 @@ HRESULT IDirect3DDevice9::SetRenderTarget(DWORD RenderTargetIndex,IDirect3DSurfa
 	
 	m_bFBODirty = true;
 
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetColorTarget(
+			RenderTargetIndex,
+			pRenderTarget ? pRenderTarget->m_pMetalTex : NULL,
+			pRenderTarget ? (uint32_t)pRenderTarget->m_face : 0,
+			pRenderTarget ? (uint32_t)pRenderTarget->m_mip : 0 );
+		if ( RenderTargetIndex == 0 && pRenderTarget )
+		{
+			gl.m_ViewportBox.x = 0;
+			gl.m_ViewportBox.y = 0;
+			gl.m_ViewportBox.width = pRenderTarget->m_desc.Width;
+			gl.m_ViewportBox.height = pRenderTarget->m_desc.Height;
+			gl.m_ViewportBox.widthheight = pRenderTarget->m_desc.Width | ( pRenderTarget->m_desc.Height << 16 );
+		}
+		return S_OK;
+	}
+#endif
+
 /*
 	if (!pRenderTarget)
 	{		
@@ -3527,6 +3954,17 @@ HRESULT IDirect3DDevice9::SetDepthStencilSurface( IDirect3DSurface9* pNewZStenci
 	m_pDepthStencil = pNewZStencil;
 
 	m_bFBODirty = true;
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetDepthTarget(
+			pNewZStencil ? pNewZStencil->m_pMetalTex : NULL,
+			pNewZStencil ? (uint32_t)pNewZStencil->m_face : 0,
+			pNewZStencil ? (uint32_t)pNewZStencil->m_mip : 0 );
+		return S_OK;
+	}
+#endif
 		
 	return result;
 }
@@ -4054,6 +4492,14 @@ HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetPixelShader( pShader ? pShader->m_pMetalShader : NULL );
+		m_pixelShader = pShader;
+		return S_OK;
+	}
+#endif
 	
 	m_ctx->SetFragmentProgram( pShader ? pShader->m_pixProgram : NULL );
 	m_pixelShader = pShader;
@@ -4066,13 +4512,11 @@ HRESULT IDirect3DDevice9::SetPixelShaderConstantFNonInline(UINT StartRegister,CO
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	TOGL_NULL_DEVICE_CHECK;
-#if 0
-	const uint nRegToWatch = 3;
-	if ( ( ( StartRegister + Vector4fCount ) > nRegToWatch ) && ( StartRegister <= nRegToWatch ) )
+#ifdef OSX
+	if ( m_pMetalCtx )
 	{
-		char buf[256];
-		V_snprintf( buf, sizeof(buf ), "-- %f %f %f %f\n", pConstantData[(nRegToWatch - StartRegister)*4+0], pConstantData[(nRegToWatch - StartRegister)*4+1], pConstantData[(nRegToWatch - StartRegister)*4+2], pConstantData[(nRegToWatch - StartRegister)*4+3] );
-		Plat_DebugString( buf );
+		m_pMetalCtx->SetPixelShaderConstantF( StartRegister, pConstantData, Vector4fCount );
+		return S_OK;
 	}
 #endif
 	m_ctx->SetProgramParametersF( kGLMFragmentProgram, StartRegister, (float *)pConstantData, Vector4fCount );
@@ -4084,6 +4528,13 @@ HRESULT IDirect3DDevice9::SetPixelShaderConstantB(UINT StartRegister,CONST BOOL*
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	TOGL_NULL_DEVICE_CHECK;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetPixelShaderConstantB( StartRegister, (const int32_t *)pConstantData, BoolCount );
+		return S_OK;
+	}
+#endif
 	m_ctx->SetProgramParametersB( kGLMFragmentProgram, StartRegister, (int *)pConstantData, BoolCount );
 	return S_OK;
 }
@@ -4093,6 +4544,13 @@ HRESULT IDirect3DDevice9::SetPixelShaderConstantI(UINT StartRegister,CONST int* 
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	TOGL_NULL_DEVICE_CHECK;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetPixelShaderConstantI( StartRegister, (const int32_t *)pConstantData, Vector4iCount );
+		return S_OK;
+	}
+#endif
 	GLMPRINTF(("-X- Ignoring IDirect3DDevice9::SetPixelShaderConstantI call, count was %d", Vector4iCount ));
 //	m_ctx->SetProgramParametersI( kGLMFragmentProgram, StartRegister, pConstantData, Vector4iCount );
 	return S_OK;
@@ -4303,6 +4761,14 @@ HRESULT IDirect3DDevice9::SetVertexShaderNonInline(IDirect3DVertexShader9* pShad
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetVertexShader( pShader ? pShader->m_pMetalShader : NULL );
+		m_vertexShader = pShader;
+		return S_OK;
+	}
+#endif
 	m_ctx->SetVertexProgram( pShader ? pShader->m_vtxProgram : NULL );
 	m_vertexShader = pShader;
 	return S_OK;
@@ -4313,6 +4779,13 @@ HRESULT IDirect3DDevice9::SetVertexShaderConstantFNonInline(UINT StartRegister,C
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	TOGL_NULL_DEVICE_CHECK;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetVertexShaderConstantF( StartRegister, pConstantData, Vector4fCount );
+		return S_OK;
+	}
+#endif
 	m_ctx->SetProgramParametersF( kGLMVertexProgram, StartRegister, (float *)pConstantData, Vector4fCount );
 	return S_OK;
 }
@@ -4322,6 +4795,13 @@ HRESULT IDirect3DDevice9::SetVertexShaderConstantBNonInline(UINT StartRegister,C
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	TOGL_NULL_DEVICE_CHECK;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetVertexShaderConstantB( StartRegister, (const int32_t *)pConstantData, BoolCount );
+		return S_OK;
+	}
+#endif
 	m_ctx->SetProgramParametersB( kGLMVertexProgram, StartRegister, (int *)pConstantData, BoolCount );
 	return S_OK;
 }
@@ -4331,6 +4811,13 @@ HRESULT IDirect3DDevice9::SetVertexShaderConstantINonInline(UINT StartRegister,C
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	TOGL_NULL_DEVICE_CHECK;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetVertexShaderConstantI( StartRegister, (const int32_t *)pConstantData, Vector4iCount );
+		return S_OK;
+	}
+#endif
 	m_ctx->SetProgramParametersI( kGLMVertexProgram, StartRegister, (int *)pConstantData, Vector4iCount );
 	return S_OK;
 }
@@ -4345,6 +4832,10 @@ HRESULT IDirect3DDevice9::SetVertexShaderConstantINonInline(UINT StartRegister,C
 HRESULT IDirect3DDevice9::LinkShaderPair( IDirect3DVertexShader9* vs, IDirect3DPixelShader9* ps )
 {
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( m_pMetalCtx )
+		return S_OK;
+#endif
 	// these are really GLSL "shaders" not "programs" but the old reference to "program" persists due to the assembler heritage
 	if (vs->m_vtxProgram && ps->m_pixProgram)
 	{
@@ -4356,6 +4847,10 @@ HRESULT IDirect3DDevice9::LinkShaderPair( IDirect3DVertexShader9* vs, IDirect3DP
 HRESULT IDirect3DDevice9::ValidateShaderPair( IDirect3DVertexShader9* vs, IDirect3DPixelShader9* ps )
 {
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( m_pMetalCtx )
+		return S_OK;
+#endif
 	// these are really GLSL "shaders" not "programs" but the old reference to "program" persists due to the assembler heritage
 	if (vs->m_vtxProgram && ps->m_pixProgram)
 	{
@@ -4369,6 +4864,14 @@ HRESULT IDirect3DDevice9::ValidateShaderPair( IDirect3DVertexShader9* vs, IDirec
 HRESULT IDirect3DDevice9::QueryShaderPair( int index, GLMShaderPairInfo *infoOut )
 {
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		if ( infoOut )
+			memset( infoOut, 0, sizeof( *infoOut ) );
+		return E_FAIL;
+	}
+#endif
 	// these are really GLSL "shaders" not "programs" ...
 
 	m_ctx->QueryShaderPair( index, infoOut );
@@ -4465,11 +4968,58 @@ HRESULT IDirect3DDevice9::CreateVertexDeclaration(CONST D3DVERTEXELEMENT9* pVert
 			break;
 			
 			case D3DDECLTYPE_SHORT2:
-				// pass 2 US's but we know this is out of order compared to D3DCOLOR data
 				elem->m_gldecl.m_nCompCount = 2; elem->m_gldecl.m_datatype = GL_SHORT;
-
 				elem->m_gldecl.m_normalized = 0;
 				bytes = 4;
+			break;
+
+			case D3DDECLTYPE_SHORT4:
+				elem->m_gldecl.m_nCompCount = 4; elem->m_gldecl.m_datatype = GL_SHORT;
+				elem->m_gldecl.m_normalized = 0;
+				bytes = 8;
+			break;
+
+			case D3DDECLTYPE_SHORT2N:
+				elem->m_gldecl.m_nCompCount = 2; elem->m_gldecl.m_datatype = GL_SHORT;
+				elem->m_gldecl.m_normalized = 1;
+				bytes = 4;
+			break;
+
+			case D3DDECLTYPE_SHORT4N:
+				elem->m_gldecl.m_nCompCount = 4; elem->m_gldecl.m_datatype = GL_SHORT;
+				elem->m_gldecl.m_normalized = 1;
+				bytes = 8;
+			break;
+
+			case D3DDECLTYPE_USHORT2N:
+				elem->m_gldecl.m_nCompCount = 2; elem->m_gldecl.m_datatype = GL_UNSIGNED_SHORT;
+				elem->m_gldecl.m_normalized = 1;
+				bytes = 4;
+			break;
+
+			case D3DDECLTYPE_USHORT4N:
+				elem->m_gldecl.m_nCompCount = 4; elem->m_gldecl.m_datatype = GL_UNSIGNED_SHORT;
+				elem->m_gldecl.m_normalized = 1;
+				bytes = 8;
+			break;
+
+			case D3DDECLTYPE_UDEC3:
+			case D3DDECLTYPE_DEC3N:
+				elem->m_gldecl.m_nCompCount = 3; elem->m_gldecl.m_datatype = GL_INT;
+				elem->m_gldecl.m_normalized = ( elem->m_dxdecl.Type == D3DDECLTYPE_DEC3N );
+				bytes = 4;
+			break;
+
+			case D3DDECLTYPE_FLOAT16_2:
+				elem->m_gldecl.m_nCompCount = 2; elem->m_gldecl.m_datatype = GL_HALF_FLOAT_ARB;
+				elem->m_gldecl.m_normalized = 0;
+				bytes = 4;
+			break;
+
+			case D3DDECLTYPE_FLOAT16_4:
+				elem->m_gldecl.m_nCompCount = 4; elem->m_gldecl.m_datatype = GL_HALF_FLOAT_ARB;
+				elem->m_gldecl.m_normalized = 0;
+				bytes = 8;
 			break;
 			
 			default:	DXABSTRACT_BREAK_ON_ERROR(); return D3DERR_INVALIDCALL; break;
@@ -4541,6 +5091,25 @@ HRESULT IDirect3DDevice9::CreateVertexDeclaration(CONST D3DVERTEXELEMENT9* pVert
 		}
 		decl9->m_VertexAttribDescToStreamIndex[ nPackedVertexAttribDesc ] = j;
 	}
+
+	// Precompute 64-bit FNV-1a vertex declaration hash for O(1) Metal PSO lookup
+	uint64 h = 14695981039346656037ULL;
+	for ( uint j = 0; j < decl9->m_elemCount; ++j )
+	{
+		const D3DVERTEXELEMENT9_GL &e = decl9->m_elements[j];
+		const uint32 words[4] = {
+			( (uint32)e.m_dxdecl.Stream << 16 ) | (uint32)e.m_dxdecl.Offset,
+			( (uint32)e.m_dxdecl.Type << 16 ) | ( (uint32)e.m_dxdecl.Usage << 8 ) | (uint32)e.m_dxdecl.UsageIndex,
+			(uint32)e.m_gldecl.m_offset,
+			(uint32)e.m_gldecl.m_stride
+		};
+		for ( int w = 0; w < 4; ++w )
+		{
+			h ^= (uint64)words[w];
+			h *= 1099511628211ULL;
+		}
+	}
+	decl9->m_nMetalDeclHash = h;
 	
 	*ppDecl = decl9;
 	
@@ -4561,6 +5130,12 @@ HRESULT IDirect3DDevice9::SetVertexDeclarationNonInline(IDirect3DVertexDeclarati
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	m_pVertDecl = pDecl;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetVertexDeclaration( pDecl );
+	}
+#endif
 	return S_OK;
 }
 
@@ -4595,6 +5170,22 @@ HRESULT IDirect3DDevice9::SetStreamSourceNonInline(UINT StreamNumber,IDirect3DVe
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	Assert( StreamNumber < D3D_MAX_STREAMS );
 	Assert( ( Stride & 3 ) == 0 ); // we support non-DWORD aligned strides, but on some drivers (like AMD's) perf goes off a cliff 
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		if ( !pStreamData )
+		{
+			OffsetInBytes = 0;
+			Stride = 0;
+		}
+		m_streams[ StreamNumber ].m_vtxBuffer = pStreamData;
+		m_streams[ StreamNumber ].m_offset = OffsetInBytes;
+		m_streams[ StreamNumber ].m_stride = Stride;
+		m_pMetalCtx->SetStreamSource( StreamNumber, pStreamData ? pStreamData->m_pMetalBuffer : NULL, OffsetInBytes, Stride );
+		return S_OK;
+	}
+#endif
 
 	// perfectly legal to see a vertex buffer of NULL get passed in here.
 	// so we need an array to track these.
@@ -4636,6 +5227,13 @@ HRESULT IDirect3DDevice9::SetIndicesNonInline(IDirect3DIndexBuffer9* pIndexData)
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	// just latch it.
 	m_indices.m_idxBuffer = pIndexData;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		const bool bIdx32 = pIndexData && ( pIndexData->m_idxDesc.Format == D3DFMT_INDEX32 );
+		m_pMetalCtx->SetIndices( pIndexData ? pIndexData->m_pMetalBuffer : NULL, bIdx32 );
+	}
+#endif
 
 	return S_OK;
 }
@@ -4649,7 +5247,18 @@ HRESULT IDirect3DDevice9::SetIndicesNonInline(IDirect3DIndexBuffer9* pIndexData)
 
 void IDirect3DDevice9::ReleasedVertexDeclaration( IDirect3DVertexDeclaration9 *pDecl )
 {
-	m_ctx->ClearCurAttribs();
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		if ( m_pVertDecl == pDecl )
+			m_pVertDecl = NULL;
+		m_pMetalCtx->ScrubVertexDeclaration( pDecl );
+	}
+	else
+#endif
+	{
+		m_ctx->ClearCurAttribs();
+	}
 
 	Assert( m_ObjectStats.m_nTotalVertexDecls >= 1 );
 	m_ObjectStats.m_nTotalVertexDecls--;
@@ -4659,6 +5268,24 @@ void IDirect3DDevice9::ReleasedTexture( IDirect3DBaseTexture9 *baseTex )
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	TOGL_NULL_DEVICE_CHECK_RET_VOID;
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		for ( int i = 0; i < GLM_SAMPLER_COUNT; i++ )
+		{
+			if ( m_textures[i] == baseTex )
+			{
+				m_textures[i] = NULL;
+			}
+		}
+		if ( baseTex && baseTex->m_pMetalTex )
+		{
+			m_pMetalCtx->ScrubTextureReferences( baseTex->m_pMetalTex );
+		}
+		return;
+	}
+#endif
 
 	// see if this texture is referenced in any of the texture units and scrub it if so.
 	for( int i=0; i< GLM_SAMPLER_COUNT; i++)
@@ -4695,6 +5322,10 @@ void IDirect3DDevice9::ReleasedSurface( IDirect3DSurface9 *pSurface )
 			// this was a surprise release... scrub it
 			m_pRenderTargets[i] = NULL;
 			m_bFBODirty = true;
+#ifdef OSX
+			if ( m_pMetalCtx )
+				m_pMetalCtx->SetColorTarget( i, NULL, 0, 0 );
+#endif
 			GLMPRINTF(( "-A- Scrubbed pSurface %08x from m_pRenderTargets[%d]", pSurface, i ));
 		}
 	}
@@ -4703,6 +5334,10 @@ void IDirect3DDevice9::ReleasedSurface( IDirect3DSurface9 *pSurface )
 	{
 		m_pDepthStencil = NULL;
 		m_bFBODirty = true;
+#ifdef OSX
+		if ( m_pMetalCtx )
+			m_pMetalCtx->SetDepthTarget( NULL, 0, 0 );
+#endif
 		GLMPRINTF(( "-A- Scrubbed pSurface %08x from m_pDepthStencil", pSurface ));
 	}
 	
@@ -4729,7 +5364,17 @@ void IDirect3DDevice9::ReleasedPixelShader( IDirect3DPixelShader9 *pixelShader )
 		m_pixelShader = NULL;
 		GLMPRINTF(( "-A- Scrubbed pixel shader %08x from m_pixelShader", pixelShader ));
 	}
-	m_ctx->ReleasedShader();
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		if ( pixelShader && pixelShader->m_pMetalShader )
+			m_pMetalCtx->ScrubShaderReference( pixelShader->m_pMetalShader );
+	}
+	else
+#endif
+	{
+		m_ctx->ReleasedShader();
+	}
 	
 	Assert( m_ObjectStats.m_nTotalPixelShaders >= 1 );
 	m_ObjectStats.m_nTotalPixelShaders--;
@@ -4742,8 +5387,18 @@ void IDirect3DDevice9::ReleasedVertexShader( IDirect3DVertexShader9 *vertexShade
 		m_vertexShader = NULL;
 		GLMPRINTF(( "-A- Scrubbed vertex shader %08x from m_vertexShader", vertexShader ));
 	}
-	m_ctx->ClearCurAttribs();
-	m_ctx->ReleasedShader();
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		if ( vertexShader && vertexShader->m_pMetalShader )
+			m_pMetalCtx->ScrubShaderReference( vertexShader->m_pMetalShader );
+	}
+	else
+#endif
+	{
+		m_ctx->ClearCurAttribs();
+		m_ctx->ReleasedShader();
+	}
 	
 	Assert( m_ObjectStats.m_nTotalVertexShaders >= 1 );
 	m_ObjectStats.m_nTotalVertexShaders--;
@@ -4761,7 +5416,17 @@ void IDirect3DDevice9::ReleasedVertexBuffer( IDirect3DVertexBuffer9 *vertexBuffe
 			GLMPRINTF(( "-A- Scrubbed vertex buffer %08x from m_streams[%d]", vertexBuffer, i ));
 		}
 	}
-	m_ctx->ClearCurAttribs();
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		if ( vertexBuffer && vertexBuffer->m_pMetalBuffer )
+			m_pMetalCtx->ScrubBufferReference( vertexBuffer->m_pMetalBuffer );
+	}
+	else
+#endif
+	{
+		m_ctx->ClearCurAttribs();
+	}
 
 	Assert( m_ObjectStats.m_nTotalVertexBuffers >= 1 );
 	m_ObjectStats.m_nTotalVertexBuffers--;
@@ -4774,6 +5439,12 @@ void IDirect3DDevice9::ReleasedIndexBuffer( IDirect3DIndexBuffer9 *indexBuffer )
 		m_indices.m_idxBuffer = NULL;
 		GLMPRINTF(( "-A- Scrubbed index buffer %08x from m_indices", indexBuffer ));
 	}
+#ifdef OSX
+	if ( m_pMetalCtx && indexBuffer && indexBuffer->m_pMetalBuffer )
+	{
+		m_pMetalCtx->ScrubBufferReference( indexBuffer->m_pMetalBuffer );
+	}
+#endif
 	
 	Assert( m_ObjectStats.m_nTotalIndexBuffers >= 1 );
 	m_ObjectStats.m_nTotalIndexBuffers--;
@@ -5259,6 +5930,14 @@ HRESULT IDirect3DDevice9::DrawPrimitive(D3DPRIMITIVETYPE PrimitiveType,UINT Star
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		g_nTotalDrawsOrClears++;
+		m_pMetalCtx->DrawPrimitive( (uint32_t)PrimitiveType, StartVertex, PrimitiveCount );
+		return S_OK;
+	}
+#endif
 	DXABSTRACT_BREAK_ON_ERROR();
 	return S_OK;
 }
@@ -5572,6 +6251,18 @@ HRESULT IDirect3DDevice9::FlushVertexBindings( uint baseVertexIndex )
 // OSX path offering support for 10.6 (we do not have support for glDrawRangeElementsBaseVertex)
 HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVertexIndex,UINT MinVertexIndex,UINT NumVertices,UINT startIndex,UINT primCount )
 {
+#ifdef OSX
+    if ( m_pMetalCtx )
+    {
+        GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+        TOGL_NULL_DEVICE_CHECK;
+        g_nTotalDrawsOrClears++;
+        if ( !m_indices.m_idxBuffer || !m_vertexShader )
+            return E_FAIL;
+        m_pMetalCtx->DrawIndexedPrimitive( (uint32_t)Type, BaseVertexIndex, MinVertexIndex, NumVertices, startIndex, primCount );
+        return S_OK;
+    }
+#endif
     Assert( m_ctx->m_nCurOwnerThreadId == ThreadGetCurrentId() );
     
     TOGL_NULL_DEVICE_CHECK;
@@ -5643,6 +6334,17 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitiveUP(D3DPRIMITIVETYPE PrimitiveType,
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		g_nTotalDrawsOrClears++;
+		m_pMetalCtx->DrawIndexedPrimitiveUP(
+			(uint32_t)PrimitiveType, MinVertexIndex, NumVertices, PrimitiveCount,
+			pIndexData, ( IndexDataFormat == D3DFMT_INDEX32 ),
+			pVertexStreamZeroData, VertexStreamZeroStride );
+		return S_OK;
+	}
+#endif
 	
 	DXABSTRACT_BREAK_ON_ERROR();
 	return S_OK;
@@ -5670,6 +6372,20 @@ void	d3drect_to_glmbox( D3DRECT *src, GLScissorBox_t *dst )
 HRESULT IDirect3DDevice9::Clear(DWORD Count,CONST D3DRECT* pRects,DWORD Flags,D3DCOLOR Color,float Z,DWORD Stencil)
 {
 	GL_BATCH_PERF_CALL_TIMER;
+
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		g_nTotalDrawsOrClears++;
+		m_pMetalCtx->Clear(
+			Count,
+			pRects ? (const int32_t *)pRects : NULL,
+			( Flags & D3DCLEAR_TARGET ) != 0, Color,
+			( Flags & D3DCLEAR_ZBUFFER ) != 0, Z,
+			( Flags & D3DCLEAR_STENCIL ) != 0, Stencil );
+		return S_OK;
+	}
+#endif
 
 	if ( m_bFBODirty )
 	{
@@ -5762,6 +6478,13 @@ HRESULT IDirect3DDevice9::SetScissorRect(CONST RECT* pRect)
 	
 	GLScissorBox_t newScissorBox = { pRect->left, pRect->top, pRect->right - pRect->left, pRect->bottom - pRect->top };
 	gl.m_ScissorBox	= newScissorBox;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetScissorRect( pRect->left, pRect->top, pRect->right, pRect->bottom );
+		return S_OK;
+	}
+#endif
 	m_ctx->WriteScissorBox( &gl.m_ScissorBox );
 	return S_OK;
 }
@@ -5770,6 +6493,22 @@ HRESULT IDirect3DDevice9::GetDeviceCaps(D3DCAPS9* pCaps)
 {
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+#ifdef OSX
+	if ( m_pMetalCtx || ToMetal_IsEnabled() )
+	{
+		GLMRendererInfoFields metalInfo;
+		memset( &metalInfo, 0, sizeof( metalInfo ) );
+		metalInfo.m_hasGammaWrites = true;
+		metalInfo.m_cantAttachSRGB = false;
+		metalInfo.m_hasMixedAttachmentSizes = true;
+		metalInfo.m_hasNativeClipVertexMode = true;
+		metalInfo.m_hasOcclusionQuery = true;
+		metalInfo.m_maxAniso = 16;
+		metalInfo.m_maxSamples = 4;
+		FillD3DCaps9( metalInfo, pCaps );
+		return S_OK;
+	}
+#endif
 	
 	// "Adapter" is used to index amongst the set of fake-adapters maintained in the display DB
 	GLMDisplayDB *db = GetDisplayDB();
@@ -5805,6 +6544,13 @@ HRESULT IDirect3DDevice9::SetClipPlane(DWORD Index,CONST float* pPlane)
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	Assert(Index<2);
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetClipPlane( Index, pPlane );
+		return S_OK;
+	}
+#endif
 
 	// We actually push the clip plane coeffs to two places
 	// - into a shader param for ARB mode
@@ -5888,6 +6634,10 @@ void TOGLMETHODCALLTYPE IDirect3DDevice9::SaveGLState()
 
 void TOGLMETHODCALLTYPE IDirect3DDevice9::RestoreGLState()
 {
+#ifdef OSX
+	if ( m_pMetalCtx )
+		return;
+#endif
 	m_ctx->ForceFlushStates();
 
 	m_bFBODirty = true;
@@ -5896,6 +6646,13 @@ void TOGLMETHODCALLTYPE IDirect3DDevice9::RestoreGLState()
 void IDirect3DDevice9::AcquireThreadOwnership( )
 {
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_nMetalOwnerThreadId = ThreadGetCurrentId();
+		return;
+	}
+#endif
 	m_ctx->MakeCurrent( true );
 }
 
@@ -5903,12 +6660,26 @@ void IDirect3DDevice9::AcquireThreadOwnership( )
 void IDirect3DDevice9::ReleaseThreadOwnership( )
 {
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_nMetalOwnerThreadId = 0;
+		return;
+	}
+#endif
 	m_ctx->ReleaseCurrent( true );
 }
 
 void IDirect3DDevice9::SetMaxUsedVertexShaderConstantsHintNonInline( uint nMaxReg )
 {
 	GL_BATCH_PERF_CALL_TIMER;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetMaxUsedVertexShaderConstantsHint( nMaxReg );
+		return;
+	}
+#endif
 	m_ctx->SetMaxUsedVertexShaderConstantsHint( nMaxReg );
 }
 
@@ -5917,6 +6688,13 @@ HRESULT IDirect3DDevice9::SetRenderState( D3DRENDERSTATETYPE State, DWORD Value 
 	GL_BATCH_PERF_CALL_TIMER;
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	TOGL_NULL_DEVICE_CHECK;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetRenderState( (uint32_t)State, Value );
+		return S_OK;
+	}
+#endif
 
 #if GLMDEBUG
 	// None of this is needed normally.
@@ -6308,6 +7086,14 @@ HRESULT IDirect3DDevice9::SetSamplerStateNonInline( DWORD Sampler, D3DSAMPLERSTA
 		
 	Assert( Sampler < GLM_SAMPLER_COUNT );
 
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetSamplerState( Sampler, (uint32_t)Type, Value );
+		return S_OK;
+	}
+#endif
+
 	m_ctx->SetSamplerDirty( Sampler );
 
 	switch( Type )
@@ -6365,6 +7151,14 @@ void IDirect3DDevice9::SetSamplerStatesNonInline(
 		
 	Assert( Sampler < GLM_SAMPLER_COUNT);
 
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetSamplerStates( Sampler, AddressU, AddressV, AddressW, MinFilter, MagFilter, MipFilter );
+		return;
+	}
+#endif
+
 	m_ctx->SetSamplerDirty( Sampler );
 
 	m_ctx->SetSamplerStates( Sampler, AddressU, AddressV, AddressW, MinFilter, MagFilter, MipFilter );
@@ -6376,6 +7170,13 @@ HRESULT IDirect3DDevice9::SetTextureNonInline(DWORD Stage,IDirect3DBaseTexture9*
 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
 	Assert( Stage < GLM_SAMPLER_COUNT );
 	m_textures[Stage] = pTexture;
+#ifdef OSX
+	if ( m_pMetalCtx )
+	{
+		m_pMetalCtx->SetTexture( Stage, pTexture ? pTexture->m_pMetalTex : NULL );
+		return S_OK;
+	}
+#endif
 	m_ctx->SetSamplerTex( Stage, pTexture ? pTexture->m_tex : NULL );
 	return S_OK;
 }

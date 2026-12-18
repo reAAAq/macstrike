@@ -6,6 +6,7 @@
 
 #include "SDL.h"
 #include "SDL_opengl.h"
+#include "SDL_metal.h"
 
 #include "appframework/ilaunchermgr.h"
 #include "tier1/keyvalues.h"
@@ -43,6 +44,11 @@ ConVar sdl_double_click_time( "sdl_double_click_time", "400" );
 #if defined( DX_TO_GL_ABSTRACTION )
 COpenGLEntryPoints *gGL = NULL;
 #endif
+
+static inline bool UseMetalBackend()
+{
+	return !CommandLine()->FindParm( "-gl" );
+}
 
 #if defined( WIN32 ) && defined( DX_TO_GL_ABSTRACTION )
 #define PATH_MAX MAX_PATH
@@ -273,6 +279,8 @@ private:
 #endif
 
 	SDL_Window *m_Window;
+	SDL_MetalView m_MetalView;
+	void *m_pMetalLayer;
 
 
 	bool m_bCursorVisible;
@@ -428,6 +436,8 @@ CON_COMMAND( grab_window, "grab/ungrab window." )
 CSDLMgr::CSDLMgr()
 {
 	m_Window = NULL;
+	m_MetalView = NULL;
+	m_pMetalLayer = NULL;
 	Init();
 }
 
@@ -465,13 +475,16 @@ InitReturnVal_t CSDLMgr::Init()
 			Error( "SDL_Init(SDL_INIT_VIDEO) failed: %s", SDL_GetError() );
 
 #if defined( DX_TO_GL_ABSTRACTION )
-		if ( CommandLine()->FindParm( "-gl_debug" ) )
+		if ( !UseMetalBackend() )
 		{
-			SDL_GL_SetAttribute( SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG );
-		}
+			if ( CommandLine()->FindParm( "-gl_debug" ) )
+			{
+				SDL_GL_SetAttribute( SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG );
+			}
 
-		if (SDL_GL_LoadLibrary(NULL) == -1)
-			Error( "SDL_GL_LoadLibrary(NULL) failed: %s", SDL_GetError() );
+			if (SDL_GL_LoadLibrary(NULL) == -1)
+				Error( "SDL_GL_LoadLibrary(NULL) failed: %s", SDL_GetError() );
+		}
 #endif
 	}
 
@@ -503,6 +516,8 @@ InitReturnVal_t CSDLMgr::Init()
 	m_mouseButtons = 0;
 
 	m_Window = NULL;
+	m_MetalView = NULL;
+	m_pMetalLayer = NULL;
 	m_bFullScreen = false;
 	m_nMouseXDelta = 0;
 	m_nMouseYDelta = 0;
@@ -600,6 +615,8 @@ void *CSDLMgr::QueryInterface( const char *pInterfaceName )
 #if defined(USE_SDL)
 	if ( !Q_stricmp( pInterfaceName, SDLMGR_INTERFACE_VERSION ) )
 		return this;
+	if ( !Q_stricmp( pInterfaceName, "SDLMgrMetalLayer001" ) )
+		return m_pMetalLayer;
 #endif
 	return NULL;
 }
@@ -617,7 +634,10 @@ void CSDLMgr::Shutdown()
 	m_readFBO = 0;
 
 	DestroyGameWindow();
-	SDL_GL_UnloadLibrary();
+	if ( !UseMetalBackend() )
+	{
+		SDL_GL_UnloadLibrary();
+	}
 	SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
@@ -698,10 +718,13 @@ bool CSDLMgr::CreateHiddenGameWindow( const char *pTitle, bool bWindowed, int wi
 	}
 
 #if defined( DX_TO_GL_ABSTRACTION )
-	// Set up GL context...
-	const int *attrib = m_pixelFormatAttribs;
-	for (int i = 0; i < m_pixelFormatAttribCount; i++, attrib += 2)
-		SDL_GL_SetAttribute((SDL_GLattr) attrib[0], attrib[1]);
+	if ( !UseMetalBackend() )
+	{
+		// Set up GL context...
+		const int *attrib = m_pixelFormatAttribs;
+		for (int i = 0; i < m_pixelFormatAttribCount; i++, attrib += 2)
+			SDL_GL_SetAttribute((SDL_GLattr) attrib[0], attrib[1]);
+	}
 #endif
 
 	// no window yet? Create one now!
@@ -711,7 +734,14 @@ bool CSDLMgr::CreateHiddenGameWindow( const char *pTitle, bool bWindowed, int wi
 	int y = SDL_WINDOWPOS_CENTERED_DISPLAY( displayindex );
 	int flags = SDL_WINDOW_HIDDEN;
 #if defined( DX_TO_GL_ABSTRACTION )
-	flags |= SDL_WINDOW_OPENGL;
+	if ( UseMetalBackend() )
+	{
+		flags |= SDL_WINDOW_METAL;
+	}
+	else
+	{
+		flags |= SDL_WINDOW_OPENGL;
+	}
 #endif
 	m_Window = SDL_CreateWindow( pTitle, x, y, width, height,  flags );
 
@@ -723,24 +753,27 @@ bool CSDLMgr::CreateHiddenGameWindow( const char *pTitle, bool bWindowed, int wi
 #endif
 
 #ifdef OSX
-	GLMRendererInfoFields rendererInfo;
-	GetDisplayDB()->GetRendererInfo( 0, &rendererInfo );
-	//-----------------------------------------------------------------------------------------
-	//- enforce minimum system requirements : OS X 10.6.7, Snow Leopard Graphics Update, and no GMA950, X3100, ATI X1600/X1900, or NV G7x.
-	
-	if (!CommandLine()->FindParm("-glmnosystemcheck"))	// escape hatch
+	if ( !UseMetalBackend() )
 	{
-		if ( rendererInfo.m_osComboVersion < 0x0A0607 )
-		{
-			Error( "This game requires OS X version 10.6.7 or higher" );
-			exit(1);
-		}
+		GLMRendererInfoFields rendererInfo;
+		GetDisplayDB()->GetRendererInfo( 0, &rendererInfo );
+		//-----------------------------------------------------------------------------------------
+		//- enforce minimum system requirements : OS X 10.6.7, Snow Leopard Graphics Update, and no GMA950, X3100, ATI X1600/X1900, or NV G7x.
 		
-		// forbidden chipsets
-		if ( rendererInfo.m_atiR5xx || rendererInfo.m_intel95x || rendererInfo.m_intel3100 || rendererInfo.m_nvG7x )
+		if (!CommandLine()->FindParm("-glmnosystemcheck"))	// escape hatch
 		{
-			Error( "This game does not support this type of graphics processor" );
-			exit(1);
+			if ( rendererInfo.m_osComboVersion < 0x0A0607 )
+			{
+				Error( "This game requires OS X version 10.6.7 or higher" );
+				exit(1);
+			}
+			
+			// forbidden chipsets
+			if ( rendererInfo.m_atiR5xx || rendererInfo.m_intel95x || rendererInfo.m_intel3100 || rendererInfo.m_nvG7x )
+			{
+				Error( "This game does not support this type of graphics processor" );
+				exit(1);
+			}
 		}
 	}
 #endif
@@ -752,6 +785,18 @@ bool CSDLMgr::CreateHiddenGameWindow( const char *pTitle, bool bWindowed, int wi
 	}
 
 #if defined( DX_TO_GL_ABSTRACTION )
+	if ( UseMetalBackend() )
+	{
+		m_MetalView = SDL_Metal_CreateView( m_Window );
+		if ( m_MetalView == NULL )
+		{
+			Error( "Failed to create SDL Metal view: %s", SDL_GetError() );
+		}
+		m_pMetalLayer = SDL_Metal_GetLayer( m_MetalView );
+		Msg( "[ToMetal] Created SDL_WINDOW_METAL window (%dx%d, CAMetalLayer=%p)\n", width, height, m_pMetalLayer );
+	}
+	else
+	{
 	m_GLContext = SDL_GL_CreateContext(m_Window);
 	if (m_GLContext == NULL)
 		Error( "Failed to create GL context: %s", SDL_GetError() );
@@ -819,6 +864,7 @@ bool CSDLMgr::CreateHiddenGameWindow( const char *pTitle, bool bWindowed, int wi
 	SDL_GL_SwapWindow(m_Window);
 	gGL->glClear(GL_COLOR_BUFFER_BIT);
 	SDL_GL_SwapWindow(m_Window);
+	}
 #endif // DX_TO_GL_ABSTRACTION
 
 	m_WindowWidth = width;
@@ -839,6 +885,8 @@ PseudoGLContextPtr	CSDLMgr::GetMainContext()
 PseudoGLContextPtr CSDLMgr::CreateExtraContext()
 {
 	SDLAPP_FUNC;
+	if ( UseMetalBackend() )
+		return (PseudoGLContextPtr)NULL;
 
 	return (PseudoGLContextPtr) SDL_GL_CreateContext(m_Window);
 }
@@ -846,6 +894,8 @@ PseudoGLContextPtr CSDLMgr::CreateExtraContext()
 void CSDLMgr::DeleteContext( PseudoGLContextPtr hContext )
 {
 	SDLAPP_FUNC;
+	if ( UseMetalBackend() )
+		return;
 
 	// Don't delete the main one.
 	if ( (SDL_GLContext)hContext != m_GLContext )
@@ -858,6 +908,8 @@ void CSDLMgr::DeleteContext( PseudoGLContextPtr hContext )
 bool CSDLMgr::MakeContextCurrent( PseudoGLContextPtr hContext )
 {
 	SDLAPP_FUNC;
+	if ( UseMetalBackend() )
+		return true;
 
 	// We only ever have one GL context on Linux at the moment, so don't spam these calls.
 	return SDL_GL_MakeCurrent(m_Window, (SDL_GLContext)hContext ) == 0;
@@ -1089,6 +1141,8 @@ void CSDLMgr::OnFrameRendered()
 void CSDLMgr::ShowPixels( CShowPixelsParams *params )
 {
 	SDLAPP_FUNC;
+	if ( UseMetalBackend() )
+		return;
 
 	if (params->m_onlySyncView)
 		return;
@@ -1413,8 +1467,11 @@ void CSDLMgr::SizeWindow( int width, int tall )
 	SDL_SetWindowSize(m_Window, width, tall);
 
 #if defined( DX_TO_GL_ABSTRACTION )
-	gGL->glViewport(0, 0, (GLsizei) width, (GLsizei) tall);
-	gGL->glScissor( 0,0, (GLsizei) width, (GLsizei) tall );
+	if ( !UseMetalBackend() && gGL )
+	{
+		gGL->glViewport(0, 0, (GLsizei) width, (GLsizei) tall);
+		gGL->glScissor( 0,0, (GLsizei) width, (GLsizei) tall );
+	}
 #endif
 }
 
@@ -1813,6 +1870,12 @@ void CSDLMgr::DestroyGameWindow()
 
 	if ( m_Window )
 	{
+		if ( m_MetalView )
+		{
+			SDL_Metal_DestroyView( m_MetalView );
+			m_MetalView = NULL;
+			m_pMetalLayer = NULL;
+		}
 		if (m_GLContext)
 		{
 			SDL_GL_MakeCurrent(m_Window, NULL);
@@ -1823,6 +1886,8 @@ void CSDLMgr::DestroyGameWindow()
 		SDL_SetWindowGrab(m_Window, SDL_FALSE);  // just in case.
 		SDL_DestroyWindow(m_Window);
 		m_Window = NULL;
+	m_MetalView = NULL;
+	m_pMetalLayer = NULL;
 	}
 }
 
@@ -2057,12 +2122,28 @@ void CSDLMgr::GetDesiredPixelFormatAttribsAndRendererInfo( uint **ptrOut, uint *
 	if (countOut) *countOut = m_pixelFormatAttribCount;
 	if (rendInfoOut)
 	{
-		GLMDisplayDB *db = GetDisplayDB();
+		if ( UseMetalBackend() )
+		{
+			memset( rendInfoOut, 0, sizeof( *rendInfoOut ) );
+			rendInfoOut->m_hasGammaWrites = true;
+			rendInfoOut->m_hasMixedAttachmentSizes = true;
+			rendInfoOut->m_hasBGRA = true;
+			rendInfoOut->m_hasNewFullscreenMode = true;
+			rendInfoOut->m_hasNativeClipVertexMode = true;
+			rendInfoOut->m_hasOcclusionQuery = true;
+			rendInfoOut->m_hasFramebufferBlit = true;
+			rendInfoOut->m_maxAniso = 16;
+			rendInfoOut->m_maxSamples = 4;
+		}
+		else
+		{
+			GLMDisplayDB *db = GetDisplayDB();
 #ifdef OSX
-		*rendInfoOut = db->m_renderers->Head()->m_info;
+			*rendInfoOut = db->m_renderers->Head()->m_info;
 #else
-		*rendInfoOut = db->m_renderer.m_info;
+			*rendInfoOut = db->m_renderer.m_info;
 #endif
+		}
 	}
 }
 

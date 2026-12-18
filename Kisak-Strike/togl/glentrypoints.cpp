@@ -137,6 +137,10 @@ void *VoidFnPtrLookup_GlMgr( const char *libname, const char *fn, bool &okay, co
 
 COpenGLEntryPoints *GetOpenGLEntryPoints(GL_GetProcAddressCallbackFunc_t callback)
 {
+	if ( !CommandLine()->FindParm( "-gl" ) )
+	{
+		return NULL;
+	}
 	if (gGL == NULL)
 	{
 		gGL_GetProcAddressCallback = callback;

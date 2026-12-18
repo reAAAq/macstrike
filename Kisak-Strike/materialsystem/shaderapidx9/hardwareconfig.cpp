@@ -977,7 +977,7 @@ bool CHardwareConfig::SupportsResolveDepth( void ) const
 	{
 #if defined(DX_TO_GL_ABSTRACTION)
 		{
-			if ( gGL->m_bHave_GL_EXT_framebuffer_blit )
+			if ( !gGL || gGL->m_bHave_GL_EXT_framebuffer_blit )
 			{
 				return true;
 			}

@@ -27,6 +27,12 @@ inline void Debugger()
 
 TOGL_INTERFACE void toglGetClientRect( VD3DHWND hWnd, RECT *destRect );
 
+class CMetalContext;
+class CMetalBuffer;
+class CMetalTexture;
+class CMetalShader;
+class CMetalQuery;
+
 
 struct TOGL_CLASS IUnknown
 {
@@ -146,7 +152,9 @@ struct TOGL_CLASS IDirect3DBaseTexture9 : public IDirect3DResource9						// "A T
 {
 	D3DSURFACE_DESC			m_descZero;			// desc of top level.
 	CGLMTex					*m_tex;				// a CGLMTex can represent all forms of tex
+	CMetalTexture			*m_pMetalTex;
 
+	IDirect3DBaseTexture9() : m_tex( NULL ), m_pMetalTex( NULL ) {}
 	virtual					~IDirect3DBaseTexture9();
 	D3DRESOURCETYPE	TOGLMETHODCALLTYPE GetType();
 	DWORD TOGLMETHODCALLTYPE GetLevelCount();
@@ -186,6 +194,7 @@ struct TOGL_CLASS IDirect3DVolumeTexture9 : public IDirect3DBaseTexture9					// 
 
 struct TOGL_CLASS IDirect3DSurface9 : public IDirect3DResource9
 {
+	IDirect3DSurface9() : m_tex( NULL ), m_pMetalTex( NULL ), m_face( 0 ), m_mip( 0 ) {}
 	virtual ~IDirect3DSurface9();
 	HRESULT TOGLMETHODCALLTYPE LockRect(D3DLOCKED_RECT* pLockedRect,CONST RECT* pRect,DWORD Flags);
 	HRESULT TOGLMETHODCALLTYPE UnlockRect();
@@ -193,6 +202,7 @@ struct TOGL_CLASS IDirect3DSurface9 : public IDirect3DResource9
 
 	D3DSURFACE_DESC			m_desc;
 	CGLMTex					*m_tex;
+	CMetalTexture			*m_pMetalTex;
 	int						m_face;
 	int						m_mip;
 };
@@ -223,7 +233,9 @@ struct TOGL_CLASS IDirect3DVertexDeclaration9 : public IUnknown
 	D3DVERTEXELEMENT9_GL	m_elements[ MAX_D3DVERTEXELEMENTS ];
 		
 	uint8					m_VertexAttribDescToStreamIndex[256];
-				
+	uint64					m_nMetalDeclHash;
+
+	IDirect3DVertexDeclaration9() : m_device( NULL ), m_elemCount( 0 ), m_nMetalDeclHash( 0 ) {}
 	virtual					~IDirect3DVertexDeclaration9();
 };
 
@@ -232,12 +244,14 @@ struct TOGL_CLASS IDirect3DQuery9 : public IDirect3DResource9	//was IUnknown
 	D3DQUERYTYPE			m_type;		// D3DQUERYTYPE_OCCLUSION or D3DQUERYTYPE_EVENT
 	GLMContext				*m_ctx;
 	CGLMQuery				*m_query;
+	CMetalQuery				*m_pMetalQuery;
 	
 	uint					m_nIssueStartThreadID, m_nIssueEndThreadID;
 	uint					m_nIssueStartDrawCallIndex, m_nIssueEndDrawCallIndex;
 	uint					m_nIssueStartFrameIndex, m_nIssueEndFrameIndex;
 	uint					m_nIssueStartQueryCreationCounter, m_nIssueEndQueryCreationCounter;
-			
+
+	IDirect3DQuery9() : m_ctx( NULL ), m_query( NULL ), m_pMetalQuery( NULL ) {}
 	virtual					~IDirect3DQuery9();
 
     HRESULT					Issue(DWORD dwIssueFlags);
@@ -248,8 +262,10 @@ struct TOGL_CLASS IDirect3DVertexBuffer9 : public IDirect3DResource9	//was IUnkn
 {
 	GLMContext				*m_ctx;
 	CGLMBuffer				*m_vtxBuffer;
+	CMetalBuffer			*m_pMetalBuffer;
 	D3DVERTEXBUFFER_DESC	m_vtxDesc;		// to satisfy GetDesc
-		
+
+	IDirect3DVertexBuffer9() : m_ctx( NULL ), m_vtxBuffer( NULL ), m_pMetalBuffer( NULL ) {}
 	virtual					~IDirect3DVertexBuffer9();
     HRESULT					Lock(UINT OffsetToLock,UINT SizeToLock,void** ppbData,DWORD Flags);
     HRESULT					Unlock();
@@ -260,8 +276,10 @@ struct TOGL_CLASS IDirect3DIndexBuffer9 : public IDirect3DResource9	//was IUnkno
 {
 	GLMContext				*m_ctx;
 	CGLMBuffer				*m_idxBuffer;
+	CMetalBuffer			*m_pMetalBuffer;
 	D3DINDEXBUFFER_DESC		m_idxDesc;		// to satisfy GetDesc
-		
+
+	IDirect3DIndexBuffer9() : m_ctx( NULL ), m_idxBuffer( NULL ), m_pMetalBuffer( NULL ) {}
 	virtual					~IDirect3DIndexBuffer9();
 
     HRESULT					Lock(UINT OffsetToLock,UINT SizeToLock,void** ppbData,DWORD Flags);
@@ -274,23 +292,27 @@ struct TOGL_CLASS IDirect3DIndexBuffer9 : public IDirect3DResource9	//was IUnkno
 struct TOGL_CLASS IDirect3DPixelShader9 : public IDirect3DResource9	//was IUnknown
 {
 	CGLMProgram				*m_pixProgram;
+	CMetalShader			*m_pMetalShader;
 	uint					m_pixHighWater;		// count of active constant slots referenced by shader.
 	uint					m_pixSamplerMask;	// (1<<n) mask of samplers referemnced by this pixel shader
 												// this can help FlushSamplers avoid SRGB flipping on textures not being referenced...
 	uint					m_pixSamplerTypes;  // SAMPLER_TYPE_2D, etc.
 	uint					m_pixFragDataMask;  // (1<<n) mask of gl_FragData[n] referenced by this pixel shader
-	
+
+	IDirect3DPixelShader9() : m_pixProgram( NULL ), m_pMetalShader( NULL ), m_pixHighWater( 0 ), m_pixSamplerMask( 0 ), m_pixSamplerTypes( 0 ), m_pixFragDataMask( 0 ) {}
 	virtual					~IDirect3DPixelShader9();
 };
 
 struct TOGL_CLASS IDirect3DVertexShader9 : public IDirect3DResource9	//was IUnknown
 {
 	CGLMProgram				*m_vtxProgram;
+	CMetalShader			*m_pMetalShader;
 	uint					m_vtxHighWater;		// count of active constant slots referenced by shader.
 	uint					m_vtxHighWaterBone;
 	unsigned char			m_vtxAttribMap[16];	// high nibble is usage, low nibble is usageindex, array position is attrib number
 	uint					m_maxVertexAttrs;
-	
+
+	IDirect3DVertexShader9() : m_vtxProgram( NULL ), m_pMetalShader( NULL ), m_vtxHighWater( 0 ), m_vtxHighWaterBone( 0 ), m_maxVertexAttrs( 0 ) {}
 	virtual					~IDirect3DVertexShader9();
 };
 
@@ -546,7 +568,7 @@ struct TOGL_CLASS IDirect3DDevice9 : public IUnknown
 
 	void TOGLMETHODCALLTYPE AcquireThreadOwnership( );
 	void TOGLMETHODCALLTYPE ReleaseThreadOwnership( );
-	inline ThreadId_t TOGLMETHODCALLTYPE GetCurrentOwnerThreadId() const { return m_ctx->m_nCurOwnerThreadId; }
+	inline ThreadId_t TOGLMETHODCALLTYPE GetCurrentOwnerThreadId() const { return m_pMetalCtx ? m_nMetalOwnerThreadId : m_ctx->m_nCurOwnerThreadId; }
 
 	FORCEINLINE void TOGLMETHODCALLTYPE SetMaxUsedVertexShaderConstantsHint( uint nMaxReg );
 	void TOGLMETHODCALLTYPE SetMaxUsedVertexShaderConstantsHintNonInline( uint nMaxReg );
@@ -604,8 +626,10 @@ private:
 
 	IDirect3DBaseTexture9		*m_textures[GLM_SAMPLER_COUNT];				// set by SetTexture... NULL if stage inactive
 	
-	// GLM flavor stuff
+	// GLM / Metal flavor stuff
 	GLMContext					*m_ctx;
+	CMetalContext				*m_pMetalCtx;
+	ThreadId_t					m_nMetalOwnerThreadId;
 	CGLMFBOMap					*m_pFBOs;
 	bool						m_bFBODirty;
 
@@ -722,6 +746,8 @@ private:
 
 FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetSamplerState( DWORD Sampler, D3DSAMPLERSTATETYPE Type, DWORD Value )
 {
+	if ( m_pMetalCtx )
+		return SetSamplerStateNonInline( Sampler, Type, Value );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetSamplerStateNonInline( Sampler, Type, Value );
 #else
@@ -780,6 +806,11 @@ FORCEINLINE void TOGLMETHODCALLTYPE IDirect3DDevice9::SetSamplerStates(
 	DWORD Sampler, DWORD AddressU, DWORD AddressV, DWORD AddressW,
 	DWORD MinFilter, DWORD MagFilter, DWORD MipFilter )
 {
+	if ( m_pMetalCtx )
+	{
+		SetSamplerStatesNonInline( Sampler, AddressU, AddressV, AddressW, MinFilter, MagFilter, MipFilter );
+		return;
+	}
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	SetSamplerStatesNonInline( Sampler, AddressU, AddressV, AddressW, MinFilter, MagFilter, MipFilter );
 #else
@@ -794,6 +825,8 @@ FORCEINLINE void TOGLMETHODCALLTYPE IDirect3DDevice9::SetSamplerStates(
 
 FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,IDirect3DBaseTexture9* pTexture)
 {
+	if ( m_pMetalCtx )
+		return SetTextureNonInline( Stage, pTexture );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetTextureNonInline( Stage, pTexture );
 #else
@@ -890,6 +923,8 @@ FORCEINLINE GLenum D3DStencilOpToGL( DWORD operation )
 
 FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetRenderStateInline( D3DRENDERSTATETYPE State, DWORD Value )
 {
+	if ( m_pMetalCtx )
+		return SetRenderState( State, Value );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetRenderState( State, Value );
 #else
@@ -1164,6 +1199,8 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetRenderStateConstInli
 
 FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetIndices(IDirect3DIndexBuffer9* pIndexData)
 {
+	if ( m_pMetalCtx )
+		return SetIndicesNonInline( pIndexData );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetIndicesNonInline( pIndexData );
 #else
@@ -1176,6 +1213,8 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetIndices(IDirect3DInd
 
 FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetStreamSource(UINT StreamNumber,IDirect3DVertexBuffer9* pStreamData,UINT OffsetInBytes,UINT Stride)
 {
+	if ( m_pMetalCtx )
+		return SetStreamSourceNonInline( StreamNumber, pStreamData, OffsetInBytes, Stride );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetStreamSourceNonInline( StreamNumber, pStreamData, OffsetInBytes, Stride );
 #else
@@ -1213,6 +1252,8 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetStreamSource(UINT St
 
 FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetVertexShaderConstantF(UINT StartRegister,CONST float* pConstantData,UINT Vector4fCount)	// groups of 4 floats!
 {
+	if ( m_pMetalCtx )
+		return SetVertexShaderConstantFNonInline( StartRegister, pConstantData, Vector4fCount );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetVertexShaderConstantFNonInline( StartRegister, pConstantData, Vector4fCount );
 #else
@@ -1225,6 +1266,8 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetVertexShaderConstant
 
 FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetVertexShaderConstantB(UINT StartRegister,CONST BOOL* pConstantData,UINT  BoolCount)
 {
+	if ( m_pMetalCtx )
+		return SetVertexShaderConstantBNonInline( StartRegister, pConstantData, BoolCount );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetVertexShaderConstantBNonInline( StartRegister, pConstantData, BoolCount );
 #else
@@ -1237,6 +1280,8 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetVertexShaderConstant
 
 FORCEINLINE HRESULT IDirect3DDevice9::SetVertexShaderConstantI(UINT StartRegister,CONST int* pConstantData,UINT Vector4iCount)		// groups of 4 ints!
 {
+	if ( m_pMetalCtx )
+		return SetVertexShaderConstantINonInline( StartRegister, pConstantData, Vector4iCount );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetVertexShaderConstantINonInline( StartRegister, pConstantData, Vector4iCount );
 #else
@@ -1249,6 +1294,8 @@ FORCEINLINE HRESULT IDirect3DDevice9::SetVertexShaderConstantI(UINT StartRegiste
 
 FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF(UINT StartRegister,CONST float* pConstantData,UINT Vector4fCount)
 {
+	if ( m_pMetalCtx )
+		return SetPixelShaderConstantFNonInline( StartRegister, pConstantData, Vector4fCount );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetPixelShaderConstantFNonInline(StartRegister, pConstantData, Vector4fCount);
 #else
@@ -1261,6 +1308,8 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
 
 HRESULT IDirect3DDevice9::SetVertexShader(IDirect3DVertexShader9* pShader)
 {
+	if ( m_pMetalCtx )
+		return SetVertexShaderNonInline( pShader );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetVertexShaderNonInline(pShader);
 #else
@@ -1273,6 +1322,8 @@ HRESULT IDirect3DDevice9::SetVertexShader(IDirect3DVertexShader9* pShader)
 
 FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShader(IDirect3DPixelShader9* pShader)
 {
+	if ( m_pMetalCtx )
+		return SetPixelShaderNonInline( pShader );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetPixelShaderNonInline(pShader);
 #else
@@ -1285,6 +1336,8 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShader(IDirect3
 
 FORCEINLINE HRESULT IDirect3DDevice9::SetVertexDeclaration(IDirect3DVertexDeclaration9* pDecl)
 {
+	if ( m_pMetalCtx )
+		return SetVertexDeclarationNonInline( pDecl );
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetVertexDeclarationNonInline(pDecl);
 #else
@@ -1296,6 +1349,11 @@ FORCEINLINE HRESULT IDirect3DDevice9::SetVertexDeclaration(IDirect3DVertexDeclar
 
 FORCEINLINE void IDirect3DDevice9::SetMaxUsedVertexShaderConstantsHint( uint nMaxReg )
 {
+	if ( m_pMetalCtx )
+	{
+		SetMaxUsedVertexShaderConstantsHintNonInline( nMaxReg );
+		return;
+	}
 #if GLMDEBUG || GL_BATCH_PERF_ANALYSIS
 	return SetMaxUsedVertexShaderConstantsHintNonInline( nMaxReg );
 #else

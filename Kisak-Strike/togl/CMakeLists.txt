@@ -18,6 +18,9 @@ include(${CMAKE_MODULE_PATH}/source_dll_base.cmake)
 
 include_directories("../")
 include_directories("../public/togl")
+if( OSXALL AND EXISTS "/opt/homebrew/include/SDL2" )
+    include_directories("/opt/homebrew/include/SDL2")
+endif()
 
 if(OSXALL)
     add_definitions(-DTOGL_DLL_EXPORT)
@@ -42,6 +45,13 @@ if( GL )
     if( OSXALL )
         #source
         target_sources(${OUTBINNAME} PRIVATE "${TOGL_SRCDIR}/glmgrcocoa.mm")
+        target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_context.mm")
+        target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/tometal/metal_buffer.mm")
+        set_source_files_properties(
+            "${SRCDIR}/tometal/metal_context.mm"
+            "${SRCDIR}/tometal/metal_buffer.mm"
+            PROPERTIES COMPILE_FLAGS "-fobjc-arc"
+        )
         if( OSX32 )
             target_sources(${OUTBINNAME} PRIVATE "${TOGL_SRCDIR}/intelglmallocworkaround.cpp")
             target_sources(${OUTBINNAME} PRIVATE "${TOGL_SRCDIR}/mach_override.c")
@@ -63,5 +73,5 @@ endif()
 
 target_link_libraries(${OUTBINNAME} tier2_client libvstdlib_client mathlib_client )
 if( OSXALL )
-    target_link_libraries(${OUTBINNAME} appframework_client SDL2 "-framework OpenGL" "-framework Cocoa" "-framework Carbon" "-framework IOKit")
+    target_link_libraries(${OUTBINNAME} appframework_client SDL2 "-framework Metal" "-framework QuartzCore" "-framework Foundation" "-framework OpenGL" "-framework Cocoa" "-framework Carbon" "-framework IOKit")
 endif()
