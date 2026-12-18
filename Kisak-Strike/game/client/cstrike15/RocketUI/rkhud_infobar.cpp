@@ -19,6 +19,12 @@ extern ConVar cl_hud_healthammo_style;
 // Struct layout for data-binding model.
 struct InfoBarData
 {
+    int cash;
+    int activeSlot;
+    bool inBuyZone, gain, loss;
+    Rml::String cashChange;
+    bool primary, secondary, knife, utility, flashAny;
+    Rml::String primaryIcon, secondaryIcon, knifeIcon;
     int hudColor;
     float bgAlpha;
     bool simpleHud;
@@ -53,6 +59,20 @@ struct InfoBarData
     template<typename Visitor>
     static void ForEachField( Visitor visit )
     {
+        visit( "cash", &InfoBarData::cash );
+        visit( "active_slot", &InfoBarData::activeSlot );
+        visit( "in_buy_zone", &InfoBarData::inBuyZone );
+        visit( "gain", &InfoBarData::gain );
+        visit( "loss", &InfoBarData::loss );
+        visit( "cash_change", &InfoBarData::cashChange );
+        visit( "has_primary", &InfoBarData::primary );
+        visit( "has_secondary", &InfoBarData::secondary );
+        visit( "has_knife", &InfoBarData::knife );
+        visit( "has_utility", &InfoBarData::utility );
+        visit( "flash_any", &InfoBarData::flashAny );
+        visit( "primary_icon", &InfoBarData::primaryIcon );
+        visit( "secondary_icon", &InfoBarData::secondaryIcon );
+        visit( "knife_icon", &InfoBarData::knifeIcon );
         visit( "hud_color", &InfoBarData::hudColor );
         visit( "bg_alpha", &InfoBarData::bgAlpha );
         visit( "simple_hud", &InfoBarData::simpleHud );
@@ -87,14 +107,43 @@ struct InfoBarData
 };
 
 static InfoBarData infoBarData;
+static LegacyUI::Overlay money, selection;
+static float cashUntil;
 
-static int UpdateInfoFromPlayer( const C_CSPlayer &pPlayer, Rml::DataModelHandle model, bool damaged )
+static Rml::String InventoryIcon( const Rml::String &name, const Rml::String &previous,
+                                  const Rml::String &icon )
+{
+    if( name == previous && !icon.empty() )
+        return icon;
+    char path[128];
+    LegacyUI::Equipment( name.c_str(), path, sizeof(path) );
+    return path;
+}
+
+static int UpdateInfoFromPlayer( C_CSPlayer &pPlayer, Rml::DataModelHandle model, bool damaged, bool samePlayer )
 {
     // Rebuild the snapshot so a lost weapon or spectator target leaves no stale state.
     InfoBarData next{};
     next.hudColor = clamp( cl_hud_color.GetInt(), 0, 11 );
     next.bgAlpha = cl_hud_background_alpha.GetFloat();
     next.simpleHud = cl_hud_healthammo_style.GetBool();
+    next.cash = pPlayer.GetAccount();
+    next.inBuyZone = pPlayer.IsInBuyZone() && !CSGameRules()->IsBuyTimeElapsed();
+    if( !samePlayer )
+        cashUntil = 0;
+    else if( next.cash != infoBarData.cash )
+    {
+        int delta = next.cash - infoBarData.cash;
+        cashUntil = gpGlobals->curtime + 2.9f;
+        next.cashChange = (delta > 0 ? "+$" : "-$") + std::to_string( abs( delta ) );
+    }
+    else
+        next.cashChange = infoBarData.cashChange;
+    if( gpGlobals->curtime < cashUntil && !next.cashChange.empty() )
+    {
+        next.gain = next.cashChange[0] == '+';
+        next.loss = !next.gain;
+    }
     next.hp = pPlayer.GetHealth();
     next.armor = pPlayer.ArmorValue();
     next.defuser = pPlayer.HasDefuser();
@@ -171,9 +220,22 @@ static int UpdateInfoFromPlayer( const C_CSPlayer &pPlayer, Rml::DataModelHandle
     next.hasFlash = ( flashbangAmount == 1 );
     next.hasFlashPair = ( flashbangAmount >= 2 );
 
+    next.primary = next.primaryString != " ";
+    next.secondary = next.secondaryString != " ";
+    next.knife = next.knifeString != " ";
+    next.flashAny = flashbangAmount > 0;
+    next.utility = next.flashAny || next.hasSmoke || next.hasFire || next.hasDecoy || next.hasGrenade;
+    if( selection.document )
+    {
+        next.primaryIcon = InventoryIcon( next.primaryString, infoBarData.primaryString, infoBarData.primaryIcon );
+        next.secondaryIcon = InventoryIcon( next.secondaryString, infoBarData.secondaryString, infoBarData.secondaryIcon );
+        next.knifeIcon = InventoryIcon( next.knifeString, infoBarData.knifeString, infoBarData.knifeIcon );
+    }
+    next.activeSlot = -1;
     CWeaponCSBase *activeWeapon = pPlayer.GetActiveCSWeapon();
     if( activeWeapon )
     {
+        next.activeSlot = activeWeapon->GetSlot();
         next.ammo = activeWeapon->Clip1();
         next.ammoReserve = activeWeapon->GetReserveAmmoCount( AMMO_POSITION_PRIMARY );
         next.hasClip = next.ammo >= 0 && activeWeapon->GetMaxClip1() > 0;
@@ -334,6 +396,8 @@ void RkHudInfoBar::UnloadPanels()
 {
     if( m_healthPanel )
         ReserveChatSpace( 0 );
+    money.Close();
+    selection.Close();
     LegacyUI::ClosePanel( m_healthPanel );
     LegacyUI::ClosePanel( m_weaponPanel );
     m_requestedPanels = 0;
@@ -344,6 +408,9 @@ void RkHudInfoBar::UnloadPanels()
 
 void RkHudInfoBar::SyncPanels( bool visible )
 {
+    money.Sync( "hudmoney", visible );
+    const bool hadSelection = selection.document != nullptr;
+    const bool showSelection = selection.Sync( "hudweaponselection", visible );
     const int requested = LegacyUI::Enabled() ? 3 : LegacyUI::Mode();
     const int changed = requested ^ m_requestedPanels;
     if( changed & 1 )
@@ -399,13 +466,14 @@ void RkHudInfoBar::SyncPanels( bool visible )
 
     // The original rightmost column lists equipment. Leave room for both
     // the bottom ammo strip and the defuser above it.
-    if( (changed & 2) || (m_weaponPanel && size != m_panelSize) )
+    if( hadSelection != showSelection || (changed & 2) || (m_weaponPanel && size != m_panelSize) )
     {
         auto *ammo = m_pInstance->GetElementById( "current_ammo" );
         auto *row = ammo ? ammo->GetParentNode()->GetParentNode() : nullptr;
         auto *gear = row ? row->GetLastChild() : nullptr;
         if( gear && gear != ammo->GetParentNode() && gear->IsClassSet( "col" ) )
         {
+            gear->SetProperty( "visibility", showSelection ? "hidden" : "visible" );
             if( m_weaponPanel )
             {
                 gear->SetProperty( "position", "relative" );
@@ -456,7 +524,7 @@ void RkHudInfoBar::ShowPanel(bool bShow, bool force)
             m_damageUntil = gpGlobals->curtime + 0.3f;
         m_lastPlayer = player->entindex();
         const int lastAmmo = infoBarData.ammo;
-        const int weapon = UpdateInfoFromPlayer( *player, m_dataModel, gpGlobals->curtime < m_damageUntil );
+        const int weapon = UpdateInfoFromPlayer( *player, m_dataModel, gpGlobals->curtime < m_damageUntil, samePlayer );
         if( m_weaponPanel && samePlayer && weapon == m_lastWeapon && infoBarData.hasClip &&
             !infoBarData.simpleHud && infoBarData.ammo < lastAmmo )
         {

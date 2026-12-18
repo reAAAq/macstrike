@@ -5,6 +5,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from assets import Images, Panorama
+from inventory import hudweaponselection
+from inventory import hudmoney
 from equipment import equipment
 from panel import Panel, box, gradient, rem
 
@@ -147,6 +149,8 @@ def weapon_panel(panel):
 
 
 PANELS = {"hudhealtharmor": health_armor, "hudweaponpanel": weapon_panel}
+PANELS["hudweaponselection"] = hudweaponselection
+PANELS["hudmoney"] = hudmoney
 
 
 def build(game, output):
