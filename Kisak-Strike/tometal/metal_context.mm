@@ -212,6 +212,7 @@ CMetalContext::CMetalContext()
 	, m_bCurIndex32( false )
 	, m_bVertexBuffersDirty( true )
 	, m_binaryArchive( nil )
+	, m_writeArchive( nil )
 	, m_nNewPSOsSinceSave( 0 )
 	, m_blitNearestPSO( nil )
 	, m_blitLinearPSO( nil )
@@ -461,11 +462,10 @@ void CMetalContext::Shutdown()
 		m_nPooledBufferBytes = 0;
 
 		ToMetal_ClearShaderLibraryCache();
-		m_psoCache.clear();
+		ShutdownPipelines();
 		m_dssCache.clear();
 		m_samplerCache.clear();
 
-		m_binaryArchive = nil;
 		m_blitNearestPSO = nil;
 		m_blitLinearPSO = nil;
 		m_blitNearestSampler = nil;
@@ -601,11 +601,8 @@ MetalCmdBufHandle CMetalContext::EnsureCommandBuffer()
 {
 	if ( !m_currentCmdBuf && m_commandQueue )
 	{
-		m_currentCmdBuf = [m_commandQueue commandBufferWithUnretainedReferences];
-		if ( !m_currentCmdBuf )
-		{
-			m_currentCmdBuf = [m_commandQueue commandBuffer];
-		}
+		// D3D resources can be released as soon as their draws are encoded.
+		m_currentCmdBuf = [m_commandQueue commandBuffer];
 	}
 	return m_currentCmdBuf;
 }
@@ -793,23 +790,10 @@ void CMetalContext::BlitTextureWithQuad(
 }
 
 //-----------------------------------------------------------------------------
-// Hook implemented in metal_texture.mm (M2); returns nil until M2 lands
+// Back buffer access implemented in metal_texture.mm
 //-----------------------------------------------------------------------------
 MetalTextureObjHandle ToMetal_UnwrapBackBufferTexture( CMetalTexture *pTex, uint32_t *pWidthOut, uint32_t *pHeightOut );
 
-#ifndef TOMETAL_HAS_TEXTURE_IMPL
-__attribute__((weak)) MetalTextureObjHandle ToMetal_UnwrapBackBufferTexture( CMetalTexture *pTex, uint32_t *pWidthOut, uint32_t *pHeightOut )
-{
-	(void)pTex;
-	if ( pWidthOut ) *pWidthOut = 0;
-	if ( pHeightOut ) *pHeightOut = 0;
-	return nil;
-}
-#endif
-
-//-----------------------------------------------------------------------------
-// Present & Swapchain Synchronization
-//-----------------------------------------------------------------------------
 void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 {
 	@autoreleasepool
@@ -1162,6 +1146,7 @@ void CMetalContext::SetRenderState( uint32_t d3dState, uint32_t value )
 			if ( m_bSRGBWriteEnable != ( value != 0 ) )
 			{
 				m_bSRGBWriteEnable = ( value != 0 );
+				m_bTargetsDirty = true; // sRGB is an attachment view, fixed for a pass.
 				m_bPSOStateDirty = true;
 				m_bPSExtraDirty = true;
 			}
@@ -1362,6 +1347,7 @@ void CMetalContext::SetVertexShader( CMetalShader *pVS )
 	if ( m_pCurVS != pVS )
 	{
 		m_pCurVS = pVS;
+		m_nDirtyTextureMask = m_nDirtySamplerMask = 0xffff;
 		m_bPSOStateDirty = true;
 		m_bVSFloatDirty = true;
 		m_bVSExtraDirty = true;
@@ -1503,6 +1489,7 @@ void CMetalContext::ScrubBufferReference( CMetalBuffer *pBuf )
 		if ( m_streams[i].pBuffer == pBuf )
 		{
 			m_streams[i] = { nullptr, 0, 0 };
+			m_bPSOStateDirty = true;
 			m_bVertexBuffersDirty = true;
 		}
 	}
@@ -1559,44 +1546,6 @@ void CMetalContext::EndOcclusionQuery()
 		}
 	}
 }
-
-//-----------------------------------------------------------------------------
-// Stubs replaced by M2 (metal_texture.mm), M4 (metal_pipeline.mm), M5 (UI)
-//-----------------------------------------------------------------------------
-#ifndef TOMETAL_HAS_PIPELINE_IMPL
-__attribute__((weak)) void CMetalContext::Clear( uint32_t rectCount, const int32_t *pRectsXYXY, bool bColor, uint32_t colorARGB, bool bDepth, float z, bool bStencil, uint32_t stencil )
-{
-	(void)rectCount; (void)pRectsXYXY;
-	if ( bColor )   { m_pendingClear.bClearColor = true; m_pendingClear.colorARGB = colorARGB; }
-	if ( bDepth )   { m_pendingClear.bClearDepth = true; m_pendingClear.depth = z; }
-	if ( bStencil ) { m_pendingClear.bClearStencil = true; m_pendingClear.stencil = stencil; }
-}
-
-__attribute__((weak)) void CMetalContext::StretchRect(
-	CMetalTexture *pSrcTex, uint32_t srcFace, uint32_t srcMip, const int32_t *pSrcRectLTRB,
-	CMetalTexture *pDstTex, uint32_t dstFace, uint32_t dstMip, const int32_t *pDstRectLTRB,
-	bool bLinearFilter )
-{
-	(void)pSrcTex; (void)srcFace; (void)srcMip; (void)pSrcRectLTRB;
-	(void)pDstTex; (void)dstFace; (void)dstMip; (void)pDstRectLTRB; (void)bLinearFilter;
-}
-
-__attribute__((weak)) void CMetalContext::DrawPrimitive( uint32_t d3dPrimType, uint32_t startVertex, uint32_t primCount )
-{
-	(void)d3dPrimType; (void)startVertex; (void)primCount;
-}
-
-__attribute__((weak)) void CMetalContext::DrawIndexedPrimitive( uint32_t d3dPrimType, int32_t baseVertexIndex, uint32_t minVertexIndex, uint32_t numVertices, uint32_t startIndex, uint32_t primCount )
-{
-	(void)d3dPrimType; (void)baseVertexIndex; (void)minVertexIndex; (void)numVertices; (void)startIndex; (void)primCount;
-}
-
-__attribute__((weak)) void CMetalContext::DrawIndexedPrimitiveUP( uint32_t d3dPrimType, uint32_t minVertexIndex, uint32_t numVertices, uint32_t primCount, const void *pIndexData, bool bIndex32, const void *pVertexData, uint32_t vertexStride )
-{
-	(void)d3dPrimType; (void)minVertexIndex; (void)numVertices; (void)primCount;
-	(void)pIndexData; (void)bIndex32; (void)pVertexData; (void)vertexStride;
-}
-#endif
 
 #ifndef TOMETAL_HAS_UI_IMPL
 __attribute__((weak)) void CMetalContext::BeginUIFrame( int viewportWidth, int viewportHeight ) { m_nUIViewportW = viewportWidth; m_nUIViewportH = viewportHeight; }

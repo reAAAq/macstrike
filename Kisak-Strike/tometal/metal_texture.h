@@ -88,6 +88,15 @@ public:
 	// MSAA resolve target (if sampleCount > 1); returns single-sampled texture after resolving.
 	MetalTextureObjHandle GetResolvedMTLTexture( bool bWantSRGB );
 
+	// MSAA attachment helpers for native Apple Silicon TBDR hardware resolve
+	bool IsMultisampled() const { return m_sampleCount > 1 && m_msaaTexLinear != nullptr; }
+	MetalTextureObjHandle GetMSAAMTLTexture( bool bWantSRGB ) const
+	{
+		if ( bWantSRGB && m_msaaTexSRGB )
+			return m_msaaTexSRGB;
+		return m_msaaTexLinear;
+	}
+
 	// CPU Lock / Unlock for 2D, Cube, and 3D slices
 	bool LockSlice(
 		uint32_t face, uint32_t mip,

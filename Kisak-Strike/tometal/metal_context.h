@@ -272,7 +272,7 @@ public:
 private:
 	void InitDefaultD3DStates();
 	bool EnsureRenderEncoder();
-	bool BindDrawPipelineAndResources( int32_t baseVertexOffset );
+	void ShutdownPipelines();
 	bool EnsureBlitResources();
 	bool EnsureUIResources();
 	void BlitTextureWithQuad(
@@ -405,6 +405,7 @@ public:
 	std::unordered_map<uint64_t, MetalDSSHandle>		m_dssCache;
 	std::unordered_map<uint64_t, MetalSamplerHandle>	m_samplerCache;
 	MetalBinaryArchiveHandle							m_binaryArchive;
+	MetalBinaryArchiveHandle							m_writeArchive;
 	uint32_t											m_nNewPSOsSinceSave;
 
 	// Internal Blit / Clear / RocketUI pipelines
