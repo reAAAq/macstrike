@@ -405,6 +405,29 @@ BEGIN_BYTESWAP_DATADESC( StaticPropDictLump_t )
 END_BYTESWAP_DATADESC()
 
 // version 10
+BEGIN_BYTESWAP_DATADESC( StaticPropLumpV10_t )
+DEFINE_FIELD( m_Origin, FIELD_VECTOR ),
+DEFINE_FIELD( m_Angles, FIELD_VECTOR ),	// QAngle
+DEFINE_FIELD( m_PropType, FIELD_SHORT ),
+DEFINE_FIELD( m_FirstLeaf, FIELD_SHORT ),
+DEFINE_FIELD( m_LeafCount, FIELD_SHORT ),
+DEFINE_FIELD( m_Solid, FIELD_CHARACTER ),
+DEFINE_FIELD( m_Flags, FIELD_CHARACTER ),
+DEFINE_FIELD( m_Skin, FIELD_INTEGER ),
+DEFINE_FIELD( m_FadeMinDist, FIELD_FLOAT ),
+DEFINE_FIELD( m_FadeMaxDist, FIELD_FLOAT ),
+DEFINE_FIELD( m_LightingOrigin, FIELD_VECTOR ),
+DEFINE_FIELD( m_flForcedFadeScale, FIELD_FLOAT ),
+DEFINE_FIELD( m_nMinCPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_nMaxCPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_nMinGPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_nMaxGPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_DiffuseModulation, FIELD_COLOR32 ),
+DEFINE_FIELD( m_bDisableX360, FIELD_BOOLEAN ),
+DEFINE_FIELD( m_FlagsEx, FIELD_INTEGER ),
+END_BYTESWAP_DATADESC()
+
+// version 11
 BEGIN_BYTESWAP_DATADESC( StaticPropLump_t )
 DEFINE_FIELD( m_Origin, FIELD_VECTOR ),
 DEFINE_FIELD( m_Angles, FIELD_VECTOR ),	// QAngle
@@ -419,12 +442,13 @@ DEFINE_FIELD( m_FadeMaxDist, FIELD_FLOAT ),
 DEFINE_FIELD( m_LightingOrigin, FIELD_VECTOR ),
 DEFINE_FIELD( m_flForcedFadeScale, FIELD_FLOAT ),
 DEFINE_FIELD( m_nMinCPULevel, FIELD_CHARACTER ),
-DEFINE_FIELD( m_nMinCPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_nMaxCPULevel, FIELD_CHARACTER ),
 DEFINE_FIELD( m_nMinGPULevel, FIELD_CHARACTER ),
-DEFINE_FIELD( m_nMinGPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_nMaxGPULevel, FIELD_CHARACTER ),
 DEFINE_FIELD( m_DiffuseModulation, FIELD_COLOR32 ),
 DEFINE_FIELD( m_bDisableX360, FIELD_BOOLEAN ),
 DEFINE_FIELD( m_FlagsEx, FIELD_INTEGER ),
+DEFINE_FIELD( m_flUniformScale, FIELD_FLOAT ),
 END_BYTESWAP_DATADESC()
 
 BEGIN_BYTESWAP_DATADESC( StaticPropLumpV4_t )
@@ -1283,9 +1307,21 @@ void CGameLump::SwapGameLump( GameLumpId_t id, int version, byte *dest, byte *sr
 				dest += sizeof( StaticPropLumpV9_t );
 			}
 		}
+		else if ( version == 10 )
+		{
+			StaticPropLumpV10_t lump;
+			for ( int i = 0; i < count; ++i )
+			{
+				Q_memcpy( &lump, src, sizeof(StaticPropLumpV10_t) );
+				g_Swap.SwapFieldsToTargetEndian( &lump, &lump );
+				Q_memcpy( dest, &lump, sizeof(StaticPropLumpV10_t) );
+				src += sizeof( StaticPropLumpV10_t );
+				dest += sizeof( StaticPropLumpV10_t );
+			}
+		}
 		else
 		{
-			if ( version != 10 )
+			if ( version != 11 )
 			{
 				Error( "Unknown Static Prop Lump version %d didn't get swapped!\n", version );
 			}
@@ -5129,9 +5165,14 @@ void BuildStaticPropNameTable()
 					propType = ((StaticPropLumpV9_t *)pGameLumpData)->m_PropType;
 					pGameLumpData += sizeof( StaticPropLumpV9_t );
 				}
+				else if ( nVersion == 10 )
+				{
+					propType = ((StaticPropLumpV10_t *)pGameLumpData)->m_PropType;
+					pGameLumpData += sizeof( StaticPropLumpV10_t );
+				}
 				else
 				{
-					if ( nVersion != 10 )
+					if ( nVersion != 11 )
 					{
 						Error( "BuildStaticPropNameTable: Unknown Static Prop Lump version %d!\n", nVersion );
 					}

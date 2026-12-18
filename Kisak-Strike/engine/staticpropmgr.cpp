@@ -1544,6 +1544,8 @@ void CStaticPropMgr::UnserializeModels( CUtlBuffer& buf )
 	}
 
 	int count = buf.GetInt();
+	int nBytesRemaining = buf.GetBytesRemaining();
+	int nEntryStride = ( count > 0 ) ? ( nBytesRemaining / count ) : 0;
 
 	// Gotta preallocate the static props here so no rellocations take place
 	// the leaf list stores pointers to these tricky little guys.
@@ -1555,6 +1557,8 @@ void CStaticPropMgr::UnserializeModels( CUtlBuffer& buf )
 		bSkip = false;
 
 		StaticPropLump_t lump;
+		Q_memset( &lump, 0, sizeof( lump ) );
+		lump.m_flUniformScale = 1.0f;
 		switch ( nLumpVersion )
 		{
 		case 4:
@@ -1601,8 +1605,38 @@ void CStaticPropMgr::UnserializeModels( CUtlBuffer& buf )
 			break;
 		
 		case 10:
+			if ( nEntryStride == (int)sizeof( StaticPropLump_t ) )
+			{
+				// Transitional CS:GO v10+ maps with 80-byte uniform scale stride
+				buf.Get( &lump, sizeof( StaticPropLump_t ) );
+			}
+			else
+			{
+				buf.Get( &lump, sizeof( StaticPropLumpV10_t ) );
+				lump.m_flUniformScale = 1.0f;
+			}
+			break;
+
+		case 11:
 			buf.Get( &lump, sizeof( StaticPropLump_t ) );
 			break;
+
+		default:
+			if ( nEntryStride >= (int)sizeof( StaticPropLump_t ) )
+			{
+				buf.Get( &lump, sizeof( StaticPropLump_t ) );
+				buf.SeekGet( CUtlBuffer::SEEK_CURRENT, nEntryStride - (int)sizeof( StaticPropLump_t ) );
+			}
+			else
+			{
+				Log_Warning( LOG_StaticPropManager, "Unsupported static prop lump version %d (stride %d)\n", nLumpVersion, nEntryStride );
+				return;
+			}
+			break;
+		}
+		if ( lump.m_flUniformScale <= 0.0f )
+		{
+			lump.m_flUniformScale = 1.0f;
 		}
 
 		int j = m_StaticProps.AddToTail();
