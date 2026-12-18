@@ -24,6 +24,13 @@ public:
 
 static RkLoadingScreenClick loadingScreenClickListener;
 
+// Let local benchmarks follow the same join flow as clicking Continue.
+CON_COMMAND( rocket_continue, "Continue from the RocketUI loading screen" )
+{
+    if ( RocketLoadingScreenDocument::IsVisible() )
+        RocketLoadingScreenDocument::ShowPanel( false );
+}
+
 RocketLoadingScreenDocument::RocketLoadingScreenDocument()
 {
 }
