@@ -341,8 +341,17 @@ const Host = (() => {
         if(file==='layout/settings/settings_steaminput.xml')file='layout/settings/settings_controller.xml';
         const xml=new DOMParser().parseFromString(PanoramaSource[file],'application/xml');
         if(xml.querySelector('parsererror'))throw Error(file+' '+xml.querySelector('parsererror').textContent);
+        if(file==='layout/settings/settings_game.xml' && state.language==='schinese'){
+            // This controls the radar shape, not the table's appearance.
+            xml.querySelector('[convar="cl_radar_square_with_scoreboard"]').previousElementSibling
+                .setAttribute('text','打开计分板时显示方形雷达');
+        }
         if(file==='layout/settings/settings_video.xml'){
             if(state.video)VideoOptions.extend(xml);
+            // The package calls both the monitor/TV selector and the
+            // window/fullscreen selector Display Mode in Chinese.
+            if(state.language==='schinese')
+                xml.querySelector('[id="ColorMode"]').previousElementSibling.setAttribute('text','显示设备');
             const edge=xml.querySelector('[onactivate*="ShowHudEdgePositions"]');
             edge.setAttribute('id','ShowHudEdge');
             if(state.settings?.safezonex==null)edge.setAttribute('enabled','false');

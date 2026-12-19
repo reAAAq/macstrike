@@ -33,6 +33,9 @@ const VideoOptions = {
             p.FindChildTraverse('Toggle').visible=false;
             field=document.createElement('input');
             Object.assign(field,{type:'range',min:attrs.min,max:attrs.max,step:'.05'});
+            // Lower monitor gamma means a brighter image.
+            if(attrs.invert==='true')field.dir='rtl';
+            field.setAttribute('aria-label',p.FindChildTraverse('Title').text);
             p.FindChildTraverse('Slider').append(field);
             display=value=>{
                 field.value=value;
