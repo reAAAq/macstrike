@@ -303,6 +303,17 @@ private:
 	bool NETMsg_File( const CNETMsg_File& msg );
 	bool NETMsg_SplitScreenUser( const CNETMsg_SplitScreenUser& msg );
 
+	struct MessageCost
+	{
+		int type;
+		char name[64];
+		int64 count, bits;
+		double milliseconds;
+	};
+	CUtlVector< MessageCost > m_MessageCosts;
+	void RecordMessageCost( int type, const char *name, int bits, double milliseconds );
+	void DumpMessageCosts();
+
 	CNetMessageBinder m_NETMsgNOP;
 	CNetMessageBinder m_NETMsgDisconnect;
 	CNetMessageBinder m_NETMsgFile;

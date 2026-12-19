@@ -6,6 +6,9 @@
 
 #include "../utils/bzip2/bzlib.h"
 #include "net_chan.h"
+#ifdef POSIX
+#include <time.h>
+#endif
 #include "tier1/strtools.h"
 #include "filesystem_engine.h"
 #include "demo.h"
@@ -41,6 +44,23 @@ ConVar net_showudp_remoteonly( "net_showudp_remoteonly", "0", FCVAR_RELEASE, "Du
 
 ConVar net_showtcp( "net_showtcp", "0", 0, "Dump TCP stream summary to console" );
 ConVar net_blocksize( "net_maxfragments", NETSTRING( MAX_ROUTABLE_PAYLOAD ), 0, "Max fragment bytes per packet", true, FRAGMENT_SIZE, true, MAX_ROUTABLE_PAYLOAD );
+
+static ConVar net_chan_stats_dump( "net_chan_stats_dump", "0", FCVAR_RELEASE,
+	"Collect per-message statistics and log them when a server channel closes." );
+static ConVar net_chan_stats_dump_top_msgs( "net_chan_stats_dump_top_msgs", "5", FCVAR_RELEASE,
+	"Number of messages to show per category.", true, 0, true, 256 );
+static ConVar net_chan_stats_lru( "net_chan_stats_lru", "3", FCVAR_RELEASE,
+	"Number of recently used message accumulators to keep at the front.", true, 0, true, 256 );
+
+static double MessageTimeMS()
+{
+#if defined( POSIX ) && defined( CLOCK_THREAD_CPUTIME_ID )
+	timespec ts;
+	if ( clock_gettime( CLOCK_THREAD_CPUTIME_ID, &ts ) == 0 )
+		return 1000.0 * ts.tv_sec + 0.000001 * ts.tv_nsec;
+#endif
+	return Plat_FloatTime() * 1000.0;
+}
 
 static ConVar net_showmsg( "net_showmsg", "0", FCVAR_DEVELOPMENTONLY, "Show incoming message: <0|1|name>" );
 static ConVar net_showfragments( "net_showfragments", "0", 0, "Show netchannel fragments" );
@@ -701,12 +721,81 @@ bool CNetChan::EnqueueVeryLargeAsyncTransfer( INetMessage &msg )
 	return true;
 }
 
+void CNetChan::RecordMessageCost( int type, const char *name, int bits, double milliseconds )
+{
+	int index = 0;
+	while ( index < m_MessageCosts.Count() && m_MessageCosts[index].type != type )
+		++index;
+	if ( index == m_MessageCosts.Count() )
+	{
+		MessageCost fresh = {};
+		fresh.type = type;
+		Q_strncpy( fresh.name, name, sizeof( fresh.name ) );
+		m_MessageCosts.AddToTail( fresh );
+	}
+
+	MessageCost &cost = m_MessageCosts[index];
+	++cost.count;
+	cost.bits += bits;
+	cost.milliseconds += milliseconds;
+
+	// Keep frequently repeated messages close without losing the cold totals.
+	const int hot = net_chan_stats_lru.GetInt();
+	if ( index && hot )
+	{
+		const MessageCost saved = cost;
+		const int last = MIN( hot - 1, index );
+		m_MessageCosts[index] = m_MessageCosts[last];
+		for ( int i = last; i > 0; --i )
+			m_MessageCosts[i] = m_MessageCosts[i - 1];
+		m_MessageCosts[0] = saved;
+	}
+}
+
+void CNetChan::DumpMessageCosts()
+{
+	int64 messages = 0;
+	double ms = 0;
+	FOR_EACH_VEC( m_MessageCosts, i )
+	{
+		messages += m_MessageCosts[i].count;
+		ms += m_MessageCosts[i].milliseconds;
+	}
+	Msg( "NetChannel '%s': %lld messages, %d bytes in, %d bytes out, %.3f ms processing\n",
+		GetName(), (long long)messages, GetTotalData( FLOW_INCOMING ), GetTotalData( FLOW_OUTGOING ), ms );
+
+	const int n = MIN( m_MessageCosts.Count(), net_chan_stats_dump_top_msgs.GetInt() );
+	const char *categories[] = { "count", "bytes", "time" };
+	for ( int category = 0; category < ARRAYSIZE( categories ) && n > 0; ++category )
+	{
+		// Sort only at shutdown. The message ID is an unsigned byte.
+		auto value = [category]( const MessageCost &row ) -> double
+		{
+			return category == 0 ? row.count : category == 1 ? row.bits : row.milliseconds;
+		};
+		for ( int rank = 0; rank < n; ++rank )
+		{
+			int top = rank;
+			for ( int i = rank + 1; i < m_MessageCosts.Count(); ++i )
+				if ( value( m_MessageCosts[i] ) > value( m_MessageCosts[top] ) )
+					top = i;
+			V_swap( m_MessageCosts[rank], m_MessageCosts[top] );
+			const MessageCost &row = m_MessageCosts[rank];
+			Msg( "  %s #%d %s: %lld messages, %lld bytes, %.3f ms\n", categories[category], rank + 1,
+				row.name, (long long)row.count, (long long)( ( row.bits + 7 ) / 8 ), row.milliseconds );
+		}
+	}
+}
+
 void CNetChan::Shutdown(const char *pReason)
 {
 	// send discconect
 
 	if ( m_Socket < 0 )
 		return;
+
+	if ( m_Socket == NS_SERVER && net_chan_stats_dump.GetBool() )
+		DumpMessageCosts();
 
 	Clear(); // free all buffers (reliable & unreliable)
 
@@ -840,6 +929,7 @@ void CNetChan::Setup( int sock, const ns_address &adr, const char * name, INetCh
 	Assert( name ); 
 	Assert ( handler );
 
+	m_MessageCosts.RemoveAll();
 	m_Socket = sock;
 
 	if ( m_StreamSocket )
@@ -2357,6 +2447,9 @@ bool CNetChan::_ProcessMessages( bf_read &buf, bool wasReliable  )
 			break;
 		}
 
+		const bool collect = m_Socket == NS_SERVER && net_chan_stats_dump.GetBool();
+		const double begin = collect ? MessageTimeMS() : 0;
+		const int messageBit = buf.GetNumBitsRead();
 		unsigned char cmd = buf.ReadVarInt32();
 
 		// see if we have a registered message object for this type
@@ -2436,6 +2529,8 @@ bool CNetChan::_ProcessMessages( bf_read &buf, bool wasReliable  )
 				pMsgBind = ( ( CNetChan * )m_pActiveChannel )->FindMessageBinder( cmd, iMsgHandler++ );
 			} while( pMsgBind );
 
+			if ( collect )
+				RecordMessageCost( cmd, netmsg->GetName(), buf.GetNumBitsRead() - messageBit, MessageTimeMS() - begin );
 			delete netmsg;
 		}
 		else
