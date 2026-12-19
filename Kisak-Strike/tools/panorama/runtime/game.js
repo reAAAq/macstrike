@@ -45,6 +45,9 @@ const Game = (()=>{
     window.UiToolkitAPI={RegisterJSCallback:fn=>fn,IsPanoramaInECOMode:()=>false};
     window.TeammatesAPI={GetCount:()=>0};
     window.PartyBrowserAPI={GetResultsCount:()=>0,GetInvitesCount:()=>0};
+    window.MatchListAPI={GetState:()=>'none',GetCount:()=>0,Refresh(){}};
+    window.OverwatchAPI={GetAssignedCaseDescription:()=>'',GetEvidencePreparationError:()=>'',
+        GetEvidencePreparationPercentage:()=>0};
     window.MatchStatsAPI={GetUiExperienceType:()=>''};
     window.LobbyAPI={CreateSession:()=>true,GetMatchmakingStatusString:()=>'',IsSessionActive:()=>false,GetSessionSettings:()=>session,BIsHost:()=>true,
         UpdateSessionSettings(data){

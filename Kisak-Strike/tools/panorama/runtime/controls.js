@@ -45,6 +45,8 @@ const Controls = {
         if(p.paneltype==='CSGOMainMenu') {
             $('#MainMenuFullScreenBlackCoverPlaque').visible=false;
             window.MainMenu?.OnInitFadeUp();
+            $('#MainMenuNavBarOverwatch').SetHasClass('mainmenu-navbar__btn-small--hidden',
+                !OverwatchAPI.GetAssignedCaseDescription());
             const movie=$('#MainMenuMovie');
             movie.style.background='center / cover url("'+Styles.image('map_icons/screenshots/1080p/'+(Host.state.background||'de_dust2')+'.png')+'")';
         }

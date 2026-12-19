@@ -54,7 +54,9 @@ const Toolkit=(()=>{
         if(args.at(-1)==='dim')$.GetContextPanel().AddClass('PopupBackgroundBlur');
     }
     Object.assign(UiToolkitAPI,{
-        ShowGenericPopupTwoOptionsBgStyle:show,ShowGenericPopupOneOptionBgStyle:show,
+        ShowGenericPopupThreeOptionsBgStyle:show,ShowGenericPopupTwoOptionsBgStyle:show,ShowGenericPopupOneOptionBgStyle:show,
+        ShowGenericPopupYesNo:(title,body,style,yes,no)=>show(title,body,style,'#UI_Yes',yes,'#UI_No',no),
+        ShowGenericPopup:(title,body,style)=>show(title,body,style,'#UI_OK',null),
         ShowGenericPopupOk:(title,body,style,fn)=>show(title,body,style,'#UI_OK',fn),
         ShowTextTooltip:showText,HideTextTooltip:hideText
     });
