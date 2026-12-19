@@ -17,6 +17,8 @@
 #if defined(LINUX)
 #include <unistd.h>
 #include <fcntl.h>
+#endif
+#if defined( LINUX ) || ( defined( USE_SDL ) && !defined( DEDICATED ) )
 #include "SDL.h"
 #endif
 
@@ -1654,6 +1656,42 @@ void Sys_TestSendKey( const char *pKey )
 	//void Key_Event (int key, bool down);
 	//Key_Event( key, 1 );
 	//Key_Event( key, 0 );
+#elif defined( USE_SDL ) && !defined( DEDICATED )
+	// Test_SendKey is gated by -insecure and sv_cheats. Send events to the
+	// game's own SDL queue only. Prefix a modifier with +/- to hold/release.
+	bool press = pKey[0] == '+' && pKey[1];
+	bool release = pKey[0] == '-' && pKey[1];
+	const char *name = ( press || release ) ? pKey + 1 : pKey;
+	// SDL calls these Option on macOS. Accept the engine key names too.
+	SDL_Keycode key = SDL_GetKeyFromName( name );
+	if ( !V_stricmp( name, "ALT" ) || !V_stricmp( name, "LALT" ) )
+		key = SDLK_LALT;
+	else if ( !V_stricmp( name, "RALT" ) )
+		key = SDLK_RALT;
+	else if ( !V_strcmp( name, "\\r" ) )
+		key = SDLK_RETURN;
+	SDL_Scancode code = SDL_GetScancodeFromKey( key );
+	if ( key == SDLK_UNKNOWN || code == SDL_SCANCODE_UNKNOWN )
+	{
+		Warning( "Test_SendKey: unknown SDL key '%s'\n", name );
+		return;
+	}
+
+	SDL_Event event = {};
+	event.key.keysym.sym = key;
+	event.key.keysym.scancode = code;
+	if ( !release )
+	{
+		event.type = SDL_KEYDOWN;
+		event.key.state = SDL_PRESSED;
+		SDL_PushEvent( &event );
+	}
+	if ( !press )
+	{
+		event.type = SDL_KEYUP;
+		event.key.state = SDL_RELEASED;
+		SDL_PushEvent( &event );
+	}
 #endif
 }
 
