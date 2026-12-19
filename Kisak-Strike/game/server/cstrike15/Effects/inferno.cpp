@@ -524,7 +524,8 @@ bool CInferno::IsFirePosInSmokeCloud( const Vector &pos ) const
 	for ( int i = 0; i < iNumEntities; i++ )
 	{
 		CSmokeGrenadeProjectile *pGrenade = dynamic_cast< CSmokeGrenadeProjectile * >( pEntities[ i ] );
-		if ( pGrenade && pGrenade->m_bDidSmokeEffect
+		// The invisible projectile remains on the radar list for a final second.
+		if ( pGrenade && pGrenade->m_bDidSmokeEffect && pGrenade->GetRenderAlpha() > 0
 			&& BCheckFirePointInSmokeCloud( pos, pGrenade->GetAbsOrigin() ) )
 		{
 			return true;
