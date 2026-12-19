@@ -3,6 +3,9 @@
 // Purpose: Forward server log lines to remote listeners
 //
 //=============================================================================//
+#ifdef LOCAL_HTTP_LOGS
+#include "loopback_http.h"
+#endif
 #include "cbase.h"
 #include "server_log_http_dispatcher.h"
 #include "gameinterface.h"
@@ -40,13 +43,42 @@ public:
 			steamgameserverapicontext->SteamHTTP()->ReleaseHTTPRequest( m_hHTTPRequestHandle );
 	}
 	
-	bool BRequestPending( void ) const { return m_hHTTPRequestHandle != INVALID_HTTPREQUEST_HANDLE; }
+	bool BRequestPending( void ) const
+	{
+#ifdef LOCAL_HTTP_LOGS
+		if ( m_local.Pending() )
+			return true;
+#endif
+		return m_hHTTPRequestHandle != INVALID_HTTPREQUEST_HANDLE;
+	}
+
+	bool Ready()
+	{
+#ifdef LOCAL_HTTP_LOGS
+		if ( m_local.Pending() )
+		{
+			const long status = m_local.Poll();
+			if ( status < 0 )
+				return false;
+			Complete( status );
+		}
+		if ( CLoopbackPost::Supports( m_sURI.Get() ) )
+			return Plat_FloatTime() >= m_retryAt;
+#endif
+		return !BRequestPending() && steamgameserverapicontext && steamgameserverapicontext->SteamHTTP() &&
+			steamgameserverapicontext->SteamGameServer();
+	}
 	bool Due( double loggedAt, double now ) const { return loggedAt + m_delaySeconds <= now; }
 	bool BIsFinished( void ) const { return m_bIsFinished;  }
 	bool SendUpdate( int32 iFromTIck, int32 iToTick, CServerLogHTTPDispatcher::LogLinesList_t::IndexType_t idxEndOfUpdate, const char* pLogLines, size_t unUpdateStrLenBytes );
 	CServerLogHTTPDispatcher::LogLinesList_t::IndexType_t LastUpdateIndex() const { return m_idxLastAcknowledgedUpdate; }
 	void Reset( void ) // Called during cleanup between maps or at shutdown
 	{
+#ifdef LOCAL_HTTP_LOGS
+		m_local.Reset();
+		m_retryAt = 0;
+#endif
+		m_CallbackOnHTTPRequestCompleted.Cancel();
 		m_idxPendingUpdate = CServerLogHTTPDispatcher::LogLinesList_t::InvalidIndex();
 		m_idxLastAcknowledgedUpdate = CServerLogHTTPDispatcher::LogLinesList_t::InvalidIndex();
 
@@ -60,6 +92,11 @@ public:
 private:
 	void Steam_OnHTTPRequestCompleted( HTTPRequestCompleted_t *p, bool bError );
 
+	void Complete( long status );
+#ifdef LOCAL_HTTP_LOGS
+	CLoopbackPost m_local;
+	double m_retryAt;
+#endif
 	const int m_delaySeconds;
 	CUtlString m_sURI; // Base url for this destination
 
@@ -220,10 +257,6 @@ void CServerLogHTTPDispatcher::PreClientUpdate()
 	if ( m_vecListeners.Count() == 0 )
 		return;
 
-	// Can't do any work before we have steamhttp
-	if ( steamgameserverapicontext == NULL || !steamgameserverapicontext->SteamHTTP() || !steamgameserverapicontext->SteamGameServer() )
-		return;
-
 	AssertOnce( engine->IsLogEnabled() );
 	static bool bWarnOnce = false;
 	if ( !engine->IsLogEnabled() && !bWarnOnce )
@@ -261,7 +294,7 @@ void CServerLogHTTPDispatcher::PreClientUpdate()
 		FOR_EACH_VEC_BACK( m_vecListeners, i )
 		{
 			CServerLogDestination* pDest = m_vecListeners[ i ];
-			if ( pDest->BRequestPending() ) // Skip requests still waiting to hear back or time out
+			if ( !pDest->Ready() )
 				continue;
 
 			if ( pDest->BIsFinished() ) // Clean up listeners no longer needing updates
@@ -312,6 +345,24 @@ void CServerLogHTTPDispatcher::PreClientUpdate()
 
 bool CServerLogDestination::SendUpdate( int32 iFromTick, int32 iToTick, CServerLogHTTPDispatcher::LogLinesList_t::IndexType_t idxEndOfUpdate, const char* pLogLines, size_t unUpdateStrLenBytes )
 {
+#ifdef LOCAL_HTTP_LOGS
+	if ( CLoopbackPost::Supports( m_sURI.Get() ) )
+	{
+		CFmtStr start( "X-Tick-Start: %d", iFromTick ), end( "X-Tick-End: %d", iToTick );
+		CFmtStr stamp( "X-Timestamp: %u", Plat_MSTime() );
+		CFmtStr token( "X-Server-Unique-Token: %s", CNumStr( m_lluUniqueToken ).String() );
+		const char *headers[] = { "Content-Type: text/plain", start.Get(), end.Get(), stamp.Get(),
+			m_lluUniqueToken ? token.Get() : NULL, NULL };
+		// This batch may be followed by text that is still under embargo.
+		if ( !m_local.Start( m_sURI.Get(), pLogLines, long( m_flTimeout * 1000 ), headers, unUpdateStrLenBytes ) )
+		{
+			m_retryAt = Plat_FloatTime() + 1;
+			return false;
+		}
+		m_idxPendingUpdate = idxEndOfUpdate;
+		return true;
+	}
+#endif
 	m_hHTTPRequestHandle = steamgameserverapicontext->SteamHTTP()->CreateHTTPRequest( k_EHTTPMethodPOST, m_sURI.Get() );
 	steamgameserverapicontext->SteamHTTP()->SetHTTPRequestNetworkActivityTimeout( m_hHTTPRequestHandle, m_flTimeout );
 	steamgameserverapicontext->SteamHTTP()->SetHTTPRequestHeaderValue( m_hHTTPRequestHandle, "X-Tick-Start", CNumStr( iFromTick ).String() );
@@ -356,40 +407,30 @@ void CServerLogDestination::Steam_OnHTTPRequestCompleted( HTTPRequestCompleted_t
 	if ( !m_hHTTPRequestHandle || !p || ( p->m_hRequest != m_hHTTPRequestHandle ) )
 		return;
 
-	bool bSuccess = !bError && p->m_eStatusCode == k_EHTTPStatusCode200OK;
-	if ( bSuccess )
-	{
-		m_idxLastAcknowledgedUpdate = m_idxPendingUpdate;
-	}
-	else
-	{
-		switch ( p->m_eStatusCode )
-		{
-			case k_EHTTPStatusCodeInvalid:
-			{
-				Msg( "Internal HTTP error posting to url %s\n", m_sURI.Get() );
-			}
-			break;
-			case k_EHTTPStatusCode410Gone:
-			{
-				Msg( "Listener %s sent code 410, removing from update list.\n", m_sURI.Get() );
-				m_bIsFinished = true;
-			}
-			break;
-
-			case k_EHTTPStatusCode205ResetContent:
-				m_idxLastAcknowledgedUpdate = CServerLogHTTPDispatcher::LogLinesList_t::InvalidIndex(); // Destination is requesting entire log again
-			break;
-
-			default:
-			{
-				Msg( "Error posting to url %s, error code %d\n", m_sURI.Get(), p->m_eStatusCode );
-			}
-			break;
-		}
-	}
-
-	m_idxPendingUpdate = CServerLogHTTPDispatcher::LogLinesList_t::InvalidIndex();
+	Complete( bError ? 0 : p->m_eStatusCode );
 	steamgameserverapicontext->SteamHTTP()->ReleaseHTTPRequest( p->m_hRequest );
-	m_hHTTPRequestHandle = NULL;
+	m_hHTTPRequestHandle = INVALID_HTTPREQUEST_HANDLE;
+}
+
+void CServerLogDestination::Complete( long status )
+{
+	switch ( status )
+	{
+	case k_EHTTPStatusCode200OK:
+		m_idxLastAcknowledgedUpdate = m_idxPendingUpdate;
+		break;
+	case k_EHTTPStatusCode205ResetContent:
+		m_idxLastAcknowledgedUpdate = CServerLogHTTPDispatcher::LogLinesList_t::InvalidIndex();
+		break;
+	case k_EHTTPStatusCode410Gone:
+		m_bIsFinished = true;
+		break;
+	default:
+		Msg( "Error %ld posting to log listener %s\n", status, m_sURI.Get() );
+#ifdef LOCAL_HTTP_LOGS
+		m_retryAt = Plat_FloatTime() + 1;
+#endif
+		break;
+	}
+	m_idxPendingUpdate = CServerLogHTTPDispatcher::LogLinesList_t::InvalidIndex();
 }

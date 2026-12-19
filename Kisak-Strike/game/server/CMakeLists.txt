@@ -46,6 +46,10 @@ target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/game/shared/predicted_viewmodel.
 target_sources(${OUTBINNAME} PRIVATE "${SRVSRCDIR}/team_objectiveresource.cpp")
 target_sources(${OUTBINNAME} PRIVATE "${SRVSRCDIR}/team_spawnpoint.cpp")
 target_sources(${OUTBINNAME} PRIVATE "${SRVSRCDIR}/server_log_http_dispatcher.cpp")
+if( UNIX )
+    target_link_libraries(${OUTBINNAME} curl)
+    set_property(SOURCE server_log_http_dispatcher.cpp APPEND PROPERTY COMPILE_DEFINITIONS LOCAL_HTTP_LOGS)
+endif()
 target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/game/shared/teamplayroundbased_gamerules.cpp")
 
 #$Folder	"Economy" [!$X360 && !$PS3]

@@ -43,7 +43,7 @@ public:
 		m_easy = nullptr;
 	}
 
-	bool Start( const char *url, const char *body, long timeoutMs, const char *const *headers )
+	bool Start( const char *url, const char *body, long timeoutMs, const char *const *headers, long length = -1 )
 	{
 		if ( Pending() || !Supports( url ) )
 			return false;
@@ -66,6 +66,7 @@ public:
 			curl_easy_setopt( m_easy, CURLOPT_NOSIGNAL, 1L ) ||
 			curl_easy_setopt( m_easy, CURLOPT_TIMEOUT_MS, timeoutMs ) ||
 			curl_easy_setopt( m_easy, CURLOPT_HTTPHEADER, m_headers ) ||
+			curl_easy_setopt( m_easy, CURLOPT_POSTFIELDSIZE, length ) ||
 			curl_easy_setopt( m_easy, CURLOPT_COPYPOSTFIELDS, body ) ||
 			curl_easy_setopt( m_easy, CURLOPT_WRITEFUNCTION, Discard ) ||
 			curl_multi_add_handle( m_multi, m_easy ) != CURLM_OK )
