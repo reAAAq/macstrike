@@ -78,6 +78,7 @@ private:
 	int				m_nDeltaTick;	
 	bf_write		m_MessageData; // temp buffer for all network messages
 	int				m_nLastWrittenTick;
+	int				m_nFullFrameTick;
 	CHLTVServer		*hltv;
 };
 

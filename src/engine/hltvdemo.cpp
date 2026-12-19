@@ -28,6 +28,11 @@
 
 extern CNetworkStringTableContainer *networkStringTableContainerServer;
 
+// Opt-in for local recordings. Keep the normal net protocol and temp-entity
+// delta chain. Only the periodic packet-entity updates are self-contained.
+static ConVar tv_record_full_frame_interval( "tv_record_full_frame_interval", "0", FCVAR_RELEASE,
+	"Seconds between full entity frames in a GOTV recording. Zero keeps normal delta compression.", true, 0, true, 600 );
+
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
@@ -123,6 +128,7 @@ void CHLTVDemoRecorder::StartRecording( const char *filename, bool bContinuously
 	m_nFrameCount = 0;
 	m_SequenceInfo = 1;
 	m_nDeltaTick = -1;
+	m_nFullFrameTick = -1;
 }
 
 bool CHLTVDemoRecorder::IsRecording()
@@ -398,7 +404,12 @@ void CHLTVDemoRecorder::WriteFrame( CHLTVFrame *pFrame, bf_write *additionaldata
 	
 	// send entity update, delta compressed if deltaFrame != NULL
 	CSVCMsg_PacketEntities_t packetmsg;
-	sv.WriteDeltaEntities( hltv->m_MasterClient, pFrame, deltaFrame, packetmsg );
+	const float interval = tv_record_full_frame_interval.GetFloat();
+	const bool full = !deltaFrame || ( interval > 0 &&
+		( pFrame->tick_count - m_nFullFrameTick ) * host_state.interval_per_tick >= MAX( 1.0f, interval ) );
+	sv.WriteDeltaEntities( hltv->m_MasterClient, pFrame, full ? NULL : deltaFrame, packetmsg );
+	if ( full )
+		m_nFullFrameTick = pFrame->tick_count;
 	packetmsg.WriteToBuffer( msg );
 
 	// send all unreliable temp ents between last and current frame
