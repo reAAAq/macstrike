@@ -1,6 +1,7 @@
 #include "cbase.h"
 #include "legacy_ui.h"
 #include "filesystem.h"
+#include "materialsystem/imaterialsystem.h"
 #include "tier1/keyvalues.h"
 #include <tier0/valve_minmax_off.h>
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
@@ -219,7 +220,17 @@ void SetSize( Rml::ElementDocument *panel, float size )
 void Show( Rml::ElementDocument *panel, bool visible )
 {
     if( visible )
+    {
+        // Opening a document can force immediate layout and lazy texture
+        // loads. RmlUi shares those caches with the last queued HUD draw.
+        // Drain that draw on the transition, before mutating the document.
+        if( materials && materials->GetThreadMode() == MATERIAL_QUEUED_THREADED )
+        {
+            MaterialLock_t lock = materials->Lock();
+            materials->Unlock( lock );
+        }
         panel->Show( Rml::ModalFlag::None, Rml::FocusFlag::None );
+    }
     else
         panel->Hide();
 }
