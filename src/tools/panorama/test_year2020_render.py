@@ -27,7 +27,9 @@ class Render(Scenario):
             raise RuntimeError(f"Unexpected material reuse: {check[-350:]}")
 
         def compare(name):
-            send("setpause", .45)
+            # Allow the camera and any time-dependent draw state to settle
+            # before requiring byte-identical baseline frames.
+            send("setpause", 1.5)
             for suffix, value in (("off", 1), ("on", .75), ("again", 1)):
                 send(f"mat_player_fog_scale {value}", .35)
                 send(f"jpeg contrast_{name}_{suffix} 100", .4)
@@ -50,6 +52,7 @@ class Render(Scenario):
         compare("fog")
         send("fog_enable 0", .6)
         compare("clear")
+
         def stats():
             line = send("mat_streaming_stats", .5)
             values = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", line)}
@@ -67,7 +70,8 @@ class Render(Scenario):
             drained = stats()
             if not drained["pending"]:
                 break
-        if drained["pending"] or drained["promoted"] <= streaming["promoted"] or drained["active"]:
+        if (drained["pending"] or drained["active"] or drained["enabled"]
+                or drained["promoted"] != streaming["deferred"] or not drained["forced"]):
             raise RuntimeError(f"Failed to restore remaining mip chains: {drained}")
         print("After disabling streaming", drained)
 
