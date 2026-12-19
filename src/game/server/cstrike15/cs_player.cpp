@@ -12306,11 +12306,8 @@ bool CCSPlayer::IsUseableEntity( CBaseEntity *pEntity, unsigned int requiredCaps
 	if ( CWeaponCSBase *pWeapon = dynamic_cast< CWeaponCSBase * >( pEntity ) )
 		return HasPickupLineOfSight( this, pWeapon );
 
-	CBaseCSGrenadeProjectile *pGrenade = dynamic_cast<CBaseCSGrenadeProjectile*>(pEntity );
-	if ( pGrenade )
-	{
-		// we can't USE thrown grenades
-	}
+	if ( dynamic_cast<CBaseCSGrenadeProjectile *>( pEntity ) )
+		return false;
 
 	CPropVehicle *pVehicle = dynamic_cast<CPropVehicle*>(pEntity );
 	if ( pVehicle )
@@ -12319,6 +12316,14 @@ bool CCSPlayer::IsUseableEntity( CBaseEntity *pEntity, unsigned int requiredCaps
 	}
 
 	return BaseClass::IsUseableEntity( pEntity, requiredCaps );
+}
+
+static bool BlocksWeaponUseRay( IHandleEntity *handle, int )
+{
+	CBaseEntity *entity = EntityFromEntityHandle( handle );
+	CWeaponCSBase *weapon = dynamic_cast<CWeaponCSBase *>( entity );
+	return !( weapon && weapon->GetWeaponType() == WEAPONTYPE_GRENADE ) &&
+		!dynamic_cast<CBaseCSGrenadeProjectile *>( entity );
 }
 
 CBaseEntity *CCSPlayer::FindUseEntity()
@@ -12335,19 +12340,13 @@ CBaseEntity *CCSPlayer::FindUseEntity()
 		AngleVectors( EyeAngles(), &aimDir );
 
 		trace_t result;
-		UTIL_TraceLine( EyePosition(), EyePosition() + MAX_WEAPON_NAME_POPUP_RANGE * aimDir, MASK_ALL, this, COLLISION_GROUP_NONE, &result );
+		CTraceFilterSimple filter( this, COLLISION_GROUP_NONE, BlocksWeaponUseRay );
+		UTIL_TraceLine( EyePosition(), EyePosition() + MAX_WEAPON_NAME_POPUP_RANGE * aimDir, MASK_ALL, &filter, &result );
+		CWeaponCSBase *weapon = dynamic_cast<CWeaponCSBase *>( result.m_pEnt );
+		if ( weapon && ( CSGameRules()->IsPlayingCoopMission() || IsPrimaryOrSecondaryWeapon( weapon->GetWeaponType() ) )
+			&& HasPickupLineOfSight( this, weapon ) )
+			entity = weapon;
 
-		if ( result.DidHitNonWorldEntity() && result.m_pEnt->IsBaseCombatWeapon() )
-		{
-
-				CWeaponCSBase *pWeapon = dynamic_cast< CWeaponCSBase * >( result.m_pEnt );
-				CSWeaponType nType = pWeapon->GetWeaponType();
-				if ( CSGameRules()->IsPlayingCoopMission() || IsPrimaryOrSecondaryWeapon( nType ) )
-				{
-					entity = pWeapon;
-				}
-
-		}
 	}
 
 	if ( entity == NULL )
