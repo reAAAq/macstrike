@@ -234,7 +234,8 @@ const Host = (() => {
             });
             p.select=select;p.append(select);
         }
-        if(p.paneltype==='CSGOSettingsEnumDropDown')p.RefreshDisplay();
+        if(p.paneltype==='CSGOSettingsEnumDropDown'||p.paneltype==='CSGOSettingsSlider')
+            Controls.setting(p,attrs);
         return p;
     }
     const relative=file=>file.replace(/^file:\/\/\{resources\}\//,'').toLowerCase();

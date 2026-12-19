@@ -13,6 +13,24 @@ static ConVar cl_panorama_source( "cl_panorama_source", "1", FCVAR_CLIENTDLL,
 
 namespace SourcePanorama
 {
+// Only numeric, local settings. Never forward a panel-supplied console command.
+struct SettingRange { const char *name; float low, high; };
+static const SettingRange options[] = {
+    { "sensitivity", .05f, 8 }, { "zoom_sensitivity_ratio_mouse", .1f, 1.5f },
+    { "m_rawinput", 0, 1 }, { "option_duck_method", 0, 1 }, { "option_speed_method", 0, 1 },
+    { "volume", 0, 1 }, { "voice_scale", 0, 1 }, { "snd_menumusic_volume", 0, 1 },
+    { "snd_roundstart_volume", 0, 1 }, { "snd_roundend_volume", 0, 1 }, { "snd_mvp_volume", 0, 1 },
+    { "snd_mapobjective_volume", 0, 1 }, { "snd_tensecondwarning_volume", 0, 1 },
+    { "snd_deathcamera_volume", 0, 1 }, { "snd_mute_losefocus", 0, 1 },
+    { "gameinstructor_enable", 0, 1 }, { "con_enable", 0, 1 }, { "cl_hud_color", 0, 11 },
+    { "hud_scaling", .5f, .95f }, { "cl_hud_background_alpha", 0, 1 },
+    { "cl_radar_scale", .4f, 1 }, { "cl_hud_radar_scale", .8f, 1.3f },
+    { "cl_radar_rotate", 0, 1 }, { "cl_radar_always_centered", 0, 1 },
+    { "cl_crosshairsize", 0, 10 }, { "cl_crosshairgap", -5, 5 },
+    { "cl_crosshairthickness", 0, 6 }, { "cl_crosshairalpha", 0, 255 },
+    { "cl_crosshaircolor_r", 0, 255 }, { "cl_crosshaircolor_g", 0, 255 }, { "cl_crosshaircolor_b", 0, 255 }
+};
+
 static int TeamSeconds( C_CSPlayer *player )
 {
     if( player && player->GetTeamNumber() == TEAM_UNASSIGNED && player->GetForceTeamTime() >= 0 )
@@ -44,7 +62,16 @@ bool Show( Page page, const char *level )
     state.page = page;
     engine->GetUILanguage( state.language, sizeof( state.language ) );
     V_strncpy( state.game, engine->GetGameDirectory(), sizeof( state.game ) );
-    if( page == Loading )
+    if( page == Home )
+    {
+        static_assert( ARRAYSIZE( options ) <= ARRAYSIZE( state.settings ), "Too many menu settings" );
+        for( const auto &opt : options )
+        {
+            if( auto *v = cvar->FindVar( opt.name ) )
+                state.settings[state.numSettings++] = { opt.name, v->GetFloat() };
+        }
+    }
+    else if( page == Loading )
     {
         V_FileBase( level && *level ? level : engine->GetLevelNameShort(), state.map, sizeof( state.map ) );
         state.gameType = Cvar( "game_type" );
@@ -53,7 +80,7 @@ bool Show( Page page, const char *level )
         state.fragLimit = Cvar( "mp_fraglimit" );
         state.maxRounds = Cvar( "mp_maxrounds" );
     }
-    else if( page != Home )
+    else
     {
         V_strncpy( state.map, engine->GetLevelNameShort(), sizeof( state.map ) );
         state.local = engine->GetLocalPlayer();
@@ -134,7 +161,18 @@ void Frame()
     }
     else if( a.page == Home )
     {
-        if( !V_strcmp( a.type, "map" ) && a.value[0] && strlen( a.value ) < 64 &&
+        if( !V_strcmp( a.type, "setting" ) )
+        {
+            for( const auto &opt : options )
+            {
+                if( !V_strcmp( a.value, opt.name ) && a.number >= opt.low && a.number <= opt.high )
+                {
+                    if( auto *v = cvar->FindVar( opt.name ) ) v->SetValue( a.number );
+                    return;
+                }
+            }
+        }
+        else if( !V_strcmp( a.type, "map" ) && a.value[0] && strlen( a.value ) < 64 &&
             strspn( a.value, "abcdefghijklmnopqrstuvwxyz0123456789_" ) == strlen( a.value ) )
         {
             // Only local modes with installed single-map groups are offered.

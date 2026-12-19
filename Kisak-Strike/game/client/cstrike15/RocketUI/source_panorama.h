@@ -6,6 +6,7 @@ namespace SourcePanorama
 #ifdef __APPLE__
     struct Player { int id, team; bool bot; char name[128]; };
     struct Item { int category, slot, price; char gun[64], title[128]; };
+    struct Setting { const char *name; float value; };
     struct State
     {
         Page page;
@@ -13,10 +14,12 @@ namespace SourcePanorama
         char language[64], map[128], game[1024];
         int gameType, gameMode, roundTime, fragLimit, maxRounds;
         char autobuy[32], rebuy[32], cancel[32], donate[32];
+        int numSettings;
+        Setting settings[64];
         Player players[128];
         Item items[64];
     };
-    struct Action { Page page; char type[32], value[128]; int gameType, gameMode, difficulty; };
+    struct Action { Page page; char type[32], value[128]; int gameType, gameMode, difficulty; float number; };
     void BuyState( State &state );
     void BuyAction( int category, int slot );
     bool Show( Page page, const char *level = nullptr );

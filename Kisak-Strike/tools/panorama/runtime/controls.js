@@ -5,6 +5,53 @@ function countdown(p,seconds) {
 }
 
 const Controls = {
+    setting(p,attrs) {
+        const key=attrs.convar;
+        const value=Host.state.settings?.[key];
+        const commit=number=>{
+            if(value==null || !Number.isFinite(number))return;
+            GameInterfaceAPI.SetSettingString(key,String(number));
+            Host.send('setting',key,{number});
+        };
+        if(p.paneltype==='CSGOSettingsEnumDropDown'){
+            if(!key)return;
+            const entries=p.Children();
+            if(!entries.length)return;
+            const selected=entries.findIndex(child=>child.getAttribute('value')===value);
+            const select=document.createElement('select');
+            select.setAttribute('aria-label',key);
+            for(const entry of entries)select.add(new Option(entry.text,entry.getAttribute('value')));
+            const display=index=>{
+                entries.forEach((o,i)=>o.visible=i===index);
+                p.selection=entries[index];
+                select.selectedIndex=index;
+            };
+            select.addEventListener('change',()=>{
+                display(select.selectedIndex);
+                commit(Number(select.value));
+            });
+            display(Math.max(0,selected));
+            if(value!=null)p.append(select);
+            else p.enabled=false;
+            return;
+        }
+        p.BLoadLayout('layout/settings/settings_slider.xml');
+        const title=p.FindChildTraverse('Title'), slider=p.FindChildTraverse('Slider');
+        const field=p.FindChildTraverse('Value');
+        p.FindChildTraverse('Toggle').visible=false;
+        title.text=attrs.text||'';
+        const precision=Number(attrs.displayprecision||0);
+        const percent=attrs.percentage==='true';
+        const format=v=>percent?Math.round(v*100)+'%':Number(v).toFixed(precision);
+        const input=document.createElement('input');
+        Object.assign(input,{type:'range',min:attrs.min,max:attrs.max,
+            step:percent?'0.01':String(Math.pow(10,-precision)),value:value??attrs.min,disabled:value==null});
+        input.setAttribute('aria-label',title.text);
+        slider.append(input);
+        field.text=value==null?'—':format(value);
+        input.addEventListener('input',()=>field.text=format(input.value));
+        input.addEventListener('change',()=>commit(input.valueAsNumber));
+    },
     progress(percent,ready){
         $('#ProgressBar').value=percent/100;
         $('#ProgressStatusText').text=ready?'#SFUI_Continue':'#SFUI_LOADING';

@@ -31,7 +31,7 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         fprintf(stderr, "[Panorama] %s %s\n", type.UTF8String, [body[@"value"] description].UTF8String);
         return;
     }
-    if (pending.count < 16 && [@[@"join",@"close",@"buy",@"map",@"exit"] containsObject:type])
+    if (pending.count < 16 && [@[@"join",@"close",@"buy",@"map",@"exit",@"setting"] containsObject:type])
         [pending addObject:body];
 }
 - (void)webView:(WKWebView *)view decidePolicyForNavigationAction:(WKNavigationAction *)action
@@ -65,7 +65,10 @@ static NSString *StateJSON(const State &s)
         [items[item.category] addObject:@{@"title":String(item.title),@"gun":String(item.gun),
             @"price":@(item.price),@"slot":@(item.slot)}];
     }
-    NSDictionary *data = @{@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
+    NSMutableDictionary *settings = [NSMutableDictionary dictionary];
+    for (int i=0; i<s.numSettings; ++i)
+        settings[String(s.settings[i].name)] = @(s.settings[i].value).stringValue;
+    NSDictionary *data = @{@"settings":settings,@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
         @"local":@(s.local),@"players":players,@"map":String(s.map),@"items":items,
         @"cash":@(s.cash),@"seconds":@(s.seconds),
         @"bindings":@{@"bind_cancelselect":String(s.cancel),@"bind_rebuy":String(s.rebuy),
@@ -137,6 +140,7 @@ bool SourcePanorama::Poll(Action &out)
         NSDictionary *action = pending.firstObject;
         if (!action) return false;
         out.page = active;
+        out.number = [action[@"number"] isKindOfClass:NSNumber.class] ? [action[@"number"] floatValue] : NAN;
         out.gameType = [action[@"gameType"] intValue];
         out.gameMode = [action[@"gameMode"] intValue];
         out.difficulty = [action[@"difficulty"] intValue];
