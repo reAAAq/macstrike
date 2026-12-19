@@ -2,6 +2,7 @@
 // depth-tested second draw of stationary players, cleared for every view.
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
+#include <algorithm>
 
 #undef MIN
 #undef MAX
@@ -110,7 +111,7 @@ void ToMetal_CapturePlayerMask()
 	ctx->EndRenderPass();
 }
 
-void ToMetal_ApplyPlayerContrast()
+void ToMetal_ApplyPlayerContrast( MetalPlayerRegion region )
 {
 	auto *ctx = g_pMetalContext;
 	if ( !ctx )
@@ -124,6 +125,11 @@ void ToMetal_ApplyPlayerContrast()
 	if ( !frame || frame == mask || frame.width != mask.width || frame.height != mask.height )
 		return;
 
+	const int left = std::max( 0, region.left ), top = std::max( 0, region.top );
+	const int right = std::min( int( frame.width ), region.right );
+	const int bottom = std::min( int( frame.height ), region.bottom );
+	if ( right <= left || bottom <= top )
+		return;
 	id<MTLTexture> target = color.pTex->IsMultisampled() ? color.pTex->GetMSAAMTLTexture( false ) : frame;
 	if ( ctx->m_contrastFormat != target.pixelFormat || ctx->m_contrastSamples != target.sampleCount )
 	{
@@ -148,9 +154,12 @@ void ToMetal_ApplyPlayerContrast()
 	ctx->EndRenderPass();
 	id<MTLCommandBuffer> cmd = ctx->EnsureCommandBuffer();
 	id<MTLBlitCommandEncoder> blit = [cmd blitCommandEncoder];
-	[blit copyFromTexture:frame sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake( 0, 0, 0 )
-		sourceSize:MTLSizeMake( frame.width, frame.height, 1 ) toTexture:copy destinationSlice:0
-		destinationLevel:0 destinationOrigin:MTLOriginMake( 0, 0, 0 )];
+	// Include the largest filter radius and linear tap footprint.
+	const auto origin = MTLOriginMake( std::max( 0, left - 4 ), std::max( 0, top - 4 ), 0 );
+	const auto size = MTLSizeMake( std::min( int( frame.width ), right + 4 ) - origin.x,
+		std::min( int( frame.height ), bottom + 4 ) - origin.y, 1 );
+	[blit copyFromTexture:frame sourceSlice:0 sourceLevel:0 sourceOrigin:origin
+		sourceSize:size toTexture:copy destinationSlice:0 destinationLevel:0 destinationOrigin:origin];
 	[blit endEncoding];
 
 	MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -164,6 +173,8 @@ void ToMetal_ApplyPlayerContrast()
 		out.storeAction = MTLStoreActionStoreAndMultisampleResolve;
 	}
 	id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:pass];
+	MTLScissorRect scissor = { NSUInteger( left ), NSUInteger( top ), NSUInteger( right - left ), NSUInteger( bottom - top ) };
+	[enc setScissorRect:scissor];
 	[enc setRenderPipelineState:ctx->m_contrastPSO];
 	[enc setFragmentTexture:copy atIndex:0];
 	[enc setFragmentTexture:mask atIndex:1];

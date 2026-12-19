@@ -5,6 +5,7 @@
 #include "c_cs_player.h"
 #include "cs_gamerules.h"
 #include "view_shared.h"
+#include "view_scene.h"
 #include "rendertexture.h"
 #include "model_types.h"
 #include "materialsystem/itexture.h"
@@ -35,7 +36,29 @@ bool OverlapsSmoke( const Vector &eye, const Vector &center )
 	return false;
 }
 
-float PlayerContrastWeight( C_CSPlayer *player, const Vector &eye )
+void IncludeBounds( MetalPlayerRegion &region, const CViewSetup &view, const Vector &mins, const Vector &maxs )
+{
+	// ScreenTransform returns normalized coordinates. Include a margin
+	// for the outer halo, or take the whole view across the near plane.
+	for ( int i = 0; i < 8; ++i )
+	{
+		Vector corner( (i & 1) ? maxs.x : mins.x, (i & 2) ? maxs.y : mins.y, (i & 4) ? maxs.z : mins.z );
+		Vector ndc;
+		if ( ScreenTransform( corner, ndc ) )
+		{
+			region = { 0, 0, view.width, view.height };
+			return;
+		}
+		int x = int( clamp( 0.5f + ndc.x * 0.5f, 0.f, 1.f ) * view.width );
+		int y = int( clamp( 0.5f - ndc.y * 0.5f, 0.f, 1.f ) * view.height );
+		region.left = MIN( region.left, x - 5 );
+		region.top = MIN( region.top, y - 5 );
+		region.right = MAX( region.right, x + 5 );
+		region.bottom = MAX( region.bottom, y + 5 );
+	}
+}
+
+float PlayerContrastWeight( C_CSPlayer *player, const CViewSetup &view, MetalPlayerRegion &region )
 {
 	if ( !player || !player->IsAlive() || player->IsDormant() || !player->IsVisible() ||
 		 !player->ShouldDraw() || player->GetRenderAlpha() != 255 )
@@ -45,22 +68,16 @@ float PlayerContrastWeight( C_CSPlayer *player, const Vector &eye )
 		return 0;
 	Vector mins, maxs;
 	player->GetRenderBoundsWorldspace( mins, maxs );
-	if ( engine->CullBox( mins, maxs ) || OverlapsSmoke( eye, player->WorldSpaceCenter() ) )
+	if ( engine->CullBox( mins, maxs ) || OverlapsSmoke( view.origin, player->WorldSpaceCenter() ) )
 		return 0;
 
 	// Fade small animation/interpolation velocities and favour distant players.
-	const float distance = eye.DistTo( player->WorldSpaceCenter() );
+	IncludeBounds( region, view, mins, maxs );
+	const float distance = view.origin.DistTo( player->WorldSpaceCenter() );
 	return RemapValClamped( distance, 100.0f, 1400.0f, 0.32f, 1.0f ) *
 		   RemapValClamped( speed, 2.0f, 20.0f, 1.0f, 0.0f );
 }
 
-void OnRenderThread( IMatRenderContext *context, void (*fn)() )
-{
-	if ( ICallQueue *queue = context->GetCallQueue() )
-		queue->QueueCall( fn );
-	else
-		fn();
-}
 }
 
 void CCSViewRender::PostViewDrawScene( const CViewSetup &view )
@@ -72,13 +89,14 @@ void CCSViewRender::PostViewDrawScene( const CViewSetup &view )
 
 	struct Candidate { C_CSPlayer *player; float weight; };
 	CUtlVectorFixed<Candidate, MAX_PLAYERS> players;
+	MetalPlayerRegion region{ view.width, view.height, 0, 0 };
 	auto *viewer = GetLocalOrInEyeCSPlayer();
 	for ( int i = 1; i <= gpGlobals->maxClients; ++i )
 	{
 		auto *player = ToCSPlayer( UTIL_PlayerByIndex( i ) );
 		if ( player == viewer )
 			continue;
-		float weight = PlayerContrastWeight( player, view.origin );
+		float weight = PlayerContrastWeight( player, view, region );
 		if ( weight > 0 )
 			players.AddToTail( Candidate{ player, weight } );
 	}
@@ -126,9 +144,16 @@ void CCSViewRender::PostViewDrawScene( const CViewSetup &view )
 	render->SetColorModulation( original.Base() );
 	render->SetBlend( blend );
 	context->OverrideDepthEnable( false, false );
-	OnRenderThread( context, ToMetal_CapturePlayerMask );
+	ICallQueue *queue = context->GetCallQueue();
+	if ( queue )
+		queue->QueueCall( ToMetal_CapturePlayerMask );
+	else
+		ToMetal_CapturePlayerMask();
 	context->PopRenderTargetAndViewport();
-	OnRenderThread( context, ToMetal_ApplyPlayerContrast );
+	if ( queue )
+		queue->QueueCall( ToMetal_ApplyPlayerContrast, region );
+	else
+		ToMetal_ApplyPlayerContrast( region );
 }
 
 void CCSViewRender::Shutdown()
