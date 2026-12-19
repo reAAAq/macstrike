@@ -1794,6 +1794,19 @@ public:
 	float *GetInitialFloatAttributePtrForWrite( int nAttribute, int nParticleNumber );
 	fltx4 *GetInitialM128AttributePtrForWrite( int nAttribute, size_t *pStrideOut );
 
+	// For newly created network effects, before simulation or catch-up.
+	// Init's nonzero seed also enables scrubbing and suppresses operators.
+	// Keep all live operators and the existing 129-step child sequence.
+	void SetInitialSimulationSeed( unsigned int seed )
+	{
+		m_nRandomSeed = seed & RANDOM_FLOAT_MASK;
+		for ( CParticleCollection *child = m_Children.Head(); child; child = child->m_pNext )
+		{
+			seed += 129;
+			child->SetInitialSimulationSeed( seed );
+		}
+	}
+
 	void Simulate( float dt );
 	void SkipToTime( float t );
 
