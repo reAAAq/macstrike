@@ -35,6 +35,7 @@
 #include "igamemovement.h"
 #include "tier0/cache_hints.h"
 #include "basecsgrenade_projectile.h"
+#include "grenade_trace.h"
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -75,15 +76,12 @@ static void Physics_TraceEntity( CBaseEntity* pBaseEntity, const Vector &vecAbsS
 			// in the simplest and most straightforward way, I'm just running the trace again to let grenades fly OUT of CONTENTS_GRENADECLIP
 			// volumes, just not INTO them.
 			UTIL_ClearTrace( *ptr );
-			UTIL_TraceEntity( pBaseEntity, vecAbsStart, vecAbsEnd, mask & ~CONTENTS_GRENADECLIP, ptr );
+			mask &= ~CONTENTS_GRENADECLIP;
+			UTIL_TraceEntity( pBaseEntity, vecAbsStart, vecAbsEnd, mask, ptr );
 		}
 
-		if ( pGrenadeProjectile && ptr->DidHit() && ptr->m_pEnt && ptr->m_pEnt->IsPlayer() )
-		{
-			UTIL_ClearTrace( *ptr );
-			//why does traceline respect hitmoxes in the mask param but traceentity and tracehull do not?
-			UTIL_TraceLine( vecAbsStart, vecAbsEnd, mask, pBaseEntity, pBaseEntity->GetCollisionGroup(), ptr );
-		}
+		if ( pGrenadeProjectile )
+			RefineGrenadePlayerHit( vecAbsStart, vecAbsEnd, mask, pBaseEntity, pBaseEntity->GetCollisionGroup(), ptr );
 	}
 }
 
