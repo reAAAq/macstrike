@@ -1,0 +1,113 @@
+// Exercise the locally generated Panorama host without writing player settings.
+'use strict';
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {chromium}=require('playwright-core');
+
+async function exercise(browser,site,width,language,aspect) {
+    const page=await browser.newPage({viewport:{width,height:720}});
+    page.setDefaultTimeout(5000);
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if(m.text().startsWith('ERROR '))errors.push(m.text());});
+    await page.route(/^https?:/,route=>route.abort());
+    await page.addInitScript(()=>{
+        window.messages=[];
+        window.webkit={messageHandlers:{panorama:{postMessage(m){
+            if(m.type!=='log')messages.push(m);
+        }}}};
+    });
+    async function open(state){
+        const url=pathToFileURL(path.join(site,'index.html'));
+        url.hash=encodeURIComponent(JSON.stringify({language,...state}));
+        await page.goto(url.href);
+        await page.waitForFunction(()=>messages.some(m=>m.type==='ready'));
+        assert(await page.evaluate(a=>document.body.classList.contains('AspectRatio'+a),aspect));
+    }
+    const click=id=>page.locator('#'+id).click();
+    const key=name=>page.keyboard.press(name);
+    const messages=type=>page.evaluate(t=>window.messages.filter(m=>m.type===t),type);
+    await open({page:'mainmenu',settings:{hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
+            cl_crosshair_drawoutline:'1',cl_crosshair_outlinethickness:'1'},
+        settingDefaults:{hud_scaling:'0.8',volume:'0.3',cl_hud_color:'4',
+            cl_crosshair_drawoutline:'0',cl_crosshair_outlinethickness:'2'}});
+    await click('MainMenuNavBarSettings');
+    await page.waitForSelector('#GameSettings.Active');
+    const scale=page.locator('input[aria-label="hud_scaling"]');
+    await scale.fill('0.7');
+    await scale.press('Escape');
+    assert.equal(await scale.inputValue(),'0.85');
+    assert.equal((await messages('setting')).length,0);
+    await scale.fill('0.78');
+    await scale.press('Enter');
+    assert.equal((await messages('setting')).at(-1).number,.78);
+    const reset=page.locator('.SettingsMenuTab.Active #SettingsRestoreKbMouse');
+    await reset.click();
+    await click('Button1');
+    assert.equal(await scale.inputValue(),'0.78');
+    await reset.click();
+    await click('Button0');
+    assert.equal(await scale.inputValue(),'0.80');
+    assert.equal(await page.evaluate(()=>Host.state.settings.volume),'0.7');
+    assert.equal(await page.evaluate(()=>Host.state.settings.cl_hud_color),'4');
+    assert(await page.locator('input[aria-label="cl_crosshair_outlinethickness"]').isDisabled());
+    await click('AudioRadio');
+    await reset.click();
+    await click('Button0');
+    assert.equal(await page.evaluate(()=>Host.state.settings.volume),'0.3');
+    assert((await messages('bindings')).length>0);
+    await page.evaluate(()=>Controls.updateBindings({'+forward':'w','+attack':'MOUSE1'}));
+    await click('KBMouseRadio');
+    assert.equal(await page.locator('#MovFwdBinder #value').textContent(),'W');
+    assert.equal(await page.locator('#MovBkBinder #value').textContent(),'—');
+    assert.equal(await page.locator('#KeybdMouseSettings .BindingRow').count(),52);
+    assert(!await reset.isVisible());
+    await click('SearchRadio');
+    const query=page.locator('#SettingsSearchTextEntry input');
+    await query.fill(language==='schinese'?'雷达':'radar');
+    await page.waitForSelector('#SearchResultsContainer .setting-search-result');
+    await query.press('Enter');
+    await page.waitForFunction(()=>document.querySelector('#GameSettings.Active .vscroll')?.scrollTop>0);
+    await key('Escape');
+    await click('MainMenuNavBarPlay');
+    await click('gameModeButtonContainer_casual_listenmg_de_mirage');
+    await click('StartMatchBtn');
+    assert.equal((await messages('map')).at(-1)?.value,'de_mirage');
+
+    await page.goto('about:blank');
+    const item={gun:'aug',slot:0,title:'AUG',price:3300,clip:30,reserve:90,cycleTime:.1,
+        armorRatio:1.8,damage:28,reward:150,rewardPercent:100};
+    await open({page:'buymenu',map:'de_mirage',team:3,seconds:28,cash:800,
+        bindings:{bind_rebuy:'F4'},items:[[],[],[],[item],[],[]]});
+    await key('4');
+    const wheel=await page.locator('#TeamLogo').boundingBox();
+    await page.mouse.click(wheel.x+wheel.width/2,wheel.y+wheel.height/2);
+    assert(!await page.locator('#PreviewPanelContainer').isVisible());
+    await key('1');
+    assert.equal((await messages('buy')).length,0);
+    assert.match(await page.locator('#PurchaseFailureLabel').textContent(),/2500/);
+    assert.match(await page.locator('#WeaponStats').textContent(),/30\/90/);
+    const stats=await page.locator('#ItemStatsDisplay').boundingBox();
+    const nav=await page.locator('#BuyMenuNavBar').boundingBox();
+    assert(stats.y+stats.height<nav.y && stats.x>=0 && stats.x+stats.width<=width);
+    await page.evaluate(()=>Controls.update(27,3300));
+    assert.equal(await page.locator('#PurchaseFailureLabel').textContent(),'');
+    await key('Enter');
+    assert.deepEqual((await messages('buy')).map(m=>m.value),[30]);
+    await key('F4');
+    assert.equal((await messages('rebuy')).length,1);
+    await page.close();
+    assert.deepEqual(errors,[]);
+    console.log('PASS',aspect,language);
+}
+
+(async()=>{
+    if(!process.argv[2])throw Error('Pass the local rocketui/legacy site directory');
+    const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
+        args:['--allow-file-access-from-files','--enable-unsafe-swiftshader']});
+    try{
+        for(const [width,language,aspect] of [[1152,'schinese','16x10'],[960,'english','4x3'],[1280,'schinese','16x9']])
+            await exercise(browser,process.argv[2],width,language,aspect);
+    }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
