@@ -41,12 +41,8 @@ damage. */
 #include "ivoicecodec.h"
 #include "iframeencoder.h"
 
-#ifdef POSIX
-#include "source/osx/config.h"
-#else
-#include "source/msvc/config.h"
-#endif
-#include <stdio.h>
+#include <math.h>
+#include <string.h>
 #include "celt.h"
 
 
@@ -65,7 +61,7 @@ struct celt_versions
 
 #define CELT_VERSION 4
 
-celt_versions g_CeltVersion[CELT_VERSION] = 
+static const celt_versions g_CeltVersion[CELT_VERSION] =
 {
 	{
 		44100, 256, 120 
@@ -100,7 +96,6 @@ public:
 
 private:
 
-	bool	InitStates();
 	void	TermStates();
 		
 	CELTEncoder *m_EncoderState;	// Celt internal encoder state
@@ -139,9 +134,10 @@ VoiceEncoder_Celt::~VoiceEncoder_Celt()
 
 bool VoiceEncoder_Celt::Init( int quality, int &rawFrameSize, int &encodedFrameSize)
 {
-	if ( quality >= CELT_VERSION )
+	if ( quality < 0 || quality >= CELT_VERSION )
 		return false;
 
+	TermStates();
 	m_iVersion = quality;
 
 	rawFrameSize = g_CeltVersion[m_iVersion].iRawFrameSize * BYTES_PER_SAMPLE;
@@ -149,11 +145,16 @@ bool VoiceEncoder_Celt::Init( int quality, int &rawFrameSize, int &encodedFrameS
 	int iError = 0;
 
 	m_Mode = celt_mode_create( g_CeltVersion[m_iVersion].iSampleRate, g_CeltVersion[m_iVersion].iRawFrameSize, &iError );
+	if ( !m_Mode )
+		return false;
 	m_EncoderState = celt_encoder_create_custom( m_Mode, CHANNELS, NULL);
 	m_DecoderState = celt_decoder_create_custom( m_Mode, CHANNELS, NULL);
 
-	if ( !InitStates() )
+	if ( !ResetState() )
+	{
+		TermStates();
 		return false;
+	}
 
 	encodedFrameSize = g_CeltVersion[m_iVersion].iPacketSize;
 
@@ -167,56 +168,40 @@ void VoiceEncoder_Celt::Release()
 
 void VoiceEncoder_Celt::EncodeFrame(const char *pUncompressedBytes, char *pCompressed)
 {
-	unsigned char output[1024];
-
-	celt_encode( m_EncoderState, (celt_int16*)pUncompressedBytes, g_CeltVersion[m_iVersion].iRawFrameSize, output, g_CeltVersion[m_iVersion].iPacketSize );
-
-	for ( int i = 0; i < g_CeltVersion[m_iVersion].iPacketSize; i++ )
-	{
-		*pCompressed = (char)output[i];
-		pCompressed++;
-	}
+	const celt_versions &v = g_CeltVersion[m_iVersion];
+	int bytes = celt_encode( m_EncoderState, (const celt_int16 *)pUncompressedBytes,
+		v.iRawFrameSize, (unsigned char *)pCompressed, v.iPacketSize );
+	// IFrameEncoder has no error return. Never send uninitialized bytes.
+	if ( bytes != v.iPacketSize )
+		memset( pCompressed, 0, v.iPacketSize );
 }
 
 void VoiceEncoder_Celt::DecodeFrame(const char *pCompressed, char *pDecompressedBytes)
 {
-	unsigned char output[1024];
-	char *out = (char *)pCompressed;
-
+	const celt_versions &v = g_CeltVersion[m_iVersion];
+	// A null packet requests packet loss concealment. The caller's output
+	// buffer is byte-addressable and need not be aligned as PCM.
+	celt_int16 samples[512] = {};
 	if ( !pCompressed )
 	{
-		celt_decode( m_DecoderState, NULL, g_CeltVersion[m_iVersion].iPacketSize, (celt_int16 *)pDecompressedBytes, g_CeltVersion[m_iVersion].iRawFrameSize );
-		return;
+		// Xiph 0.11.3 returns CELT_OK (zero) for a concealed frame.
+		// Its int16 wrapper only copies positive-length results.
+		float lost[512] = {};
+		if ( celt_decode_float( m_DecoderState, NULL, 0, lost, v.iRawFrameSize ) >= 0 )
+			for ( int i = 0; i < v.iRawFrameSize; ++i )
+				samples[i] = (celt_int16)lrintf( fminf( 32767.f, fmaxf( -32768.f, lost[i] * 32768.f ) ) );
 	}
-
-	for ( int i = 0; i < g_CeltVersion[m_iVersion].iPacketSize; i++ )
-	{
-		output[i] = ( unsigned char ) ( ( *out < 0 ) ? (*out + 256) : *out );
-		out++;
-	}
-
-
-	//celt_decoder_ctl( m_DecoderState, CELT_RESET_STATE_REQUEST, NULL );
-	celt_decode( m_DecoderState, output, g_CeltVersion[m_iVersion].iPacketSize, (celt_int16 *)pDecompressedBytes, g_CeltVersion[m_iVersion].iRawFrameSize );
+	else if ( celt_decode( m_DecoderState, (const unsigned char *)pCompressed, v.iPacketSize,
+						   samples, v.iRawFrameSize ) != v.iRawFrameSize )
+		memset( samples, 0, sizeof( samples ) );
+	memcpy( pDecompressedBytes, samples, v.iRawFrameSize * BYTES_PER_SAMPLE );
 }
 
 bool VoiceEncoder_Celt::ResetState()
 {
-	celt_encoder_ctl(m_EncoderState, CELT_RESET_STATE_REQUEST , NULL );
-	celt_decoder_ctl(m_DecoderState, CELT_RESET_STATE_REQUEST , NULL );
-
-	return true;
-}
-
-bool VoiceEncoder_Celt::InitStates()
-{
-	if ( !m_EncoderState || !m_DecoderState )
-		return false;
-
-	celt_encoder_ctl( m_EncoderState, CELT_RESET_STATE_REQUEST , NULL );
-	celt_decoder_ctl( m_DecoderState, CELT_RESET_STATE_REQUEST , NULL );
-	
-	return true;
+	return m_EncoderState && m_DecoderState &&
+		celt_encoder_ctl( m_EncoderState, CELT_RESET_STATE_REQUEST ) == CELT_OK &&
+		celt_decoder_ctl( m_DecoderState, CELT_RESET_STATE_REQUEST ) == CELT_OK;
 }
 
 void VoiceEncoder_Celt::TermStates()
@@ -233,5 +218,9 @@ void VoiceEncoder_Celt::TermStates()
 		m_DecoderState = NULL;
 	}
 
-	celt_mode_destroy( m_Mode );
+	if ( m_Mode )
+	{
+		celt_mode_destroy( m_Mode );
+		m_Mode = NULL;
+	}
 }

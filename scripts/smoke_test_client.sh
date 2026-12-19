@@ -17,6 +17,7 @@ for bin in \
   "${GAME_DIR}/bin/osx64/stdshader_dx9_client.dylib" \
   "${GAME_DIR}/bin/osx64/inputsystem_client.dylib" \
   "${GAME_DIR}/bin/osx64/vaudio_miles_client.dylib" \
+  "${GAME_DIR}/bin/osx64/vaudio_celt_client.dylib" \
   "${GAME_DIR}/bin/osx64/vgui2_client.dylib" \
   "${GAME_DIR}/bin/osx64/vguimatsurface_client.dylib" \
   "${GAME_DIR}/bin/osx64/serverbrowser_client.dylib" \

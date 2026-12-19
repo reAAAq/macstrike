@@ -22,6 +22,7 @@ for bin in \
   "${GAME_DIR}/bin/osx64/shaderapidx9_client.dylib" \
   "${GAME_DIR}/bin/osx64/stdshader_dx9_client.dylib" \
   "${GAME_DIR}/bin/osx64/vaudio_miles_client.dylib" \
+  "${GAME_DIR}/bin/osx64/vaudio_celt_client.dylib" \
   "${GAME_DIR}/bin/osx64/rocketui_client.dylib" \
   "${GAME_DIR}/csgo/bin/osx64/client_client.dylib" \
   "${GAME_DIR}/csgo/bin/osx64/server_client.dylib"

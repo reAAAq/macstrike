@@ -91,6 +91,7 @@ if( NOT DEDICATED )
     add_subdirectory(togl)
     add_subdirectory(vguimatsurface)
     add_subdirectory(engine/voice_codecs/minimp3)
+    add_subdirectory(engine/voice_codecs/celt)
 endif()
 add_subdirectory(vscript)
 

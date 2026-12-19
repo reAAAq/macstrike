@@ -37,7 +37,7 @@ else
     libprotobuf cryptopp-object bzip2_client jpeglib_client quickhull_client vpklib_client \
     filesystem_stdio_client dmxloader_client dmserializers_client tier2_client tier3_client \
     bitmap_client vtf_client meshutils_client raytrace_client resourcefile_client fgdlib_client \
-    steam_api inputsystem_client soundsystem_lowlevel videocfg_client valve_avi_client vaudio_miles_client \
+    steam_api inputsystem_client soundsystem_lowlevel videocfg_client valve_avi_client vaudio_miles_client vaudio_celt_client \
     libtogl_client shaderapiempty_client shaderlib_client materialsystem_client \
     shaderapidx9_client stdshader_dx9_client \
     datacache_client bonesetup_client studiorender_client particles_client \
