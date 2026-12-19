@@ -24,6 +24,37 @@ def compare(expected, actual):
     return {k: [v, actual.get(k)] for k, v in expected.items() if not same(v, actual.get(k))}
 
 
+def exercise_bindings(send, wait, check):
+    # Only called inside isolated_game. Assign distinct keys to each action
+    # so a stale row or a mix-up between input devices cannot go unnoticed.
+    send('pano_key key_bindings')
+    original = json.loads(wait('[Panorama] log KEYS0 '))
+    keyboard = list('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') + [f'F{i}' for i in range(1, 13)]
+    keyboard += ['MOUSE1', 'MOUSE2', 'MWHEELUP', 'MWHEELDOWN']
+    joystick = [f'JOY{i}' for i in range(1, 26)]
+    mapping = {}
+    for prefix, keys in (('', keyboard), ('pad:', joystick)):
+        actions = [k for k in original if k.startswith('pad:') == bool(prefix)]
+        if len(actions) != len(keys):
+            raise RuntimeError(f'Expected {len(keys)} bindings for {prefix or "keyboard"}')
+        mapping.update(zip(actions, keys))
+    send('pano_key key_escape', .7)
+    commands = []
+    for action, key in mapping.items():
+        name = action.removeprefix('pad:')
+        if not re.fullmatch(r'[+]?\w+', name, re.ASCII):
+            raise ValueError('Invalid action in the settings layout')
+        commands.append(f'bind "{key}" "{name}"')
+    # unbindall explicitly preserves Escape and the backquote. Avoid
+    # testing the first of two keys for toggleconsole.
+    send('unbindall; unbind "`"')
+    for start in range(0, len(commands), 8):
+        send(';'.join(commands[start:start+8]), .15)
+    send('pano_activate MainMenuNavBarSettings', 1)
+    send('pano_key key_bindings')
+    check('key labels', mapping, json.loads(wait('[Panorama] log KEYS1 ')))
+
+
 def session(game, output, phase, previous):
     password = secrets.token_hex(16)
     with socket.socket() as probe:
@@ -102,6 +133,9 @@ def session(game, output, phase, previous):
                 wait('[Panorama] saved ')
                 with Image.open(snap) as image:
                     image.save(output / (phase + '_crosshair.png'))
+                    lo, hi = image.convert('L').getextrema()
+                    if hi-lo < 60:
+                        failures['crosshair preview'] = 'Blank settings snapshot'
                 check('load', live, opened['rows'])
                 check('coverage', dict.fromkeys(names, 1), dict.fromkeys(opened['rows'], 1))
                 if previous:
@@ -127,6 +161,7 @@ def session(game, output, phase, previous):
                             break
                     else:
                         raise RuntimeError('Too many dropdown entries')
+                    exercise_bindings(send, wait, check)
                 sock.sendall(b'quit\r\n')
             if proc.wait(timeout=40):
                 raise RuntimeError(f'Client exited with {proc.returncode}')

@@ -20,6 +20,16 @@
         rows.cl_crosshaircolor=Host.state.settings.cl_crosshaircolor;
         return rows;
     }
+    let reading=0;
+    $.RegisterKeyBind(null,'key_bindings',()=>{
+        const result={};
+        for(const [tab,prefix] of [['KeybdMouseSettings',''],['ControllerSettings','pad:']]){
+            for(const row of document.getElementById(tab).querySelectorAll('p-csgosettingskeybinder')){
+                result[prefix+row.getAttribute('bind')]=row.FindChildTraverse('value').text;
+            }
+        }
+        Host.log('KEYS'+reading++,JSON.stringify(result));
+    });
     $.RegisterKeyBind(null,'key_preview',()=>{
         document.getElementById('GameRadio').click();
         document.getElementById('SettingsCrosshair').ScrollParentToMakePanelFit();
