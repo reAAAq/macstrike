@@ -1228,7 +1228,7 @@ void CGameEventManager::DumpEventNetworkStats( void )
 }
 
 
-CON_COMMAND_F( net_dumpeventstats, "Dumps out a report of game event network usage", 0 )
+CON_COMMAND_F( net_dumpeventstats, "Dumps out a report of game event network usage", FCVAR_CHEAT )
 {
 	s_GameEventManager.DumpEventNetworkStats();
 }
