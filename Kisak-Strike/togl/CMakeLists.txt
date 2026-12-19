@@ -52,6 +52,9 @@ if( GL )
         # The translator is standalone. Drop the directory's implicit engine
         # libraries so the test can run directly from the build directory.
         set_property(TARGET tometal_shader_test PROPERTY LINK_LIBRARIES "")
+        add_executable(tometal_mailbox_test EXCLUDE_FROM_ALL
+            "${SRCDIR}/tometal/tests/frame_mailbox.cpp")
+        set_property(TARGET tometal_mailbox_test PROPERTY LINK_LIBRARIES "")
         set(TOMETAL_OBJCXX
             "${SRCDIR}/tometal/metal_context.mm"
             "${SRCDIR}/tometal/metal_buffer.mm"
