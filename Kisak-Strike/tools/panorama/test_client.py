@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 
 from PIL import Image
 
@@ -210,7 +211,7 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
             sock.sendall(b"quit\r\n")
             return
 
-        def snapshot(page, name=None):
+        def snapshot(page, name=None, retries=3):
             # Metal's jpeg command does not include the native WebKit subview.
             path = game / "csgo/screenshots" / ("source_" + page + ".tiff")
             path.unlink(missing_ok=True)
@@ -224,9 +225,16 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
             with Image.open(path) as image:
                 if image.width < 1280 or image.width * 5 != image.height * 8:
                     raise RuntimeError(f"Unexpected snapshot size {image.size}")
-                if image.convert("L").getextrema()[1] - image.convert("L").getextrema()[0] < 60:
+                lo, hi = image.convert("L").getextrema()
+                if hi-lo >= 60:
+                    image.save(target)
+                elif not retries:
                     raise RuntimeError(f"Blank snapshot for {page}")
-                image.save(target)
+            # WebKit can signal document readiness during the menu fade.
+            # Capture a new frame, still failing persistent blank screens.
+            if hi-lo < 60:
+                send("echo waiting_for_paint", .5)
+                return snapshot(page, name, retries-1)
             path.unlink()
             print(target.name, flush=True)
 
@@ -306,9 +314,47 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
         send("pano_key key_enter")
         send("buymenu 0; slot1", 1)
         capture("purchase")
+        # Paused settings replace the pause menu and restore it on close.
+        # Loading an enum must not write back a different renderer default.
+        panel = ET.parse(game / "csgo/rocketui/panorama/settings.rml")
+        keys = [e.attrib["convar"] for e in panel.findall(".//*[@convar]")]
+        if not keys or not all(re.fullmatch("[a-z0-9_]+", k) for k in keys):
+            raise RuntimeError("Invalid controls in the settings panel")
+
+        def read_options():
+            values = {}
+            for i in range(0, len(keys), 6):
+                reply = send("; ".join(keys[i:i+6]))
+                values.update(re.findall(r'"(\w+)" = "([^"]*)"', reply))
+            return {k: values[k] for k in keys}
+
+        def toggle(command, owner):
+            reply = send(command, .8)
+            states = re.findall(r"input Consumers\[(\d+)\]: *([^\r\n]*)", reply)
+            expected = ("1", "(" + owner + ")") if owner else ("0", "")
+            if not states or (states[-1][0], states[-1][1].strip()) != expected:
+                raise RuntimeError(f"Unexpected input owner after {command}: {states}")
+
+        initial = read_options()
+        send("rocket_verbose 1")
+        toggle("gameui_activate", "PauseMenu")
+        capture("pause")
+        toggle("rocket_settings", "OptionsPanel")
+        capture("controls")
+        if read_options() != initial:
+            raise RuntimeError("Opening settings changed an engine option")
+        toggle("rocket_settings", "PauseMenu")
+        capture("pause_return")
+        toggle("gameui_hide", None)
+        send("rocket_verbose 0")
+        send("showconsole", .8)
+        capture("console")
+        send("hideconsole")
         send("cl_hud_playercount_pos 1; cl_hud_playercount_showcount 1; hud_scaling 0.7")
         capture("compact")
-        send("disconnect", 3)
+        send("disconnect")
+        wait_for("model JsMainmenu_Vanity", 2)
+        send("echo waiting_for_fade", 2)
         snapshot("mainmenu", "return")
         sock.sendall(b"quit\r\n")
         return
