@@ -1058,6 +1058,14 @@ void C_BaseAnimating::UnlockStudioHdr()
 CStudioHdr *C_BaseAnimating::OnNewModel()
 {
 	BaseClass::OnNewModel();
+#ifdef CSTRIKE15
+	// Dropped kits use DT_BaseAnimating, with no distinct client class.
+	if ( GetModel() && !V_stricmp( modelinfo->GetModelName( GetModel() ), "models/weapons/w_defuser.mdl" ) )
+	{
+		extern void TrackDroppedDefuseKit( C_BaseEntity * );
+		TrackDroppedDefuseKit( this );
+	}
+#endif
 	m_bCanUseFastPath = false;
 
 	InvalidateMdlCache();

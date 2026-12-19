@@ -53,6 +53,7 @@
 	extern IVModelInfoClient* modelinfo;
 
 	extern ConVar spec_show_xray;
+	extern ConVar spec_xray_dropped_unoccluded;
 
 #else
 
@@ -672,13 +673,15 @@ C_BaseEntity *CWeaponCSBase::GetWeaponForEffect()
 
 void CWeaponCSBase::UpdateOutlineGlow( void )
 {
-	Vector glowColor;
+	Vector glowColor = vec3_origin;
+	bool bUnoccluded = false;
 	bool bRender = false;
 	if ( !GetPlayerOwner() )
 	{
 		bool bRenderForSpectator = CanSeeSpectatorOnlyTools() && spec_show_xray.GetInt();
 		if ( bRenderForSpectator && (GetWeaponType() == WEAPONTYPE_C4) )
 		{
+			bUnoccluded = spec_xray_dropped_unoccluded.GetBool();
 			glowColor.x = (240.0f/255.0f);
 			glowColor.y = (225.0f/255.0f);
 			glowColor.z = (90.0f/255.0f);
@@ -694,7 +697,7 @@ void CWeaponCSBase::UpdateOutlineGlow( void )
 	}
 
 	// Start glowing
-	m_GlowObject.SetRenderFlags( bRender, false );
+	m_GlowObject.SetRenderFlags( bRender, bUnoccluded );
 	m_GlowObject.SetColor( glowColor );
 	m_GlowObject.SetAlpha( bRender ? 0.8f : 0.0f );
 }

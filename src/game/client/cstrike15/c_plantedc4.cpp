@@ -20,6 +20,59 @@
 #define TIME_TO_DETONATE_WARNING 10
 
 extern ConVar spec_show_xray;
+ConVar spec_xray_dropped_unoccluded( "spec_xray_dropped_unoccluded", "0", FCVAR_RELEASE,
+	"Also outline visible dropped kits and C4 for X-ray spectators." );
+static ConVar spec_xray_dropped_defusekits( "spec_xray_dropped_defusekits", "0", FCVAR_RELEASE,
+	"Outline dropped defuse kits for X-ray spectators." );
+
+class CDroppedKitOutlines : public CAutoGameSystemPerFrame
+{
+	struct Kit
+	{
+		EHANDLE entity;
+		CGlowObject *glow;
+	};
+	CUtlVector<Kit> m_kits;
+public:
+	CDroppedKitOutlines() : CAutoGameSystemPerFrame( "DroppedKitOutlines" ) {}
+	void Track( C_BaseEntity *entity )
+	{
+		FOR_EACH_VEC( m_kits, i )
+			if ( m_kits[i].entity.Get() == entity )
+				return;
+		Kit kit = { entity, new CGlowObject( entity, Vector( .25f, .55f, 1 ), .8f ) };
+		m_kits.AddToTail( kit );
+	}
+	void Update( float ) OVERRIDE
+	{
+		const bool show = spec_xray_dropped_defusekits.GetBool() && spec_show_xray.GetBool() && CanSeeSpectatorOnlyTools();
+		FOR_EACH_VEC_BACK( m_kits, i )
+		{
+			C_BaseEntity *entity = m_kits[i].entity.Get();
+			if ( !entity || !entity->GetModel() ||
+				V_stricmp( modelinfo->GetModelName( entity->GetModel() ), "models/weapons/w_defuser.mdl" ) )
+			{
+				delete m_kits[i].glow;
+				m_kits.FastRemove( i );
+				continue;
+			}
+			bool visible = show && !entity->IsDormant() && !entity->GetOwnerEntity();
+			m_kits[i].glow->SetRenderFlags( visible, visible && spec_xray_dropped_unoccluded.GetBool() );
+		}
+	}
+	void LevelShutdownPreEntity() OVERRIDE
+	{
+		FOR_EACH_VEC( m_kits, i )
+			delete m_kits[i].glow;
+		m_kits.Purge();
+	}
+};
+static CDroppedKitOutlines s_droppedKitOutlines;
+
+void TrackDroppedDefuseKit( C_BaseEntity *entity )
+{
+	s_droppedKitOutlines.Track( entity );
+}
 
 IMPLEMENT_CLIENTCLASS_DT(C_PlantedC4, DT_PlantedC4, CPlantedC4)
 	RecvPropBool( RECVINFO(m_bBombTicking) ),
