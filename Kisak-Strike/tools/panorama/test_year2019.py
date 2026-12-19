@@ -1,0 +1,191 @@
+"""Record a local 2019 rules scenario and verify its demo with demoinfocs."""
+import argparse
+import os
+from pathlib import Path
+import pty
+import select
+import shutil
+import subprocess
+import tempfile
+import time
+
+from test_client import isolated_game, run
+
+
+class Scenario:
+    def __init__(self, name, rate):
+        self.name = name
+        self.rate = rate
+        self.deathmatch = name in ("healthshot", "bot")
+
+    def launch_args(self):
+        return ["-ip", "127.0.0.1", "-tickrate", str(self.rate),
+                "+game_type", "1" if self.deathmatch else "0",
+                "+game_mode", "2" if self.deathmatch else "1",
+                "+custom_bot_difficulty", "3", "+game_online", "0"]
+
+    def play(self, send, ready, game, output):
+        ready(10)
+        setup = ("mp_respawn_immunitytime 0; bot_dont_shoot 1; mp_friendlyfire 0"
+                 if self.deathmatch else "mp_startmoney 16000")
+        send("sv_cheats 1; bot_stop 1; mp_ignore_round_win_conditions 1; mp_warmup_end; "
+             "mp_buy_anywhere 1; mp_freezetime 0; mp_buytime 90; " + setup, .75)
+        send("rocket_continue", .8)
+        send("jointeam 3", 1.5)
+        send("mp_restartgame 1", 3)
+        ready(9)
+        send("record trace", .7)
+        getattr(self, self.name)(send)
+        send("stop", 1)
+        shutil.copyfile(game / "csgo/trace.dem", output / "trace.dem")
+        for jpg in (game / "csgo/screenshots").glob("*.jpg"):
+            shutil.copyfile(jpg, output / jpg.name)
+        if self.name == "rethrow":
+            reply = send("disconnect", 2)
+            if not all(key in reply for key in ("NetChannel", "count #1", "bytes #1", "time #1")):
+                raise RuntimeError("Missing server channel summary")
+
+    def grenades(self, send):
+        for item in ("vest", "smokegrenade", "smokegrenade", "flashbang",
+                     "flashbang", "flashbang", "hegrenade", "decoy"):
+            send("buy " + item)
+        for slot in (8, 6, 7, 7):
+            send(f"slot{slot}", 1.1)
+            button = "attack2" if slot == 8 else "attack"
+            send("+" + button, .7)
+            send("-" + button, 2)
+        send("status", 12)
+
+    def rethrow(self, send):
+        send("net_chan_stats_dump 1; net_chan_limit_msec 200; net_chan_stats_dump_top_msgs 2; net_chan_stats_lru 3")
+        send("net_graph 0; developer 1")
+        send("sv_rethrow_last_grenade")
+        send("buy smokegrenade")
+        send("cl_grenadepreview 1")
+        send("setpos 0 2200 -116")
+        send("setang 20 0 0")
+        send("slot8", 1.35)
+        send("+attack2", .8)
+        send("cl_sim_grenade_trajectory 3")
+        send("jpeg preview 90")
+        send("-attack2", 5)
+        send("setang 15 100 0")
+        send("sv_rethrow_last_grenade")
+        send("status", 6)
+
+    def nova(self, send):
+        send("buy nova", 1.6)
+        for _ in range(3):
+            send("+attack", .15)
+            send("-attack", 1.1)
+        send("+reload", .15)
+        send("-reload", .86)
+        send("slot2", 1.4)
+        send("slot1", 3.5)
+        send("+reload", .2)
+        send("-reload", 3)
+
+    def healthshot(self, send):
+        send("mp_tdm_healthshot_killcount")
+        send("setpos 0 2200 -116")
+        send("setang 0 0 0")
+        send("weapon_accuracy_nospread 1; give weapon_awp")
+        send("use weapon_awp", 1.3)
+        send("hurtme 64")
+        for _ in range(10):
+            send("setang 0 0 0", .3)
+            send("bot_place t", .65)
+            send("+attack", .2)
+            send("-attack", 1.7)
+        for _ in range(2):
+            send("use weapon_healthshot", 1.4)
+            send("+attack", 1.4)
+            send("-attack", 4)
+
+    def bot(self, send):
+        send("mp_bot_ai_bt; sv_health_approach_enabled; sv_health_approach_speed; healthshot_healthboost_time")
+        send("bot_loadout healthshot; mp_respawn_immunitytime 0; mp_restartgame 1", 1)
+        send("bot_stop 0", 6)
+        send("ent_fire cs_bot sethealth 40")
+        send("status", 12)
+        send("bot_stop 1", 2)
+
+
+def economy(source, output, rate):
+    with isolated_game(source, output) as game, (output / "server.log").open("wb") as log:
+        env = dict(os.environ, DYLD_LIBRARY_PATH=f"{game}/bin/osx64:{game}/csgo/bin/osx64:/opt/homebrew/lib")
+        args = ["./srcds_osx", "-game", "csgo", "-console", "-insecure", "-nobreakpad", "-ip", "127.0.0.1",
+                "-tickrate", str(rate), "-port", "28841", "+sv_lan", "1", "+game_type", "0", "+game_mode", "1",
+                "+sv_hibernate_when_empty", "0", "+tv_enable", "1", "+map", "de_dust2"]
+        master, slave = pty.openpty()
+        proc = subprocess.Popen(args, cwd=game, env=env, stdin=slave, stdout=slave, stderr=slave)
+
+        def send(command, delay):
+            if command:
+                os.write(master, (command + "\n").encode())
+            end = time.monotonic() + delay
+            reply = bytearray()
+            while time.monotonic() < end and proc.poll() is None:
+                if select.select([master], [], [], .1)[0]:
+                    data = os.read(master, 16384)
+                    reply.extend(data)
+                    log.write(data)
+                    log.flush()
+            return reply
+
+        try:
+            ready = bytearray()
+            for _ in range(120):
+                ready.extend(send("", .5))
+                if b"LAN mode only" in ready:
+                    break
+                if proc.poll() is not None:
+                    raise RuntimeError("Server exited while loading")
+            else:
+                raise TimeoutError("Server did not enter LAN mode")
+            send("", 1.2)
+            send("sv_cheats 1;bot_stop 1;mp_autoteambalance 0;bot_join_after_player 0;"
+                 "bot_quota_mode normal;bot_quota 4;mp_startmoney 800;mp_buytime 0;"
+                 "mp_playercashawards 0;mp_freezetime 1;mp_round_restart_delay 1;mp_maxmoney 60000;mp_autokick 0", 5)
+            send("mp_starting_losses;mp_consecutive_loss_max;mp_consecutive_loss_aversion;status", .5)
+            send("tv_record trace", 2)
+            send("mp_warmup_end", 4.5)
+            send("mp_restartgame 1", 6)
+            for result in "LLWLLLLLLWL":
+                send("bot_kill all " + ("t" if result == "L" else "ct"), 6.75)
+            send("tv_stoprecord", 1)
+            send("quit", 4)
+            shutil.copyfile(game / "csgo/trace.dem", output / "trace.dem")
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            os.close(master)
+            os.close(slave)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("game", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("case", choices=["grenades", "rethrow", "nova", "healthshot", "bot", "economy"])
+    parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
+    args = parser.parse_args()
+    out = args.output.resolve()
+    source = args.game.resolve()
+    if source == out or source in out.parents:
+        parser.error("Keep test output outside the installed game")
+    out.mkdir(exist_ok=True, parents=True)
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        checker = Path(tmp) / "check"
+        subprocess.run(["go", "build", "-o", checker, "./year2019"],
+                       cwd=Path(__file__).resolve().parent / "practicecheck", check=True)
+        if args.case == "economy":
+            economy(source, out, args.rate)
+        else:
+            run(source, out, scenario=Scenario(args.case, args.rate))
+        subprocess.run([checker, args.case, out / "trace.dem"], check=True)

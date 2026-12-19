@@ -121,7 +121,7 @@ def exercise_practice(mode, send, ready, wait_for, snapshot, game, output):
     shutil.copyfile(demo, output / f"{mode}.dem")
 
 
-def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, active_seconds=12, practice=None):
+def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, active_seconds=12, practice=None, scenario=None):
     def send(command, delay=.5):
         sock.sendall((command + "\r\n").encode())
         end = time.monotonic() + delay
@@ -152,6 +152,11 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
                     and "loopback" in reply):
                 return
         raise RuntimeError("Listen server did not finish loading")
+
+    if scenario:
+        scenario.play(send, ready, game, output)
+        sock.sendall(b"quit\r\n")
+        return
 
     def capture(panel):
         name = "legacy_" + panel
@@ -483,7 +488,7 @@ def isolated_game(source, output):
         yield game
 
 
-def run(source, output, demo=False, source_ui=False, present=None, desktop=False, active_seconds=12, practice=None):
+def run(source, output, demo=False, source_ui=False, present=None, desktop=False, active_seconds=12, practice=None, scenario=None):
     source_ui = source_ui or bool(present) or bool(practice)
     source, output = source.resolve(), output.resolve()
     if not (source / "csgo/rocketui/panorama/catalog.json").is_file():
@@ -503,6 +508,8 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
                "-netconpassword", password, "-language", "schinese", "-port", "27851",
                "-clientport", "27852", "+con_enable", "1", "+sv_lan", "1",
                "+bot_join_after_player", "0", "+cl_panorama_source", "1" if source_ui else "0"]
+        if scenario:
+            cmd.extend(scenario.launch_args())
         if practice:
             # The normal smoke test forces 10/fill. Start with different values to catch skipped cfg files.
             cmd.extend(["+bot_quota_mode", "normal", "+bot_quota", "2"])
@@ -525,7 +532,7 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
                     sock.sendall(f"PASS {password}\r\n".encode())
                     if present:
                         print(f"Isolated PID {process.pid}", flush=True)
-                    exercise(sock, game, output, log, demo, source_ui, bool(present), active_seconds, practice)
+                    exercise(sock, game, output, log, demo, source_ui, bool(present), active_seconds, practice, scenario)
                 if process.wait(timeout=30):
                     raise RuntimeError(f"Client exited with {process.returncode}")
             finally:
@@ -536,6 +543,8 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait()
+    if scenario:
+        return
     if present:
         messages = (output / "client.log").read_text(errors="replace")
         if ("[MetalTrace] tick " in messages) != (present == "display-link"):
