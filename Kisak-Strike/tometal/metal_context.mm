@@ -24,6 +24,7 @@
 #include "tometal/tometal.h"
 
 #include "metal_context.h"
+#include "metal_present_stats.h"
 #include "metal_shader.h"
 
 CMetalContext *g_pMetalContext = nullptr;
@@ -209,14 +210,6 @@ private:
 	id<CAMetalDrawable> m_ready = nil;
 };
 
-// Presented handlers can outlive the Metal context and its GPU completion fence.
-struct MetalPresentStats
-{
-	std::atomic<uint32_t> shown{0}, replaced{0};
-	uint32_t submitted = 0;
-	double start = 0;
-};
-
 void CMetalContext::ConfigurePresentation()
 {
 	if ( m_metalLayer && !m_presentCfg.bVsync && CommandLine()->FindParm( "-metal_async_present" ) )
@@ -377,9 +370,13 @@ bool CMetalContext::Init( const MetalPresentConfig &cfg )
 {
 	@autoreleasepool
 	{
-		m_collectStats = CommandLine()->FindParm( "-metal_stats" ) != 0;
+		const bool trace = CommandLine()->FindParm( "-metal_present_trace" ) != 0;
+		m_collectStats = trace || CommandLine()->FindParm( "-metal_stats" ) != 0;
 		if ( m_collectStats )
+		{
 			m_presentStats = std::make_shared<MetalPresentStats>();
+			m_presentStats->trace = trace;
+		}
 		m_presentCfg = cfg;
 		m_device = MTLCreateSystemDefaultDevice();
 		if ( !m_device )
@@ -946,15 +943,7 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 				[enc endEncoding];
 			}
 
-			if ( m_collectStats )
-			{
-				auto stats = m_presentStats;
-				++stats->submitted;
-				[drawable addPresentedHandler:^( id<MTLDrawable> finished ) {
-					auto &counter = finished.presentedTime > 0 ? stats->shown : stats->replaced;
-					counter.fetch_add( 1, std::memory_order_relaxed );
-				}];
-			}
+			MetalPresentStats::Track( m_presentStats, drawable, m_nCurrentFrameId );
 			[cmd presentDrawable:drawable];
 		}
 
@@ -962,6 +951,9 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 		if ( cmd )
 		{
 			const uint64_t finishedFrameId = m_nCurrentFrameId;
+			if ( m_collectStats && m_presentStats->trace )
+				fprintf( stderr, "[MetalTrace] render %llu %.9f\n",
+					(unsigned long long)finishedFrameId, CACurrentMediaTime() );
 			[cmd addCompletedHandler:^( id<MTLCommandBuffer> _Nonnull completed ) {
 				if ( completed.error )
 					Warning( "[ToMetal] GPU submission failed: %s\n", completed.error.localizedDescription.UTF8String );
@@ -1006,8 +998,7 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 					" elapsed=%.4f submitted=%u shown=%u replaced=%u\n",
 					m_drawableWaitMs / m_statsFrames, m_frameSlotWaitMs / m_statsFrames,
 					m_flushWaitMs / m_statsFrames, m_syncFlushes, m_gpuMicros.exchange( 0 ) / ( 1000.0 * m_statsFrames ),
-					now - stats.start, stats.submitted, stats.shown.exchange( 0 ), stats.replaced.exchange( 0 ) );
-				stats.submitted = 0;
+					now - stats.start, stats.submitted.exchange( 0 ), stats.shown.exchange( 0 ), stats.replaced.exchange( 0 ) );
 				stats.start = now;
 				m_drawableWaitMs = m_frameSlotWaitMs = m_flushWaitMs = 0;
 				m_syncFlushes = m_statsFrames = 0;
