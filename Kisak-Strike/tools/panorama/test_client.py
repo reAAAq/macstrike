@@ -25,7 +25,61 @@ def connect(process, port):
     raise RuntimeError(f"Could not connect to the test client (exit={process.poll()})")
 
 
-def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, active_seconds=12):
+def exercise_practice(mode, send, ready, wait_for, snapshot, game, output):
+    """Enter the installed play menu with no quota override and retain a POV demo."""
+    send("pano_activate MainMenuNavBarPlay", 1)
+    wait_for("layout layout/mainmenu_play.xml")
+    send(f"pano_activate {mode}", 1)
+    send(f"pano_activate gameModeButtonContainer_{mode}_listenmg_de_dust2", .8)
+    send("pano_activate StartMatchBtn")
+    ready(10)
+    wait_for("ready loadingscreen")
+    send("sv_cheats 1; bot_stop 1; mp_warmup_end", 1)
+    send("pano_key key_enter")
+    wait_for("model TeamCharCT ct-idle")
+    send("pano_activate BtnSelectTeam-CT", 1)
+    ready(9)
+
+    expected = dict(game_online=0, custom_bot_difficulty=3, bot_difficulty=1, bot_dont_shoot=0,
+                    bot_quota_mode="fill", bot_quota=10, mp_max_armor=2, mp_weapons_allow_heavyassaultsuit=0)
+    if mode == "competitive":
+        expected.update(game_type=0, game_mode=1, mp_free_armor=0, mp_maxrounds=30, mp_freezetime=15,
+                        mp_respawn_on_death_t=0, mp_respawn_on_death_ct=0)
+    else:
+        expected.update(game_type=1, game_mode=2, mp_free_armor=2, mp_maxrounds=0, mp_freezetime=0,
+                        mp_respawn_on_death_t=1, mp_respawn_on_death_ct=1)
+    reply = send("; ".join(expected), 1)
+    for key, value in expected.items():
+        if f'"{key}" = "{value}"' not in reply:
+            raise RuntimeError(f"Expected {key} = {value} in {mode}, see console.log")
+
+    send("record practice", 1)
+    if mode == "competitive":
+        send("mp_startmoney 16000; mp_buytime 90; mp_autoteambalance 0; mp_weapons_allow_zeus 0")
+        for free, cap in [(0, 2), (1, 2), (2, 2), (0, 0), (0, 1), (1, 1), (2, 0)]:
+            send(f"mp_free_armor {free}; mp_max_armor {cap}; mp_restartgame 1", 3.5)
+            if (free, cap) == (1, 2):
+                # With the Zeus disabled and kevlar supplied, slot 1 is the helmet upgrade.
+                send("buymenu")
+                wait_for("model id-buymenu-agent ct-buy-")
+                send("pano_key key_5")
+                snapshot("buymenu", "helmet")
+                send("pano_key key_1", 1)
+                send("buymenu 0")
+            else:
+                send("buy vesthelm")
+            send("buy vest")
+    else:
+        send("kill", 5)
+        ready(9)
+    send("stop", 1)
+    demo = game / "csgo/practice.dem"
+    if not demo.is_file() or demo.stat().st_size <= 1072:
+        raise RuntimeError("Missing practice demo or no recorded frames")
+    shutil.copyfile(demo, output / f"{mode}.dem")
+
+
+def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, active_seconds=12, practice=None):
     def send(command, delay=.5):
         sock.sendall((command + "\r\n").encode())
         end = time.monotonic() + delay
@@ -51,7 +105,7 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
             reply = send("status", 1)
-            level = "de_mirage" if source_ui else "de_dust2"
+            level = "de_mirage" if source_ui and not practice else "de_dust2"
             if (f"map     : {level}" in reply and f"1 humans, {bots} bots" in reply
                     and "loopback" in reply):
                 return
@@ -135,6 +189,10 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
 
         wait_for("model JsMainmenu_Vanity")
         send("echo waiting_for_fade", 2)
+        if practice:
+            exercise_practice(practice, send, ready, wait_for, snapshot, game, output)
+            sock.sendall(b"quit\r\n")
+            return
         snapshot("mainmenu")
         send("pano_activate MainMenuNavBarQuit")
         snapshot("mainmenu", "quit")
@@ -256,8 +314,8 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
     sock.sendall(b"quit\r\n")
 
 
-def run(source, output, demo=False, source_ui=False, present=None, desktop=False, active_seconds=12):
-    source_ui = source_ui or bool(present)
+def run(source, output, demo=False, source_ui=False, present=None, desktop=False, active_seconds=12, practice=None):
+    source_ui = source_ui or bool(present) or bool(practice)
     source, output = source.resolve(), output.resolve()
     if source == output or source in output.parents:
         raise ValueError("Choose an output directory outside the game tree")
@@ -291,8 +349,12 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
                "-w", "1280", "-h", "800", "-netconport", str(port),
                "-netconpassword", password, "-language", "schinese", "-port", "27851",
                "-clientport", "27852", "+con_enable", "1", "+sv_lan", "1",
-               "+bot_join_after_player", "0", "+bot_quota_mode", "fill", "+bot_quota", "10",
-               "+cl_panorama_source", "1" if source_ui else "0"]
+               "+bot_join_after_player", "0", "+cl_panorama_source", "1" if source_ui else "0"]
+        if practice:
+            # The normal smoke test forces 10/fill. Start with different values to catch skipped cfg files.
+            cmd.extend(["+bot_quota_mode", "normal", "+bot_quota", "2"])
+        else:
+            cmd.extend(["+bot_quota_mode", "fill", "+bot_quota", "10"])
         if present:
             if desktop:
                 cmd[cmd.index("-windowed")] = "-fullscreen"
@@ -310,7 +372,7 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
                     sock.sendall(f"PASS {password}\r\n".encode())
                     if present:
                         print(f"Isolated PID {process.pid}", flush=True)
-                    exercise(sock, game, output, log, demo, source_ui, bool(present), active_seconds)
+                    exercise(sock, game, output, log, demo, source_ui, bool(present), active_seconds, practice)
                 if process.wait(timeout=30):
                     raise RuntimeError(f"Client exited with {process.returncode}")
             finally:
@@ -339,7 +401,13 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
         if "[Panorama] log ERROR" in messages or "[Panorama] input failed" in messages:
             raise RuntimeError("A stock script or native hit test failed, see client.log")
         console = (output / "console.log").read_text(errors="replace")
-        for event in ("map de_mirage", "close loadingscreen", "join 3", "buy 30"):
+        if practice:
+            events = ["map de_dust2", "close loadingscreen", "join 3"]
+            if practice == "competitive":
+                events.append("buy 40")
+        else:
+            events = ["map de_mirage", "close loadingscreen", "join 3", "buy 30"]
+        for event in events:
             if "[Panorama] " + event not in console:
                 raise RuntimeError(f"Missing game action {event}")
         return
@@ -356,6 +424,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path, help="Directory for screenshots and logs")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--source", action="store_true", help="Exercise stock XML/JS menus in the native window")
+    mode.add_argument("--practice", choices=["competitive", "deathmatch"],
+                      help="Verify Dust II practice settings and bot counts, then record armor behavior")
     mode.add_argument("--demo", action="store_true", help="Also record, pause and resume a local demo")
     mode.add_argument("--present", choices=["prefetch", "display-link"],
                       help="Measure two Mirage turn samples with the selected Metal presentation mode")
@@ -367,4 +437,4 @@ if __name__ == "__main__":
         parser.error("--active-seconds requires --present and a positive duration")
     if args.desktop and not args.present:
         parser.error("--desktop requires --present")
-    run(args.game, args.output, args.demo, args.source, args.present, args.desktop, args.active_seconds)
+    run(args.game, args.output, args.demo, args.source, args.present, args.desktop, args.active_seconds, args.practice)
