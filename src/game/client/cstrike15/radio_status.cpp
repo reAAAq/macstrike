@@ -104,7 +104,11 @@ void FinishWheel( int tab )
 	LegacyUI::CloseRadio();
 	C_CSPlayer *player = C_CSPlayer::GetLocalCSPlayer();
 	if ( phrase && player && player->IsAlive() && !player->IsInVGuiInputMode() )
+	{
 		engine->ServerCmd( VarArgs( "playerchatwheel %s %s", phrase->conceptName, phrase->token ) );
+		if ( GetChatWheelPing( phrase->token ) != ChatWheelPing::None )
+			engine->ServerCmd( VarArgs( "chatwheel_ping %s", phrase->token ) );
+	}
 }
 
 ConCommand wheel1Down( "+radialradio", [] ( const CCommand & ) { StartWheel( 0 ); } );
