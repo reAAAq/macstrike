@@ -7,6 +7,7 @@
 
 #include "cbase.h"
 #include "cs_player.h"
+#include "chatwheel.h"
 #include "cs_gamerules.h"
 #include "trains.h"
 #include "vcollide_parse.h"
@@ -9259,6 +9260,16 @@ bool CCSPlayer::ClientCommand( const CCommand &args )
 //  		}
 //  		return true;
 // 	}
+	else if ( FStrEq( pcmd, "playerchatwheel" ) )
+	{
+		const ChatWheelPhrase *phrase = args.ArgC() == 3 ? FindChatWheelPhrase( args[2] ) : NULL;
+		if ( phrase && !V_stricmp( phrase->conceptName, args[1] ) && ConsumeRadioToken() )
+		{
+			Radio( phrase->conceptName, phrase->token );
+			DevMsg( "Chat wheel from slot %d: %s\n", entindex(), phrase->token );
+		}
+		return true;
+	}
 	else if ( FStrEq( pcmd, "player_ping" ) )
 	{
 		SendTeamPing();
