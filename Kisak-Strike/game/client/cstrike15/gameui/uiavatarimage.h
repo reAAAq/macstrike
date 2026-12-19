@@ -89,6 +89,7 @@ private:
 	Color m_Color;
 	int m_iTextureID;
 	int m_nX, m_nY, m_nWide, m_nTall;
+	CSteamID m_owner;
 	bool m_bValid;
 	float m_flFetchedTime;
 };

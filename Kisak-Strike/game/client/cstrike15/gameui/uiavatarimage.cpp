@@ -19,6 +19,8 @@
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
+extern bool CS_ShouldShowAvatar( CSteamID id );
+
 CGameUiAvatarImage::CGameUiAvatarImage( void )
 {
 	m_bValid = false;
@@ -38,6 +40,9 @@ void CGameUiAvatarImage::ClearAvatarSteamID( void )
 bool CGameUiAvatarImage::SetAvatarSteamID( CSteamID steamIDUser )
 {
 	ClearAvatarSteamID();
+	m_owner = steamIDUser;
+	if ( !CS_ShouldShowAvatar( steamIDUser ) )
+		return false;
 
 	if ( steamapicontext->SteamFriends() && steamapicontext->SteamUtils() )
 	{
@@ -105,7 +110,7 @@ void CGameUiAvatarImage::InitFromRGBA( const byte *rgba, int width, int height )
 //-----------------------------------------------------------------------------
 void CGameUiAvatarImage::Paint( void )
 {
-	if ( m_bValid )
+	if ( m_bValid && CS_ShouldShowAvatar( m_owner ) )
 	{
 		vgui::surface()->DrawSetColor( m_Color );
 		vgui::surface()->DrawSetTexture( m_iTextureID );

@@ -31,6 +31,21 @@
 
 DECLARE_BUILD_FACTORY( CAvatarImagePanel );
 
+#if defined( CSTRIKE15 )
+static ConVar cl_hide_avatar_images( "cl_hide_avatar_images", "0", FCVAR_ARCHIVE | FCVAR_RELEASE,
+	"Other players' avatars: 0 show all, 1 hide all, 2 show Steam friends only.", true, 0, true, 2 );
+
+bool CS_ShouldShowAvatar( CSteamID id )
+{
+	const int mode = cl_hide_avatar_images.GetInt();
+	if ( !mode || ( steamapicontext && steamapicontext->SteamUser() && steamapicontext->SteamUser()->GetSteamID() == id ) )
+		return true;
+
+	return mode == 2 && steamapicontext && steamapicontext->SteamFriends()
+		&& steamapicontext->SteamFriends()->HasFriend( id, k_EFriendFlagImmediate );
+}
+#endif
+
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
@@ -94,6 +109,10 @@ bool CAvatarImage::SetAvatarSteamID( CSteamID steamIDUser, EAvatarSize avatarSiz
 //-----------------------------------------------------------------------------
 void CAvatarImage::LoadAvatarImage()
 {
+#if defined( CSTRIKE15 )
+	if ( !CS_ShouldShowAvatar( m_SteamID ) )
+		return;
+#endif
 	// attempt to retrieve the avatar image from Steam
 	if ( m_bLoadPending && steamapicontext->SteamFriends() && steamapicontext->SteamUtils() && gpGlobals->curtime >= m_fNextLoadTime )
 	{
@@ -174,7 +193,12 @@ void CAvatarImage::InitFromRGBA( const byte *rgba, int width, int height )
 //-----------------------------------------------------------------------------
 void CAvatarImage::Paint( void )
 {
-	if ( m_bFriend && m_pFriendIcon && m_bDrawFriend)
+#if defined( CSTRIKE15 )
+	const bool show = CS_ShouldShowAvatar( m_SteamID );
+#else
+	const bool show = true;
+#endif
+	if ( show && m_bFriend && m_pFriendIcon && m_bDrawFriend )
 	{
 		m_pFriendIcon->DrawSelf( m_nX, m_nY, m_wide, m_tall, m_Color );
 	}
@@ -188,12 +212,12 @@ void CAvatarImage::Paint( void )
 		posY += FRIEND_ICON_AVATAR_INDENT_Y * m_avatarTall / DEFAULT_AVATAR_SIZE;
 	}
 	
-	if ( m_bLoadPending )
+	if ( show && m_bLoadPending )
 	{
 		LoadAvatarImage();
 	}
 
-	if ( m_bValid )
+	if ( show && m_bValid )
 	{
 		vgui::surface()->DrawSetTexture( m_iTextureID );
 		vgui::surface()->DrawSetColor( m_Color );
