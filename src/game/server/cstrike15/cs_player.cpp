@@ -188,6 +188,9 @@ extern ConVar mp_guardian_target_site;
 extern ConVar mp_player_healthbuffer_decay_rate;
 
 // friendly fire damage scalers
+extern ConVar mp_teammates_are_enemies;
+static ConVar ff_damage_decoy_explosion( "ff_damage_decoy_explosion", "0", FCVAR_RELEASE,
+	"Allow decoy detonations to damage teammates under friendly-fire rules." );
 extern ConVar ff_damage_reduction_grenade;
 extern ConVar ff_damage_reduction_grenade_self;
 extern ConVar ff_damage_reduction_bullets;
@@ -4797,6 +4800,16 @@ int CCSPlayer::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 	// determine some useful info about the source of this damage
 	bool bDamageIsFromTeammate = pAttacker && ( pAttacker != this ) && IsOtherSameTeam( pAttacker->GetTeamNumber() ) && !IsOtherEnemy( pAttacker );
 
+	CBaseCSGrenadeProjectile *projectile = dynamic_cast<CBaseCSGrenadeProjectile *>( pInflictor );
+	if ( projectile && pAttacker != this && !mp_teammates_are_enemies.GetBool() &&
+		( projectile->GetTeamNumber() == TEAM_CT || projectile->GetTeamNumber() == TEAM_TERRORIST ) )
+	{
+		bDamageIsFromTeammate = IsOtherSameTeam( projectile->GetTeamNumber() );
+		if ( bDamageIsFromTeammate && projectile->GetGrenadeType() == GRENADE_TYPE_DECOY &&
+			( info.GetDamageType() & DMG_BLAST ) && !ff_damage_decoy_explosion.GetBool() )
+			return 0;
+	}
+
 	if ( (!bFriendlyFireEnabled && bDamageIsFromTeammate) || ( bDamageIsFromTeammate && CSGameRules()->IsFreezePeriod() ) )
 	{
 		// when FF is off and that damage is from a teammate (not yourself ) never do damage
@@ -4808,7 +4821,7 @@ int CCSPlayer::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 	bool bDamageIsFromGunfire = !!(info.GetDamageType() & DMG_BULLET ); //  check the damage type [mtw]
 	bool bDamageIsFromGrenade = pInflictor && !!(info.GetDamageType() & DMG_BLAST ) && dynamic_cast< CHEGrenadeProjectile* >( pInflictor ) != NULL;
 	bool bDamageIsFromFire = !!(info.GetDamageType() & DMG_BURN ); //  check the damage type [mtw]
-	bool bDamageIsFromOpponent = pAttacker != NULL && IsOtherEnemy( pAttacker );
+	bool bDamageIsFromOpponent = pAttacker && !bDamageIsFromTeammate && IsOtherEnemy( pAttacker );
 
 	// Check "Goose Chase" achievement
 	if ( m_bIsDefusing && ( m_gooseChaseStep == GC_NONE ) && bDamageIsFromOpponent && pAttacker )
@@ -4844,7 +4857,7 @@ int CCSPlayer::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 	}
 
 	// score penalty for damage to teammates, regardless of whether it is actually applied
-	if ( bDamageIsFromTeammate || bDamageIsFromSelf )
+	if ( pAttacker && ( bDamageIsFromTeammate || bDamageIsFromSelf ) )
 	{
 		CSGameRules()->ScoreFriendlyFire( pAttacker, flDamage );
 	}
@@ -5304,7 +5317,7 @@ int CCSPlayer::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 		{
 			CSGameRules()->ScorePlayerDamage( pAttacker, info.GetDamage() );
 		}
-		else if ( bDamageIsFromTeammate )
+		else if ( bDamageIsFromTeammate && pAttacker )
 		{
 			// we need to check to see how much damage our attacker has done to teammates during this round and warm or kick as needed
 			int nDamageGivenThisRound = 0;

@@ -344,6 +344,9 @@ END_NETWORK_TABLE()
 		}
 	}
 
+	static ConVar ff_damage_grenade_hit( "ff_damage_grenade_hit", "1", FCVAR_RELEASE,
+		"Allow teammate damage from direct grenade impacts under friendly-fire rules." );
+
 	void CBaseCSGrenadeProjectile::ResolveFlyCollisionCustom( trace_t &trace, Vector &vecMove )
 	{
 		const float kSleepVelocity = 20.0f;
@@ -422,8 +425,9 @@ END_NETWORK_TABLE()
 		{
 			flSurfaceElasticity = 0.3f;
 
-			// and do slight damage to players on the opposite team
-			if ( !m_bImpactApplied && GetTeamNumber() != pEntity->GetTeamNumber() )
+			// The launch team stays attached to the projectile on disconnect.
+			if ( !m_bImpactApplied && pEntity != GetThrower() &&
+				( GetTeamNumber() != pEntity->GetTeamNumber() || ff_damage_grenade_hit.GetBool() ) )
 			{
 				m_bImpactApplied = true;
 				CTakeDamageInfo info( this, GetThrower(), 2, DMG_GENERIC );
