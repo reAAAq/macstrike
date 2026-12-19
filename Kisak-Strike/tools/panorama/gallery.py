@@ -10,7 +10,14 @@ PAUSE_ALIASES = {
     "source_pause_return.png": "legacy_pause_return.jpg",
 }
 MATCH = (
+    ("legacy_scoreboard.jpg", "Tab 计分板", "左列显示比分与存活人数，中间是回合记录，左上角显示方形全图"),
+    ("source_teamselectmenu.png", "选择阵营", "标题和人数对齐各自徽章，两侧名单随人数更新"),
     ("source_controls.png", "局内设置", "从暂停栏打开游戏设置，调整 HUD 和雷达"),
+    ("source_ingame_video.png", "局内视频", "显示设备与窗口模式分列，向右拖动亮度滑块可调亮画面"),
+    ("legacy_after.jpg", "竞技回合结束", "双方存活人数、死亡状态、回合胜方及下一回合连败补偿"),
+    ("legacy_score_round.jpg", "保留圆形雷达", "关闭游戏设置里的“打开计分板时显示方形雷达”"),
+    ("legacy_score_small.jpg", "小号 HUD 下的 Tab", "HUD 比例 0.60，计分板仍按窗口尺寸居中"),
+    ("source_before_bots.png", "队员加入前", "同一次选边过程中，首个机器人加入后的名单"),
     ("legacy_purchase.jpg", "默认 HUD", "比例 0.85，购买 AUG 后的第一人称画面"),
     ("source_pause.png", "暂停菜单", "背景截取自当前对局"),
     ("legacy_compact.jpg", "紧凑 HUD", "比例 0.70，队伍人数移到底部"),
@@ -18,8 +25,6 @@ MATCH = (
     ("source_hud_edges.png", "HUD 边缘位置", "预览宽度 92%、高度 88% 的安全区"),
     ("legacy_compact_safe.jpg", "紧凑 HUD 与安全区", "计时器和双方存活人数同样从底边移入"),
     ("legacy_safearea.jpg", "缩进后的 HUD", "画面四边留空，准星仍在中心"),
-    ("legacy_scoreboard.jpg", "计分板", "按住 Tab 查看双方队伍数据"),
-    ("source_ingame_video.png", "局内视频", "显示设置、亮度和高级视频选项"),
     ("source_ingame_keyboard.png", "局内键鼠", "灵敏度和现有按键绑定"),
     ("source_ingame_controller.png", "局内手柄", "摇杆和控制器参数"),
     ("source_ingame_audio.png", "局内音频", "主音量和音乐设置"),
@@ -40,7 +45,6 @@ SCREENS = (
     ("source_wingman.png", "搭档模式", "只列出本机安装的三张搭档模式地图"),
     ("source_play.png", "开始游戏", "选择休闲模式和 Mirage"),
     ("source_loadingscreen.png", "加载地图", "地图概览、模式说明和游戏提示"),
-    ("source_teamselectmenu.png", "选择阵营", "双方人物预览与队伍信息"),
     ("source_budget.png", "余额不足", "只有 $800，选择 AUG 时显示差额"),
     ("source_buymenu.png", "购买菜单", "重开回合后持有 $16000"),
     ("source_rifles.png", "步枪", "CT 步枪分类和价格"),
@@ -81,7 +85,7 @@ def collect(source, output, before=None):
             switch = (f'<button type="button" data-file="{filename}" data-before="before_{old}" aria-pressed="false" '
                       f'aria-label="{title}，切换修改前后画面">看修改前</button>')
         sections.append(
-            f'<figure><a href="{filename}"><img loading="lazy" src="{filename}" alt="{title}"></a>'
+            f'<figure id="{Path(filename).stem}"><a href="{filename}"><img loading="lazy" src="{filename}" alt="{title}"></a>'
             f'<figcaption><div><b>{index:02}　{title}</b>　{caption}</div>{switch}</figcaption></figure>'
         )
     preview = any(name == "chrome_edges.png" for name, _, _ in screens)
@@ -100,7 +104,7 @@ body{background:#111519;color:#f2f4f6;margin:4vw auto;padding:0 4vw;max-width:14
      font:16px/1.6 system-ui,sans-serif}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:24px}
 figure{margin:0;background:#1c2229;border-radius:8px;overflow:hidden}
-figure:nth-child(-n+2){grid-column:1/-1} img{width:100%;display:block;aspect-ratio:auto 8/5}
+figure:nth-child(-n+2),figure:target{grid-column:1/-1}figure{scroll-margin-top:1rem} img{width:100%;display:block;aspect-ratio:auto 8/5}
 p,figcaption{color:#bac4ca} figcaption{padding:12px 16px;display:flex;align-items:center;
     justify-content:space-between;gap:1em} b{color:#fff}
 button{cursor:pointer;white-space:nowrap;background:#263e54;color:#d6ebff;font:inherit;
