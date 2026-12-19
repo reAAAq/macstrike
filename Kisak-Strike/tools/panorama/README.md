@@ -1,6 +1,8 @@
 # CS:GO Legacy 本地界面
 
-macOS ARM64 客户端默认启用本地界面。生成工具读取已安装的 Legacy 资源，按面板转换为 RocketUI 能加载的 RML、内联样式、字体和 TGA。客户端通过 C++ 将游戏事件、玩家数据和控制台变量绑定到界面。游戏进程不需要 Python。
+macOS ARM64 客户端支持直接读取本机 2023 年 Legacy 包的 XML、CSS 和 JS。在游戏窗口中，WebKit 负责脚本、布局和输入，WebGL 2 负责骨骼和材质。客户端把离线对局数据传给页面。其余对局 HUD 仍走 RocketUI。游戏运行时不需要 Python。
+
+本机 `steam.inf` 记录的补丁版本是 **1.38.8.1**，构建日期是 **2023-10-12**。资源目录名中保留了旧的版本号。详见[画面对照和已知差异](REFERENCE.md)。
 
 ## 安装和更新
 
@@ -11,15 +13,30 @@ python3 -m venv build-client-arm64/pano-tools
 PY=build-client-arm64/pano-tools/bin/python
 "$PY" -m pip install -r tools/panorama/requirements.txt
 "$PY" tools/panorama/build_hud.py ../game/csgo --verify-all
+"$PY" tools/panorama/build_runtime.py ../game/csgo
 ninja -C build-client-arm64 rocketui_client client_client
-../scripts/play_csgo.sh de_dust2 10 -metal -metal_async_present +fps_max 0
+tools/panorama/play.command
 ```
 
-客户端需要重新启动才能加载新动态库。启动脚本会直接进入地图，执行 `disconnect` 可以打开本地地图菜单。启动时加 `-language schinese` 可选用简体中文。部分自定义控件仍显示英文。
+`play.command` 以简体中文、Metal 异步呈现和 1280×800 窗口启动离线主菜单。也可以用 `../scripts/play_csgo.sh de_dust2 10` 直接进图，控制台执行 `disconnect` 返回主菜单。替换动态库后需重启客户端。
 
-资源包、地图或转换脚本改变后，重新执行生成命令并重启游戏。生成器仅写入 `../game/csgo/rocketui/panorama/`，相同内容会复用缓存。它保留原来的 VPK、code.pbin、字体和 RocketUI 文档。仓库只跟踪源码和测试，无需提交本机资源或缓存。
+`build_runtime.py` 将本地资源写到 `../game/csgo/rocketui/legacy/`。本机缓存约 282 MiB。更新资源包或安装地图后重新运行构建。只改运行环境脚本时可加 `--host-only`。构建过程不联网。可另行执行以下命令，从 Steam 公开接口缓存 2023 年 8 月两条新闻，供首页原脚本读取。
 
-## 覆盖范围
+```sh
+"$PY" tools/panorama/news.py ../game/csgo/rocketui/legacy
+```
+
+游戏会执行本地 `code.pbin` 中的脚本。只在信任安装来源时运行。原始资源、生成的缓存、截图和账号信息均不提交到仓库。
+
+## 原始布局和脚本
+
+- 主菜单执行 `mainmenu.js`，启动人物预览、侧栏、新闻和离线服务提示。主菜单的“开始游戏”打开 `mainmenu_play.xml`，`mainmenu_play.js` 从本机模式表选择可用地图和机器人难度。
+- 加载页执行 `loadingscreen.js`，读取地图概览 DDS、出生点和包点。出现“继续”后点击或按回车进入选队。
+- 选队执行 `teamselectmenu.js`。可点击或按 1 / 2 选择阵营。悬停由 `characteranims.js` 切换人物动作。
+- 购买页用 `Radial_SixSlot`、`CategoryWedge` 和 `ItemWedge` 三个原版片段。客户端提供武器、金额、按键和剩余时间。脚本 `buymenu.js` 驱动预览。按 Esc 返回上层，再按 Esc 关闭。
+- 设置页执行原脚本。客户端只读写 `source_panorama.cpp` 列出的数值选项，且以本机引擎注册的变量为准。部分控件仅显示。
+
+## RocketUI 覆盖范围
 
 | 区域 | 已接入的内容 |
 | --- | --- |
@@ -29,18 +46,23 @@ ninja -C build-client-arm64 rocketui_client client_client
 | 回合 | 目标状态、操作进度、观察对象、死亡镜头提示、胜利与 MVP、记分板、最终比分 |
 | 状态 | 语音活动、投票事件、超时提示、Demo 时间与播放速度 |
 
-本机 1.38.7.9 资源生成 30 份面板文档，使用 29 份原始布局。主菜单和暂停菜单共享原始布局。当前缓存约占 138 MiB，含 104 个装备图标。地图菜单按本机安装情况列出最多八张带预览图的地图。购买选项和价格由当前游戏提供。雷达使用本地地图概览和客户端可见的玩家信息。
+本机的 `build_hud.py` 在 `../game/csgo/rocketui/panorama/` 生成 30 份面板文档，使用 29 份原始布局。主菜单和暂停菜单共享原始布局。当前缓存约占 138 MiB，含 104 个装备图标。地图菜单按本机安装情况列出最多八张带预览图的地图。购买选项和价格由当前游戏提供。雷达使用本地地图概览和客户端可见的玩家信息。
 
 `catalog.json` 记录原始资源的来源、校验值、可识别的引用和已适配面板。当前安装索引了 2,723 项，其中包括 302 个 XML、213 个 CSS、207 个 JS、4 个配置文件、1,783 个打包图像、181 个独立图像和 33 个字体文件。可用 `--verify-all` 检查打包图像的 CRC。面板各自的 VDF 清单用于加载前检查文档和图片长度。缺少文件时，已有界面保留旧版显示，新增元素可能隐藏。修复文件后重载或重启。
 
 `catalog.json` 中的 `script_apis` 按接口名、方法名列出引用它的 JS 文件。本机 160 份脚本出现过形如 `InventoryAPI.Method(...)` 的直接调用，涉及 32 组接口、671 种方法。这里统计的是文本匹配结果，可能包含注释，也会漏掉动态调用。可以用它定位移植某个页面所需的接口。
 
-转换器按面板读取原版布局节点、选定样式和图像。布局、动画、交互和数据绑定需要逐项适配。索引的 JS 不会执行，客户端缺少完整的 Panorama 原生控件和脚本接口。当前没有实现 Steam 库存、商城、好友大厅、官方匹配与 Game Coordinator 服务。Demo 面板提供状态显示，播放仍由引擎控制。
+RocketUI 转换路径不会执行 JS。原版文件路径能执行所选页面的脚本，但仅支持已实现的原生接口。两条路径都不提供 Steam 库存、商城、好友大厅、官方匹配与 Game Coordinator 服务。Demo 面板提供状态显示，播放仍由引擎控制。
 
 ## 控制台与回退
 
 | 命令 | 效果 |
 | --- | --- |
+| `cl_panorama_source 1` | 默认使用 WebKit 运行已接入的原版菜单，需要本地缓存且 HUD 模式为 4 |
+| `cl_panorama_source 0` | 下次打开页面时使用现有 RocketUI 路径 |
+| `pano_snapshot` | 将当前原始页面存为 `screenshots/source_<页面>.tiff`，引擎的 `jpeg` 只能截取 Metal 层 |
+| `pano_activate <id>` | 测试页面中心命中和原始点击回调 |
+| `pano_key <键名>` | 测试当前页面的按键绑定，例如 `pano_key key_enter` |
 | `rocket_hud_panorama 4` | 默认启用全部可用面板 |
 | `rocket_hud_panorama 0` | 使用原有 RocketUI |
 | `rocket_hud_panorama 1`、`2`、`3` | 分别只启用血甲、只启用弹药、同时启用两者 |
@@ -57,7 +79,18 @@ ninja -C build-client-arm64 rocketui_client client_client
 
 两个 `rocket_hud_panorama` 系列变量只影响本次进程。大部分 HUD 可即时切换，聊天、购买和菜单在创建文档时选择版本。切换后可执行 `rocket_reload`。要从启动起使用旧版，在启动命令末尾加 `+rocket_hud_panorama 0`。
 
-## 验证
+## 原始资源与实机测试
+
+```sh
+PY=build-client-arm64/pano-tools/bin/python
+CSGO_DIR=../game/csgo "$PY" -m unittest discover -s tools/panorama -p 'test_*.py' -v
+"$PY" tools/panorama/test_client.py ../game build-client-arm64/source-e2e --source
+"$PY" tools/panorama/gallery.py build-client-arm64/source-e2e ../game/csgo/screenshots/source_ui
+```
+
+第一项逐份核对代码归档、概览图与模型骨骼数据。第二项在隔离副本中从首页点入 Mirage，确认加载和入队，再购买步枪并断开。它会保存页面 PNG、游戏内 JPEG 和日志。第三项将 10 张截图原样复制到本机截图目录，打开其中的 `index.html` 可按流程查看。测试需要已挂载 `de_mirage`，并使用客户端的 `pano_activate` 和 `pano_key`。自动测试不覆盖手动物理输入或线上服务。
+
+## RocketUI 回归测试
 
 ```sh
 PY=build-client-arm64/pano-tools/bin/python
