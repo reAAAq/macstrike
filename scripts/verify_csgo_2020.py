@@ -128,9 +128,10 @@ def check_messages(repo):
     messages = ("RetakeUpdatePlayerCardList", "RetakeUpdatePlayerCardSelection",
                 "RoundImpactScoreData", "CurrentRoundOdds", "DeepStats")
     types = {user: ["CCSUsrMsg_" + name for name in messages],
-             gc: ["DeepPlayerStatsEntry", "DeepPlayerMatchEvent", "CMsgGCCStrike15_ClientDeepStats"]}
+             gc: ["DeepPlayerStatsEntry", "DeepPlayerMatchEvent", "CMsgGCCStrike15_ClientDeepStats",
+                  "CMsgGCCstrike15_v2_ClientRedeemMissionReward"]}
     codes = {user: {"CS_UM_" + name: i for i, name in enumerate(messages, 77)},
-             gc: {"k_EMsgGCCStrike15_ClientDeepStats": 9210}}
+             gc: {"k_EMsgGCCStrike15_v2_ClientRedeemMissionReward": 9209, "k_EMsgGCCStrike15_ClientDeepStats": 9210}}
 
     for path, names in types.items():
         before, shipped, end = (blobs[ids[rev, path]] for rev in (release + "^", release, TIP))
@@ -146,7 +147,7 @@ def check_messages(repo):
             bodies = [re.search(pattern, data, re.M | re.S) for data in (before, shipped, end, local)]
             if bodies[0] or not all(bodies[1:]) or len({tuple(b[0].split()) for b in bodies[1:]}) != 1:
                 raise ValueError(f"Unexpected December definition for {name}")
-    print("Checked user messages 77-81 and GC 9210 against 1204, its parent and 1216")
+    print("Checked user messages 77-81 and GC 9209-9210 against 1204, its parent and 1216")
 
 
 def check_interfaces(repo):
@@ -248,6 +249,69 @@ def check_bots(repo, csgo):
     print(f"Checked {len(checked)} deathmatch scripts and {len(kinds)} node and sensor types")
 
 
+def wire_records(schema):
+    """Compare named messages, fields, defaults, cardinalities, packed flags and enum IDs."""
+    fields = {}
+
+    def visit(parent, prefix):
+        for enum in parent.enum_type:
+            path = prefix + enum.name + "."
+            fields[path] = ("enum", enum.value[0].name)
+            for value in enum.value:
+                fields[path + value.name] = (value.number,)
+        for msg in (parent.message_type if hasattr(parent, "message_type") else parent.nested_type):
+            name = prefix + msg.name + "."
+            fields[name] = ("message",)
+            for field in msg.field:
+                default = field.default_value
+                # Proto2 enums default to the first value. The archived schema
+                # spells it out for CSVCMsg_SplitScreen, the local copy omits it.
+                if field.type == field.TYPE_ENUM and not default:
+                    default = fields.get(field.type_name.lstrip(".") + ".", ("", ""))[1]
+                fields[name + field.name] = (field.number, field.label, field.type, field.type_name,
+                                             default, field.options.packed)
+            visit(msg, name)
+    visit(schema, "")
+    return fields
+
+
+def check_wire(repo, protoc):
+    """Use the same compiler as the engine to avoid differences in schema formatting."""
+    from google.protobuf.descriptor_pb2 import FileDescriptorSet
+    import subprocess
+
+    src = Path(__file__).resolve().parents[1] / "src"
+    paths = ("common/netmessages.proto", "common/network_connection.proto", "common/engine_gcmessages.proto",
+             "game/shared/cstrike15/cstrike15_usermessages.proto", "game/shared/cstrike15/cstrike15_gcmessages.proto",
+             "gcsdk/steammessages.proto")
+    names = [Path(path).name for path in paths]
+
+    def compile_set(workdir, release):
+        for path, name in zip(paths, names):
+            data = git(repo, "show", f"{TIP}:Protobufs/{name}") if release else (src / path).read_bytes()
+            (workdir / name).write_bytes(data)
+        subprocess.run([protoc.resolve(), "-I.", "-I" + str(src / "thirdparty/protobuf-2.5.0/src"),
+                        "--descriptor_set_out=compiled.bin", *names], cwd=workdir, check=True)
+        compiled = FileDescriptorSet.FromString((workdir / "compiled.bin").read_bytes())
+        return {f.name: wire_records(f) for f in compiled.file}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        shipped = compile_set(Path(tmp), True)
+        local = compile_set(Path(tmp), False)
+    # Preserve the local connection diagnostic. It is only an extra value,
+    # never a reason to accept renumbering an archived wire ID.
+    extra = "ENetworkDisconnectionReason.NETWORK_DISCONNECT_SERVER_DOS"
+    if local["network_connection.proto"].pop(extra, None) != (61,):
+        raise ValueError(f"Local disconnect reason changed: {extra}")
+    for name in names:
+        left, right = shipped[name], local[name]
+        changed = [k for k in sorted(left.keys() | right.keys()) if left.get(k) != right.get(k)]
+        if changed:
+            key = changed[0]
+            raise ValueError(f"{name} {key}: expected {left.get(key)}, found {right.get(key)}")
+        print(f"{name}: {len(left)} matching schema entries")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, help="Existing GameTracking-CS2 repository with the pinned commits")
@@ -255,6 +319,7 @@ def main():
     parser.add_argument("--cfg-dir", type=Path, help="Export the two year-end configs to a new test directory")
     parser.add_argument("--bot-dir", type=Path, help="Compare installed csgo/scripts/ai via the csgo directory")
     parser.add_argument("--interfaces", action="store_true", help="Verify shipped interfaces, message schemas and material/model manifests")
+    parser.add_argument("--protoc", type=Path, help="Check all six network and GC descriptors with the built protoc")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         repo = args.repo or Path(tmp)
@@ -267,6 +332,8 @@ def main():
             check_release_deltas(repo)
             check_interfaces(repo)
             check_messages(repo)
+        if args.protoc:
+            check_wire(repo, args.protoc)
         if args.bot_dir:
             check_bots(repo, args.bot_dir)
         if args.cfg_dir:
