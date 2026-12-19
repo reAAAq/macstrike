@@ -1259,8 +1259,11 @@ void CCSGameMovement::Accelerate( Vector& wishdir, float wishspeed, float accel 
 	flGoalSpeed = fAccelerationScale;
 	if ( sv_accelerate_use_weapon_speed.GetBool( ) && csWeapon )
 	{
-		bIsSlowSniperScoped = (csWeapon->GetCSZoomLevel() > 0 && csWeapon->GetZoomLevels() > 1 
-								&& (csWeapon->GetMaxSpeed( ) * CS_PLAYER_SPEED_WALK_MODIFIER) < 110.0);
+		// A crouching AWP must keep its duck acceleration through the automatic
+		// unscope and rescope after a shot. Walking still uses the scoped speed.
+		bIsSlowSniperScoped = !( bIsDucking && csWeapon->IsA( WEAPON_AWP ) ) &&
+			csWeapon->GetCSZoomLevel() > 0 && csWeapon->GetZoomLevels() > 1 &&
+			csWeapon->GetMaxSpeed() * CS_PLAYER_SPEED_WALK_MODIFIER < 110.0f;
 
 		flGoalSpeed *= MIN( 1.0f, ( csWeapon->GetMaxSpeed( ) / flMaxSpeed ) );
 		
