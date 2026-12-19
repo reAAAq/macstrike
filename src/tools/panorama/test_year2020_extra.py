@@ -79,6 +79,26 @@ class Pings(Scenario):
         send("jpeg expired 100")
 
 
+class Wheel(Scenario):
+    def wheel(self, send):
+        send("developer 1; cl_radial_radio_tab_0_text_1 #Chatwheel_smoke")
+        replies = []
+        for tab in ("", "2", "3"):
+            replies.append(send("+radialradio" + tab, .5))
+            replies.append(send(f"jpeg wheel{tab or 1} 95", .45))
+            replies.append(send("slot1", .55))
+            replies.append(send("-radialradio" + tab, 1.6))
+        send("cl_radial_radio_tab_0_text_1 invalid")
+        replies.append(send("+radialradio; slot1; -radialradio"))
+        replies.append(send("playerchatwheel CW.NeedSmoke #Chatwheel_fire"))
+        replies.append(send("playerchatwheel CW.GoB #Chatwheel_bplan; "
+                            "playerchatwheel CW.GoA #Chatwheel_aplan"))
+        calls = re.findall(r"Chat wheel from slot 1: #Chatwheel_(\w+)", "".join(replies))
+        if calls != ["smoke", "enemyspotted", "affirmative", "bplan"]:
+            raise RuntimeError(f"Unexpected chat wheel selection or throttle: {calls}")
+        print(f"Verified three tabs, invalid pairs and radio cooldown: {calls}")
+
+
 class MapEntities(Scenario):
     def play(self, send, ready, game, output):
         super().play(send, ready, game, output)
@@ -136,7 +156,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["observer", "pings", "entities"])
+    parser.add_argument("case", choices=["observer", "pings", "entities", "wheel"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     source, out = args.game.resolve(), args.output.resolve()
@@ -144,5 +164,5 @@ if __name__ == "__main__":
         parser.error("Keep output outside the game directory")
     out.mkdir(exist_ok=True, parents=True)
     scenario, name = {"observer": (Observer, "spectator"), "pings": (Pings, "doors"),
-                      "entities": (MapEntities, "hull")}[args.case]
+                      "entities": (MapEntities, "hull"), "wheel": (Wheel, "wheel")}[args.case]
     run(source, out, scenario=scenario(name, args.rate))
