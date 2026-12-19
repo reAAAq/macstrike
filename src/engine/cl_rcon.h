@@ -120,6 +120,8 @@ private:
 
 	CRConVProfExport m_VProfExport;
 	CSocketCreator	m_Socket;
+	bool m_connectPending = false;
+	double m_connectDeadline = 0;
 	netadr_t		m_Address;
 	int				m_iAuthRequestID;
 	int				m_iReqID;

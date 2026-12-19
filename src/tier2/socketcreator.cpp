@@ -282,12 +282,14 @@ void CSocketCreator::ProcessAccept()
 //-----------------------------------------------------------------------------
 // Purpose: connect to the remote server
 //-----------------------------------------------------------------------------
-int CSocketCreator::ConnectSocket( const netadr_t &netAdr, bool bSingleSocket )
+int CSocketCreator::ConnectSocket( const netadr_t &netAdr, bool bSingleSocket, bool *pending )
 {
 #if PLATFORM_PS3
 	Assert( 0 );
 	return -1;
 #else
+	if ( pending )
+		*pending = false;
 	if ( bSingleSocket )
 	{
 		CloseAllAcceptedSockets();
@@ -326,16 +328,21 @@ int CSocketCreator::ConnectSocket( const netadr_t &netAdr, bool bSingleSocket )
 			return -1;
 		}
 
-		fd_set writefds;
-		struct timeval tv;
-		tv.tv_usec = 0;
-		tv.tv_sec = 1;
-		FD_ZERO( &writefds );
-		FD_SET( static_cast<u_int>( hSocket ), &writefds );
-		if ( select ( hSocket + 1, NULL, &writefds, NULL, &tv ) < 1 ) // block for at most 1 second
+		if ( pending )
+			*pending = true;
+		else
 		{
-			closesocket( hSocket );		// took too long to connect to, give up
-			return -1;
+			fd_set writefds;
+			struct timeval tv;
+			tv.tv_usec = 0;
+			tv.tv_sec = 1;
+			FD_ZERO( &writefds );
+			FD_SET( static_cast<u_int>( hSocket ), &writefds );
+			if ( select ( hSocket + 1, NULL, &writefds, NULL, &tv ) < 1 ) // block for at most 1 second
+			{
+				closesocket( hSocket );		// took too long to connect to, give up
+				return -1;
+			}
 		}
 	}
 

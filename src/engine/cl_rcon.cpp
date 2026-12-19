@@ -320,6 +320,7 @@ void CRConClient::OnSocketAccepted( SocketHandle_t hSocket, const netadr_t & net
 void CRConClient::OnSocketClosed( SocketHandle_t hSocket, const netadr_t & netAdr, void* pData )
 {
 	// reset state
+	m_connectPending = false;
 	m_bAuthenticated = false;
 	m_iReqID = 0;
 	m_iAuthRequestID = 1; // must start at 1
@@ -341,7 +342,8 @@ bool CRConClient::ConnectSocket()
 		return false;
 	}
 #endif
-	if ( m_Socket.ConnectSocket( m_Address, true ) < 0 )
+	m_connectDeadline = Plat_FloatTime() + 1.0;
+	if ( m_Socket.ConnectSocket( m_Address, true, &m_connectPending ) < 0 )
 	{
 		Warning( "Unable to connect to remote server (%s)\n", m_Address.ToString() );
 		return false;
@@ -383,39 +385,21 @@ void CRConClient::CloseListenSocket()
 //-----------------------------------------------------------------------------
 void CRConClient::SendQueuedData()
 {
-	SocketHandle_t hSocket = GetSocketHandle();
-	while ( m_SendBuffer.TellMaxPut() - m_SendBuffer.TellGet() > sizeof(int) )
+	// Retain the exact unsent suffix, even when a short write splits a frame.
+	while ( m_SendBuffer.TellGet() < m_SendBuffer.TellMaxPut() )
 	{
-		size_t nSize = *(int*)m_SendBuffer.PeekGet();
-		Assert( nSize >= m_SendBuffer.TellMaxPut() - m_SendBuffer.TellGet() - sizeof( int ) );
-		int ret = send( hSocket, (const char *)m_SendBuffer.PeekGet(), nSize + sizeof( int ), 0 );
-		if ( ret != -1 )
+		const int remaining = m_SendBuffer.TellMaxPut() - m_SendBuffer.TellGet();
+		int written = send( GetSocketHandle(), (const char *)m_SendBuffer.PeekGet(), remaining, 0 );
+		if ( written < 0 && SocketWouldBlock() )
+			return;
+		if ( written <= 0 )
 		{
-			m_SendBuffer.SeekGet( CUtlBuffer::SEEK_CURRENT, nSize + sizeof( int ) );
-			continue;
-		}
-
-		if ( !SocketWouldBlock() )
-		{
-			Warning( "Lost RCON connection, please retry command.\n"); 
 			CloseSocket();
+			return;
 		}
-		break;
+		m_SendBuffer.SeekGet( CUtlBuffer::SEEK_CURRENT, written );
 	}
-
-	int nSizeRemaining = m_SendBuffer.TellMaxPut() - m_SendBuffer.TellGet();
-	if ( nSizeRemaining <= sizeof(int) )
-	{
-		m_SendBuffer.Purge();
-		return;
-	}
-
-	// In this case, we've still got queued messages to send
-	// Keep the portion of the buffer we didn't process for next time
-	CUtlBuffer tmpBuf;
-	tmpBuf.Put( m_SendBuffer.PeekGet(), nSizeRemaining );
 	m_SendBuffer.Purge();
-	m_SendBuffer.Put( tmpBuf.Base(), tmpBuf.TellPut() );
 }
 
 
@@ -570,7 +554,42 @@ void CRConClient::RunFrame()
 	if ( !IsConnected() )
 		return;
 
+	if ( m_connectPending )
+	{
+		SocketHandle_t socket = GetSocketHandle();
+		fd_set writes, errors;
+		FD_ZERO( &writes );
+		FD_ZERO( &errors );
+		if ( socket < 0 || socket >= FD_SETSIZE )
+		{
+			CloseSocket();
+			return;
+		}
+		FD_SET( socket, &writes );
+		FD_SET( socket, &errors );
+		timeval timeout = {};
+		int ready = select( socket + 1, NULL, &writes, &errors, &timeout );
+		if ( !ready && Plat_FloatTime() < m_connectDeadline )
+			return;
+		int error = 0;
+#ifdef POSIX
+		socklen_t length = sizeof( error );
+#else
+		int length = sizeof( error );
+#endif
+		if ( ready <= 0 || FD_ISSET( socket, &errors ) ||
+			getsockopt( socket, SOL_SOCKET, SO_ERROR, (char *)&error, &length ) != 0 || error )
+		{
+			Warning( "Unable to connect to remote server.\n" );
+			CloseSocket();
+			return;
+		}
+		m_connectPending = false;
+	}
+
 	SendQueuedData();
+	if ( !IsConnected() )
+		return;
 
 	SocketHandle_t hSocket = GetSocketHandle();
 	char ch;
@@ -645,19 +664,9 @@ void CRConClient::SendResponse( CUtlBuffer &response, bool bAutoAuthenticate )
 		return;
 	}
 
-	int ret = send( GetSocketHandle(), (const char *)response.Base(), response.TellMaxPut(), 0 );
-	if ( ret == -1 )
-	{
-		if ( SocketWouldBlock() )
-		{
-			m_SendBuffer.Put( response.Base(), response.TellMaxPut() );
-		}
-		else
-		{
-			Warning( "Lost RCON connection, please retry command\n" ); 
-			CloseSocket();
-		}
-	}
+	m_SendBuffer.Put( response.Base(), response.TellMaxPut() );
+	if ( !m_connectPending )
+		SendQueuedData();
 }
 
 

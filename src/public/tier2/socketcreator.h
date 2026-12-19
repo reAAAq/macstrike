@@ -53,7 +53,7 @@ public:
 	// Use GetAcceptedSocket* methods to access this socket's data
 	// if bSingleSocket == true, all accepted sockets are closed before the new one is opened
 	// NOTE: Closing an accepted socket will re-index all the sockets with higher indices
-	int ConnectSocket( const netadr_t &netAdr, bool bSingleSocket );
+	int ConnectSocket( const netadr_t &netAdr, bool bSingleSocket, bool *pending = NULL );
 	void CloseAcceptedSocket( int nIndex );
 	void CloseAllAcceptedSockets();
 	int GetAcceptedSocketCount() const;
