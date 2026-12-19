@@ -23,6 +23,13 @@
     let reading=0;
     $.RegisterKeyBind(null,'key_video',()=>{
         document.getElementById('VideoRadio').click();
+        document.getElementById('ShowHudEdge').click();
+        for(const [id,value] of [['HudEdgeX','.92'],['HudEdgeY','.88']]){
+            const slider=document.querySelector('#'+id+' input[type=range]');
+            slider.value=value;
+            for(const name of ['input','change'])slider.dispatchEvent(new Event(name,{bubbles:true}));
+        }
+        document.getElementById('HudEdgeDone').click();
         const expected={};
         for(const field of document.querySelectorAll('[data-video]')){
             const k=field.dataset.video;
@@ -53,7 +60,8 @@
         document.getElementById('SettingsCrosshair').ScrollParentToMakePanelFit();
     });
     $.RegisterKeyBind(null,'key_read',()=>{
-        Host.log('SETTINGS',JSON.stringify({current:Host.state.settings,defaults:Host.state.settingDefaults,rows:read()}));
+        const {safezonex,safezoney,...current}=Host.state.settings;
+        Host.log('SETTINGS',JSON.stringify({current,defaults:Host.state.settingDefaults,rows:read()}));
     });
     $.RegisterKeyBind(null,'key_edit',()=>{
         const edited={};

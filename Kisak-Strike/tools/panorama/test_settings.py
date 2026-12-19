@@ -167,6 +167,8 @@ def session(game, output, phase, previous):
                     target = video['expected']
                     if len(target) != 10:
                         failures['video coverage'] = sorted(target)
+                    edges = {'safezonex': .92, 'safezoney': .88}
+                    check('HUD edges', edges, engine(edges))
                     check('draft before apply', video['current'], engine(target))
                     send('pano_activate BtnApplyVideoSettings', 1.5)
                     check('video engine', target, engine(target))

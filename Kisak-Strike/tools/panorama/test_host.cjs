@@ -241,13 +241,26 @@ async function exercise(browser,site,width,language,aspect) {
     await key('1');
     assert.deepEqual((await messages('buy')).map(m=>m.value),['aug','kevlar','assaultsuit']);
     await page.goto('about:blank');
-    await open({page:'pausemenu',team:3,map:'de_mirage',settings:{hud_scaling:'0.85'},
+    await open({page:'pausemenu',team:3,map:'de_mirage',settings:{hud_scaling:'0.85',safezonex:'1',safezoney:'1'},
         video:{mat_monitorgamma:2.2,mat_forceaniso:4,mat_antialias:0,mat_queue_mode:-1,
             cpu_level:3,gpu_level:3,gpu_mem_level:3,csm_quality_level:1,mat_picmip:0,cl_showfps:0}});
     assert(await page.locator('#MainMenuNavBarResumeGame').isVisible());
     assert(!await page.locator('#MainMenuNavBarPlay').isVisible());
     await click('MainMenuNavBarSettings');
     await click('VideoRadio');
+    await click('ShowHudEdge');
+    const edge=page.locator('#HudEdge');
+    await page.locator('#HudEdgeX input[type=range]').fill('0.92');
+    await page.locator('#HudEdgeY input[type=range]').fill('0.88');
+    assert.deepEqual(await edge.evaluate(p=>[p.style.width,p.style.height]),['92%','88%']);
+    const bounds=await edge.boundingBox();
+    assert(Math.abs(bounds.x-width*.04)<1 && Math.abs(bounds.y-720*.06)<1);
+    assert(Math.abs(bounds.width-width*.92)<1 && Math.abs(bounds.height-720*.88)<1);
+    await click('HudEdgeDone');
+    await click('ShowHudEdge');
+    assert.deepEqual(await edge.evaluate(p=>[p.style.width,p.style.height]),['92%','88%']);
+    await key('Escape');
+    assert.equal(await edge.count(),0);
     const video=name=>page.locator('[data-video="'+name+'"]');
     assert.equal(await page.locator('[data-video]').count(),10);
     assert.equal(await video('cpu_level').inputValue(),'2');

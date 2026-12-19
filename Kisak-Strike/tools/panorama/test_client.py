@@ -336,7 +336,7 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
                 raise RuntimeError(f"Unexpected input owner after {command}: {states}")
 
         initial = read_options()
-        send("rocket_verbose 1")
+        send("rocket_verbose 1; safezonex .92; safezoney .88")
         toggle("gameui_activate", "PauseMenu")
         wait_for("ready pausemenu")
         snapshot("pausemenu", "pause")
@@ -349,11 +349,18 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
                              ("ControllerRadio","controller"), ("AudioRadio","audio")]:
             send("pano_activate " + button, .6)
             snapshot("pausemenu", "ingame_" + name)
+            if name == "video":
+                send("pano_activate ShowHudEdge", .6)
+                wait_for("layout layout/popups/popup_hud_edge_positions.xml")
+                snapshot("pausemenu", "hud_edges")
+                send("pano_activate HudEdgeDone", .5)
         send("rocket_settings", .6)
         snapshot("pausemenu", "pause_return")
         toggle("pano_activate MainMenuNavBarResumeGame", None)
         send("gameui_hide")
         send("rocket_verbose 0")
+        capture("safearea")
+        send("safezonex 1; safezoney 1")
         send("showconsole", .8)
         capture("console")
         send("hideconsole")
