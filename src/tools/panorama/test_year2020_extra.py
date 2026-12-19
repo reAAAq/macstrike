@@ -45,15 +45,49 @@ class Observer(Scenario):
             raise RuntimeError("Spectator overwrote local crosshair settings")
 
 
+class Pings(Scenario):
+    def play(self, send, ready, game, output):
+        super().play(send, ready, game, output)
+        centers = {}
+        for name in ("hidden", "visible", "moved", "expired"):
+            with Image.open(output / (name + ".jpg")) as frame:
+                # Gate on the rendered urgent color near the horizon, away from the radar.
+                width, height = frame.size
+                band = frame.crop((0, height // 2 - 40, width, height // 2 + 8))
+                xs = [i % width for i, (r, g, b) in enumerate(band.getdata())
+                      if r > 220 and 100 < g < 180 and b < 154 and 0 < g - b < 66]
+                if len(xs) >= 80:
+                    centers[name] = round(sum(xs) / len(xs))
+        if set(centers) != {"visible", "moved"} or abs(centers["visible"] - centers["moved"]) < 60:
+            raise RuntimeError(f"Ping did not hide, follow the door and expire: {centers}")
+        print(f"Urgent marker horizontal positions: {centers}")
+
+    def doors(self, send):
+        send("developer 1; net_graph 0; setpos 1091 -1011 -765; "
+             "cl_ping_fade_distance 1; cl_ping_fade_deadzone 60", .8)
+        send("setang 0 180 0")
+        reply = send("player_ping; player_ping", .3)
+        if re.findall(r"Team ping from slot [0-9]+, urgent ([01])", reply) != ["0", "1"]:
+            raise RuntimeError(f"Expected normal and urgent pings: {reply[-500:]}")
+        send("jpeg hidden 100", .3)
+        send("setang 0 152 0", .35)
+        send("jpeg visible 100", .35)
+        send("ent_fire door_01 open", 1.15)
+        send("jpeg moved 100", .5)
+        send("ent_fire door_01 close", 3)
+        send("jpeg expired 100")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["observer"])
+    parser.add_argument("case", choices=["observer", "pings"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     source, out = args.game.resolve(), args.output.resolve()
     if source == out or source in out.parents:
         parser.error("Keep output outside the game directory")
     out.mkdir(exist_ok=True, parents=True)
-    run(source, out, scenario=Observer("spectator", args.rate))
+    scenario = Observer("spectator", args.rate) if args.case == "observer" else Pings("doors", args.rate)
+    run(source, out, scenario=scenario)
