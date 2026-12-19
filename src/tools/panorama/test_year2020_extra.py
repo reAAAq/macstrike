@@ -194,8 +194,18 @@ class Feet(Scenario):
 
 
 class Wheel(Scenario):
+    def __init__(self, name, rate):
+        super().__init__("wheel", rate)
+        self.deathmatch = name == "wheel_dm"
+
+    def play(self, send, ready, game, output):
+        super().play(send, ready, game, output)
+        subprocess.run(["go", "run", "./year2020", "wheel", output / "trace.dem"],
+                       cwd=Path(__file__).resolve().parent / "practicecheck", check=True)
+
     def wheel(self, send):
-        send("developer 1; cl_radial_radio_tab_0_text_1 #Chatwheel_smoke")
+        send("developer 1; cl_mouseenable 0; player_ping_token_cooldown 60; "
+             "cl_radial_radio_tab_0_text_1 #Chatwheel_smoke; setang 65 0 0")
         replies = []
         for tab in ("", "2", "3"):
             replies.append(send("+radialradio" + tab, .5))
@@ -211,6 +221,25 @@ class Wheel(Scenario):
         if calls != ["smoke", "enemyspotted", "affirmative", "bplan"]:
             raise RuntimeError(f"Unexpected chat wheel selection or throttle: {calls}")
         print(f"Verified three tabs, invalid pairs and radio cooldown: {calls}")
+        # Only enemyspotted in the three selections creates a marker. A direct
+        # radio command is separate from the extra command sent by the wheel.
+        def targets(text):
+            return [int(i) for i in re.findall(r"Team ping from slot 1, urgent [01], icon [^\n]*?, target (\d+)", text)]
+
+        aimed = targets("".join(replies))
+        if len(aimed) != 1 or aimed[0] == 1:
+            raise RuntimeError(f"Expected one aimed marker from the second tab: {aimed}")
+        invalid = send("chatwheel_ping #Chatwheel_smoke; chatwheel_ping invalid; "
+                       "chatwheel_ping #Chatwheel_followme extra; chatwheel_ping")
+        if targets(invalid):
+            raise RuntimeError("Unexpected marker for invalid wheel input")
+        for token in ("followme", "onmyway", "rotatetome"):
+            if targets(send(f"chatwheel_ping #Chatwheel_{token}", .7)) != [1]:
+                raise RuntimeError(f"Expected a marker on the sender for {token}")
+        last = targets(send("player_ping; chatwheel_ping #Chatwheel_followme", .8))
+        if len(last) != 1 or last[0] == 1:
+            raise RuntimeError(f"Expected exactly one remaining shared ping token: {last}")
+        print("Verified aimed and self markers, rejected invalid inputs and shared the five ping tokens")
 
 
 class MapEntities(Scenario):
@@ -270,7 +299,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["observer", "pings", "entities", "wheel", "feet", "items", "items_dm", "notices", "notices_dm"])
+    parser.add_argument("case", choices=["observer", "pings", "entities", "wheel", "wheel_dm", "feet", "items", "items_dm", "notices", "notices_dm"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     source, out = args.game.resolve(), args.output.resolve()
@@ -281,5 +310,6 @@ if __name__ == "__main__":
                       "items": (ItemPings, "items"), "items_dm": (ItemPings, "items_dm"),
                       "notices": (KillNotices, "notices"), "notices_dm": (KillNotices, "notices_dm"),
                       "entities": (MapEntities, "hull"),
-                      "wheel": (Wheel, "wheel"), "feet": (Feet, "doors")}[args.case]
+                      "wheel": (Wheel, "wheel"), "wheel_dm": (Wheel, "wheel_dm"),
+                      "feet": (Feet, "doors")}[args.case]
     run(source, out, scenario=scenario(name, args.rate))

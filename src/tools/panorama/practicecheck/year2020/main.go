@@ -15,7 +15,7 @@ import (
 
 func main() {
 	if len(os.Args) != 3 {
-		panic("usage: year2020 competitive[-plain]|deathmatch[-plain]|entities|feet|lan|decoy|notices trace.dem")
+		panic("usage: year2020 competitive[-plain]|deathmatch[-plain]|entities|feet|lan|decoy|notices|wheel trace.dem")
 	}
 	f, err := os.Open(os.Args[2])
 	if err != nil {
@@ -34,6 +34,9 @@ func main() {
 	}
 	mode := strings.TrimSuffix(os.Args[1], "-plain")
 	switch mode {
+	case "wheel":
+		verifyWheel(p)
+		return
 	case "notices":
 		verifyNotices(p)
 		return
