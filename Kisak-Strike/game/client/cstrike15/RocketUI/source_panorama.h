@@ -35,7 +35,7 @@ namespace SourcePanorama
         int shadows, textureDetail, effects, shaders, queueMode;
         bool tv, motionBlur, fxaa;
         int numSettings;
-        Setting settings[64];
+        Setting settings[80];
         int numVideo;
         Setting video[NumVideoOptions];
         Item items[64];
