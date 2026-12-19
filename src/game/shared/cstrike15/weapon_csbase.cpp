@@ -421,8 +421,74 @@ LINK_ENTITY_TO_CLASS_ALIASED( weapon_cs_base, WeaponCSBase );
 	ConVar cl_crosshair_dynamic_maxdist_splitratio("cl_crosshair_dynamic_maxdist_splitratio", "0.35", FCVAR_CLIENTDLL | FCVAR_ARCHIVE | FCVAR_SS, "If using cl_crosshairstyle 2, this is the ratio used to determine how long the inner and outer xhair pips will be. [inner = cl_crosshairsize*(1-cl_crosshair_dynamic_maxdist_splitratio), outer = cl_crosshairsize*cl_crosshair_dynamic_maxdist_splitratio]  [0 - 1]", true, 0, true, 1);
 
 
+#include "../../../thirdparty/csgo-sharecode/crosshair.h"
+
 	ConVar cl_crosshair_t( "cl_crosshair_t", "0", FCVAR_ARCHIVE | FCVAR_SS, "Hide the top crosshair bar." );
 	ConVar cl_fixedcrosshairgap( "cl_fixedcrosshairgap", "3", FCVAR_ARCHIVE | FCVAR_SS, "Gap for the default static crosshair." );
+
+// Legacy CS:GO layout. The two signed tenths fields use the entire byte.
+struct CrosshairField
+{
+	ConVar *cvar;
+	int byte, shift, upper, scale;
+	bool isSigned;
+};
+
+static const CrosshairField s_crosshairFields[] = {
+	{ &cl_crosshairgap, 2, 0, 127, 10, true },
+	{ &cl_crosshair_outlinethickness, 3, 0, 255, 2, false },
+	{ &cl_crosshaircolor_r, 4, 0, 255, 1, false },
+	{ &cl_crosshaircolor_g, 5, 0, 255, 1, false },
+	{ &cl_crosshaircolor_b, 6, 0, 255, 1, false },
+	{ &cl_crosshairalpha, 7, 0, 255, 1, false },
+	{ &cl_crosshair_dynamic_splitdist, 8, 0, 255, 1, false },
+	{ &cl_fixedcrosshairgap, 9, 0, 127, 10, true },
+	{ &cl_crosshaircolor, 10, 0, 7, 1, false },
+	{ &cl_crosshair_drawoutline, 10, 3, 1, 1, false },
+	{ &cl_crosshair_dynamic_splitalpha_innermod, 10, 4, 15, 10, false },
+	{ &cl_crosshair_dynamic_splitalpha_outermod, 11, 0, 15, 10, false },
+	{ &cl_crosshair_dynamic_maxdist_splitratio, 11, 4, 15, 10, false },
+	{ &cl_crosshairthickness, 12, 0, 255, 10, false },
+	{ &cl_crosshairstyle, 13, 1, 7, 1, false },
+	{ &cl_crosshairdot, 13, 4, 1, 1, false },
+	{ &cl_crosshairgap_useweaponvalue, 13, 5, 1, 1, false },
+	{ &cl_crosshairusealpha, 13, 6, 1, 1, false },
+	{ &cl_crosshair_t, 13, 7, 1, 1, false },
+	{ &cl_crosshairsize, 14, 0, 255, 10, false }
+};
+
+CON_COMMAND( apply_crosshair_code, "Apply a CS:GO v1 crosshair share code." )
+{
+	CrosshairCode::Payload payload;
+	if ( args.ArgC() != 2 || !payload.Decode( args[1] ) )
+	{
+		Warning( "Invalid CS:GO crosshair code\n" );
+		return;
+	}
+	for ( const auto &field : s_crosshairFields )
+	{
+		const unsigned char raw = payload.bytes[field.byte];
+		const int value = field.isSigned ? int( (signed char)raw ) : ( raw >> field.shift ) & field.upper;
+		field.cvar->SetValue( float( value ) / field.scale );
+	}
+}
+
+CON_COMMAND( macstrike_crosshair_code, "Print the current CS:GO crosshair share code." )
+{
+	CrosshairCode::Payload payload = {};
+	payload.bytes[1] = 1;
+	for ( const auto &field : s_crosshairFields )
+	{
+		const int low = field.isSigned ? -128 : 0;
+		const int maximum = field.cvar == &cl_crosshaircolor || field.cvar == &cl_crosshairstyle ? 5 : field.upper;
+		const float scaled = field.cvar->GetFloat() * field.scale;
+		const int value = RoundFloatToInt( clamp( scaled, float( low ), float( maximum ) ) );
+		payload.bytes[field.byte] |= ( value & 255 ) << field.shift;
+	}
+	char code[35];
+	payload.Encode( code );
+	Msg( "%s\n", code );
+}
 
 void DrawCrosshairRect( int r, int g, int b, int a, int x0, int y0, int x1, int y1, bool bAdditive )
 {
