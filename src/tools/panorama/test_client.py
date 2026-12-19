@@ -516,6 +516,10 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
                "-netconpassword", password, "-language", "schinese", "-port", "27851",
                "-clientport", "27852", "+con_enable", "1", "+sv_lan", "1",
                "+bot_join_after_player", "0", "+cl_panorama_source", "1" if source_ui else "0"]
+        if getattr(scenario, "movie_audio", False):
+            # Exercise real mixing without playing test sounds on the user's device.
+            cmd.remove("-nosound")
+            env["SDL_AUDIODRIVER"] = "dummy"
         if scenario:
             cmd.extend(scenario.launch_args())
         if practice:

@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 import time
+import wave
 from pathlib import Path
 
 from test_year2019 import Scenario, economy, run
@@ -89,6 +90,32 @@ class Turn(Scenario):
         super().defuse(turn)
 
 
+class Movie(Scenario):
+    movie_audio = True
+
+    def play(self, send, ready, game, output):
+        ready(10)
+        send("rocket_continue; sv_cheats 1; developer 1; snd_mute_losefocus 0", 1)
+        send("jointeam 3; bot_stop 1", 2)
+        for layout, channels in [(2, 2), (5, 6)]:
+            name = f"audio{channels}"
+            send(f"snd_surround_speakers {layout}; host_framerate 60", 2)
+            send(f"startmovie {name} wav; play buttons/blip1.wav", 1.25)
+            reply = send("endmovie", 1)
+            match = re.search(r"Movie WAV: (\d+) frames, (\d+) samples per channel, (\d+) channels", reply)
+            if not match:
+                raise RuntimeError(f"Missing WAV summary: {reply[-300:]}")
+            frames, samples, actual = map(int, match.groups())
+            path, = game.rglob(name + ".WAV")
+            with wave.open(str(path)) as wav:
+                audio = wav.readframes(wav.getnframes())
+                print(f"{frames} frames, {wav.getnframes()} samples, {wav.getnchannels()} channels")
+                if not (frames > 0 and wav.getframerate() == 44100 and wav.getsampwidth() == 2
+                        and samples == wav.getnframes() == frames * 735 and wav.getnchannels() == actual == channels
+                        and any(audio)):
+                    raise RuntimeError("WAV clock, channel layout or PCM mismatch")
+
+
 class Seek(Scenario):
     def __init__(self, rate, demo):
         super().__init__("seek", rate)
@@ -121,7 +148,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["competitive", "deathmatch", "seek", "donation", "turn"])
+    parser.add_argument("case", choices=["competitive", "deathmatch", "seek", "donation", "turn", "movie"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     parser.add_argument("--cfg", type=Path, help="Optional 2020 cfg directory")
     parser.add_argument("--demo", type=Path)
@@ -130,7 +157,9 @@ if __name__ == "__main__":
     if source == out or source in out.parents:
         parser.error("Keep output outside the game directory")
     out.mkdir(exist_ok=True, parents=True)
-    if args.case == "seek":
+    if args.case == "movie":
+        run(source, out, scenario=Movie("movie", args.rate))
+    elif args.case == "seek":
         if not args.demo:
             parser.error("Pass a GOTV file recorded by the server case")
         run(source, out, scenario=Seek(args.rate, args.demo))
