@@ -400,6 +400,12 @@ private:
 	// Used only by procedural materials; it essentially is an in-memory .VMT file
 	KeyValues			*m_pVMTKeyValues;
 
+	// Snapshot the file inputs, never live IMaterialVars (which own textures).
+	KeyValues *m_cachedVMT = NULL;
+	KeyValues *m_cachedPatches = NULL;
+	unsigned m_cacheGeneration = 0;
+	void ForgetFileParameters();
+
 #ifdef _DEBUG
 	// Makes it easier to see what's going on
 	char				*m_pDebugName;
@@ -508,8 +514,51 @@ void IMaterialInternal::DestroyMaterial( IMaterialInternal* pMaterial )
 }
 
 //-----------------------------------------------------------------------------
-// constructor, destructor
+// Per-material parameter precache
 //-----------------------------------------------------------------------------
+static unsigned s_parameterGeneration = 1;
+static unsigned s_parameterHits, s_parameterReads, s_parameterEntries;
+
+// Material reloads and map search-path changes invalidate even unused materials.
+void InvalidateMaterialParameters()
+{
+	++s_parameterGeneration;
+}
+
+void CMaterial::ForgetFileParameters()
+{
+	if ( m_cachedVMT )
+	{
+		m_cachedVMT->deleteThis();
+		m_cachedPatches->deleteThis();
+		m_cachedVMT = m_cachedPatches = NULL;
+		--s_parameterEntries;
+	}
+}
+
+CON_COMMAND_F( mat_paramcache_stats, "Report cached file material parameters.", FCVAR_DONTRECORD )
+{
+	Msg( "Material parameters: entries=%u hits=%u reads=%u generation=%u\n",
+		s_parameterEntries, s_parameterHits, s_parameterReads, s_parameterGeneration );
+}
+
+// Use a private material to avoid uncaching a live model's shader.
+CON_COMMAND_F( mat_paramcache_check, "Check file-backed material parameter reuse.", FCVAR_CHEAT | FCVAR_DONTRECORD )
+{
+	MaterialLock_t lock = MaterialSystem()->Lock();
+	CMaterial *probe = new CMaterial( "debug/debugdrawflat.vmt", TEXTURE_GROUP_OTHER, NULL );
+	const unsigned hits = s_parameterHits, reads = s_parameterReads;
+	bool ok = probe->PrecacheVars();
+	const int count = probe->ShaderParamCount();
+	IShader *shader = probe->GetShader();
+	probe->Uncache();
+	ok = ok && probe->PrecacheVars() && count > 0 && count == probe->ShaderParamCount() && shader == probe->GetShader();
+	Msg( "Material parameter check: ok=%d hits=%u reads=%u vars=%d\n",
+		int( ok ), s_parameterHits - hits, s_parameterReads - reads, count );
+	delete probe;
+	MaterialSystem()->Unlock( lock );
+}
+
 CMaterial::CMaterial( char const* materialName, const char *pTextureGroupName, KeyValues *pKeyValues )
 {
 	m_Reflectivity.Init( 0.2f, 0.2f, 0.2f );
@@ -571,6 +620,7 @@ CMaterial::~CMaterial()
 {
 	MaterialSystem()->UnbindMaterial( this );
 
+	ForgetFileParameters();
 	Uncache();
 
 #if defined( DEVELOPMENT_ONLY ) || defined( ALLOW_TEXT_MODE )
@@ -627,6 +677,7 @@ void CMaterial::ClearContextData( void )
 //-----------------------------------------------------------------------------
 void CMaterial::SetShaderAndParams( KeyValues *pKeyValues )
 {
+	ForgetFileParameters();
 	Uncache();
 
 	if ( m_pVMTKeyValues )
@@ -2227,6 +2278,8 @@ bool CMaterial::UsesUNCFileName() const
 
 void CMaterial::DecideShouldReloadFromWhitelist( IFileList *pFilesToReload )
 {
+	// A VMT or an include can now resolve to a different search path.
+	ForgetFileParameters();
 	m_bShouldReloadFromWhitelist = false;
 	if ( IsManuallyCreated() || !IsPrecached() )
 		return;
@@ -2289,12 +2342,13 @@ bool CMaterial::WasReloadedFromWhitelist()
 //-----------------------------------------------------------------------------
 bool CMaterial::PrecacheVars_Internal( KeyValues *pVMTKeyValues, KeyValues *pPatchKeyValues, CUtlVector<FileNameHandle_t> *pIncludes )
 {
+	MaterialLock_t hMaterialLock = MaterialSystem()->Lock();
+	if ( pVMTKeyValues || m_cacheGeneration != s_parameterGeneration )
+		ForgetFileParameters();
 	if ( pIncludes )
 		m_VMTIncludes = *pIncludes;
-	else
+	else if ( !m_cachedVMT )
 		m_VMTIncludes.Purge();
-
-	MaterialLock_t hMaterialLock = MaterialSystem()->Lock();
 
 	bool bOk = false;
 	bool bError = false;
@@ -2315,9 +2369,16 @@ bool CMaterial::PrecacheVars_Internal( KeyValues *pVMTKeyValues, KeyValues *pPat
 		vmtKeyValues = pVMTKeyValues;
 		patchKeyValues = pPatchKeyValues;
 	}
+	else if ( m_cachedVMT )
+	{
+		// Fallback selection and patches are allowed to mutate their input.
+		vmtKeyValues = m_cachedVMT->MakeCopy();
+		patchKeyValues = m_cachedPatches->MakeCopy();
+		++s_parameterHits;
+	}
 	else
 	{
-		m_VMTIncludes.Purge();
+		++s_parameterReads;
 
 		// load data from the vmt file
 		vmtKeyValues = new KeyValues( "vmt" );
@@ -2331,6 +2392,13 @@ bool CMaterial::PrecacheVars_Internal( KeyValues *pVMTKeyValues, KeyValues *pPat
 
 	if ( ! bError )
 	{
+		if ( !m_cachedVMT && !m_pVMTKeyValues && !UsesUNCFileName() && !V_IsAbsolutePath( GetName() ) )
+		{
+			m_cachedVMT = vmtKeyValues->MakeCopy();
+			m_cachedPatches = patchKeyValues->MakeCopy();
+			m_cacheGeneration = s_parameterGeneration;
+			++s_parameterEntries;
+		}
 		// Needed to prevent re-entrancy
 		m_Flags |= MATERIAL_VARS_IS_PRECACHED;
 
@@ -2343,6 +2411,9 @@ bool CMaterial::PrecacheVars_Internal( KeyValues *pVMTKeyValues, KeyValues *pPat
 			bOk = true;
 		}
 	}
+
+	if ( !bOk )
+		ForgetFileParameters();
 
 	// Clean up
 	if ( ( vmtKeyValues != m_pVMTKeyValues ) && ( vmtKeyValues != pVMTKeyValues ) )
@@ -2471,6 +2542,7 @@ void CMaterial::Refresh()
 {
 	if ( g_pShaderDevice->IsUsingGraphics() )
 	{
+		ForgetFileParameters();
 		Uncache();
 		Precache();
 	}
@@ -2597,6 +2669,7 @@ void CMaterial::SetShader( const char *pShaderName )
 	int iVarCount = 0;
 
 	// Clean up existing state
+	ForgetFileParameters();
 	Uncache();
 
 	// Keep going until there's no more fallbacks...

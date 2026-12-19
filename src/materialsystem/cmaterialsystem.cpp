@@ -1764,8 +1764,11 @@ void CMaterialSystem::RemoveEndFrameCleanupFunc( EndFrameCleanupFunc_t func )
 }
 
 // Gets called when the level is shuts down, will call the registered callback
+extern void InvalidateMaterialParameters();
+
 void CMaterialSystem::OnLevelShutdown()
 {
+	InvalidateMaterialParameters();
 	// changing contexts away from gameplay
 	m_bLevelLoadingComplete = false;
 
@@ -3264,6 +3267,7 @@ void CMaterialSystem::RecomputeAllStateSnapshots()
 void CMaterialSystem::UncacheAllMaterials()
 {
 	MaterialLock_t hLock = Lock();
+	InvalidateMaterialParameters();
 	Flush( true );
 
 	for ( MaterialHandle_t i = FirstMaterial(); i != InvalidMaterial(); i = NextMaterial( i ) )
@@ -3576,6 +3580,7 @@ void CMaterialSystem::ReloadMaterials( const char *pSubString )
 	{
 		Flush( false );
 	
+		InvalidateMaterialParameters();
 		char const chMultiDelim = '*';
 		CUtlVector< char > arrSearchSubString;
 		CUtlVector< char const * > arrSearchItems;
