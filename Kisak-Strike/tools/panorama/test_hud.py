@@ -70,6 +70,11 @@ class InstalledGameTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             game, out = Path(os.environ["CSGO_DIR"]), Path(tmp)
             build(game, out, verify=True)
+            options = {el.get("convar"): el for el in ET.parse(out / "settings.rml").findall(".//*[@convar]")}
+            for name in ("cpu_level", "gpu_mem_level"):
+                self.assertEqual(options[name].get("enum-alias-3"), "2")
+            self.assertIsNone(options["gpu_level"].get("enum-alias-3"))
+            self.assertEqual(options["mat_monitorgamma"].get("slider-max"), "2.6")
             index = json.loads((out / "catalog.json").read_text())
             self.assertEqual(set(index["native"]), set(PANELS))
             english = (game / "resource/csgo_english.txt").read_text(encoding="utf-16")

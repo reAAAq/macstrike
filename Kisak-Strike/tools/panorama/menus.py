@@ -144,6 +144,15 @@ def setting_text(control):
         control.set("desc-token", "#SFUI_Settings_" + names[key])
     elif key == "mat_monitorgamma":
         control.set("desc-token", "#GameUI_Brightness")
+        control.set("slider-max", "2.6")
+    elif key == "mat_picmip":
+        control.set("desc-schinese", "跳过纹理层级")
+        control.set("enum-name-0", "0")
+    elif key == "cl_showfps":
+        control.set("desc-schinese", "显示帧率")
+    if key in ("gpu_mem_level", "cpu_level"):
+        # The Mac renderer also uses 3 for High. Leave shader detail alone.
+        control.set("enum-alias-3", "2")
     for i in range(int(control.get("enum-values-count", "0"))):
         attr = f"enum-name-{i}"
         name = control.get(attr, "")
