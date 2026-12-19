@@ -11,6 +11,7 @@
 #include "cbase.h"
 #include "clientmode_shared.h"
 #include "iinput.h"
+#include "inputsystem/iinputsystem.h"
 #include "view_shared.h"
 #include "iviewrender.h"
 #include "hud_basechat.h"
@@ -658,12 +659,106 @@ void ClientModeShared::GraphPageChanged()
 }
 
 //-----------------------------------------------------------------------------
+// Return a zero-based slot. The last key is 0, bound to slot10.
+static int NumberKeySlot( ButtonCode_t key, const char *binding )
+{
+	if ( spec_usenumberkeys_nobinds.GetBool() )
+	{
+		if ( key == KEY_0 )
+			return 9;
+		return key >= KEY_1 && key <= KEY_9 ? key - KEY_1 : -1;
+	}
+
+	// Check whole commands so "slot10" and "slot1; ..." stay distinct.
+	for ( const char *cmd = binding; cmd && *cmd; )
+	{
+		cmd += strspn( cmd, " \t" );
+		const char *end = cmd + strcspn( cmd, ";" );
+		const char *trim = end;
+		while ( trim > cmd && ( trim[-1] == ' ' || trim[-1] == '\t' ) )
+			--trim;
+		if ( !V_strnicmp( cmd, "slot", 4 ) )
+		{
+			if ( trim - cmd == 5 && cmd[4] >= '1' && cmd[4] <= '9' )
+				return cmd[4] - '1';
+			if ( trim - cmd == 6 && cmd[4] == '1' && cmd[5] == '0' )
+				return 9;
+		}
+		cmd = *end ? end + 1 : NULL;
+	}
+	return -1;
+}
+
+static int SpectatorTargetFromSlot( int slot )
+{
+	C_CS_PlayerResource *players = static_cast< C_CS_PlayerResource * >( g_PR );
+	if ( !players )
+		return 0;
+
+	// Keep dead players in their slots. Match the CT/T portrait order in
+	// RocketUI and the original SFHudTeamCounter::DMSortFunction in DM.
+	const bool dm = CSGameRules()->IsPlayingGunGameDeathmatch();
+	CUtlVector< int > roster;
+	for ( int i = 1; i <= gpGlobals->maxClients; ++i )
+	{
+		if ( !players->IsConnected( i ) )
+			continue;
+		int team = players->GetTeam( i );
+		if ( team != TEAM_CT && team != TEAM_TERRORIST )
+			continue;
+
+		int pos = roster.Count();
+		while ( pos > 0 )
+		{
+			int prev = roster[pos - 1];
+			if ( dm ? players->GetScore( prev ) >= players->GetScore( i )
+					: team != TEAM_CT || players->GetTeam( prev ) == TEAM_CT )
+				break;
+			--pos;
+		}
+		roster.InsertBefore( pos, i );
+	}
+
+	if ( !roster.IsValidIndex( slot ) )
+		return 0;
+	int player = roster[slot];
+	if ( players->IsControllingBot( player ) )
+		return 0;
+	int controller = players->GetControlledByPlayer( player );
+	if ( controller )
+		player = controller;
+	return players->IsConnected( player ) && players->IsAlive( player ) ? player : 0;
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: See if spectator input occurred. Return 0 if the key is swallowed.
 //-----------------------------------------------------------------------------
 int ClientModeShared::HandleSpectatorKeyInput( int down, ButtonCode_t keynum, const char *pszCurrentBinding )
 {
-	/* Removed for partner depot */
-	return 1;
+	if ( !down || !CSGameRules() || CSGameRules()->IsEndMatchVotingForNextMap() ||
+		C_BasePlayer::GetLocalPlayer()->GetObserverMode() <= OBS_MODE_FREEZECAM )
+		return 1;
+
+	int slot = NumberKeySlot( keynum, pszCurrentBinding );
+	if ( slot < 0 )
+		return 1;
+	if ( g_pInputSystem->IsButtonDown( KEY_LALT ) || g_pInputSystem->IsButtonDown( KEY_RALT ) )
+		slot += 10;
+
+	int target = SpectatorTargetFromSlot( slot );
+	if ( target && g_bEngineIsHLTV )
+	{
+		if ( !HLTVCamera()->IsPVSLocked() )
+			HLTVCamera()->SpecPlayerByIndex( target );
+	}
+	else if ( target && !engine->IsPlayingDemo() )
+	{
+		// Let the server apply IsValidObserverTarget (including mp_forcecamera).
+		char command[32];
+		V_snprintf( command, sizeof( command ), "spec_player %d", target );
+		engine->ServerCmd( command );
+	}
+	return 0;
 }
 
 //-----------------------------------------------------------------------------
@@ -675,47 +770,11 @@ int ClientModeShared::HudElementKeyInput( int down, ButtonCode_t keynum, const c
 		!GetFullscreenClientMode()->HudElementKeyInput( down, keynum, pszCurrentBinding ) )
 		return 0;
 
-	if ( CSGameRules() && CSGameRules()->IsEndMatchVotingForNextMap() )
+	if ( down && CSGameRules() && CSGameRules()->IsEndMatchVotingForNextMap() )
 	{
-		// this looks messy, but essentially, if the convar is set to true, use the bindings, if not use the raw keys
-		if ( down && (( spec_usenumberkeys_nobinds.GetBool() == false && pszCurrentBinding &&
-			( ContainsBinding( pszCurrentBinding, "slot1" ) ||
-			ContainsBinding( pszCurrentBinding, "slot2" ) ||
-			ContainsBinding( pszCurrentBinding, "slot3" ) ||
-			ContainsBinding( pszCurrentBinding, "slot4" ) ||
-			ContainsBinding( pszCurrentBinding, "slot5" ) ||
-			ContainsBinding( pszCurrentBinding, "slot6" ) ||
-			ContainsBinding( pszCurrentBinding, "slot7" ) ||
-			ContainsBinding( pszCurrentBinding, "slot8" ) ||
-			ContainsBinding( pszCurrentBinding, "slot9" ) ||
-			ContainsBinding( pszCurrentBinding, "slot10" ) ) )
-			||
-			( spec_usenumberkeys_nobinds.GetBool() == true &&
-			( keynum == KEY_1 ||
-			keynum == KEY_2 ||
-			keynum == KEY_3 ||
-			keynum == KEY_4 ||
-			keynum == KEY_5 ||
-			keynum == KEY_6 ||
-			keynum == KEY_7 ||
-			keynum == KEY_8 ||
-			keynum == KEY_9 ||
-			keynum == KEY_0 ) ) ) )
+		int slotnum = NumberKeySlot( keynum, pszCurrentBinding );
+		if ( slotnum >= 0 )
 		{
-			int slotnum = 0;
-			if ( spec_usenumberkeys_nobinds.GetBool() )
-			{
-				slotnum = ( keynum - KEY_0 ) - 1;
-			}
-			else
-			{
-				char* slotnumberchar = ( char * )pszCurrentBinding + strlen( pszCurrentBinding ) - 1;
-				slotnum = atoi( slotnumberchar ) - 1;
-			}
-
-			if ( slotnum < 0 )
-				slotnum = 10 + slotnum;
-
 			char commandBuffer[32];
 			V_snprintf( commandBuffer, sizeof( commandBuffer ), "endmatch_votenextmap %d", slotnum );
 			engine->ClientCmd( commandBuffer );
