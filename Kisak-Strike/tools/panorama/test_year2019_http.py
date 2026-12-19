@@ -41,17 +41,28 @@ class Match(Scenario):
 }}''')
 
     def integration(self, send):
-        send("log on; sv_logecho 1; mp_round_restart_delay 1; mp_ignore_round_win_conditions 0; "
+        send("log on; sv_logecho 1; mp_round_restart_delay 5.5; mp_ignore_round_win_conditions 0; "
              "mp_autoteambalance 0; mp_limitteams 0")
         send(f'logaddress_add_http "{self.url}/live"')
         send(f'logaddress_add_http_delayed 2 "{self.url}/delayed"')
         send(f'logaddress_add_http "{self.url}/reset"; logaddress_list_http')
-        send("mp_restartgame 1", 3)
+
+        def wait_for_round(reply):
+            # CommitSuicide enforces five simulation seconds. A fixed wall
+            # clock sleep can expire earlier on a slow client.
+            deadline = time.monotonic() + 45
+            while 'World triggered "Round_Start"' not in reply:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("Missing start of the next round")
+                reply += send("status", .75)
+            send("status", .75)
+
+        wait_for_round(send("mp_restartgame 1", 1))
         for team in ("t", "t", "ct"):
-            send("bot_kill all " + team, .4)
+            reply = send("bot_kill all " + team, .4)
             if team == "ct":
-                send("kill", .3)
-            send("status", 5.7)
+                reply += send("kill", .3)
+            wait_for_round(reply)
         send("logaddress_list_http")
         send("logaddress_delall_http")
 
