@@ -36,6 +36,9 @@ public:
 	// so the projectile starts out moving right off the bat.
 	CNetworkVector( m_vInitialVelocity );
 	CNetworkVar( int, m_nBounces );
+	CNetworkVar( int, m_nExplodeEffectIndex );
+	CNetworkVar( int, m_nExplodeEffectTickBegin );
+	CNetworkVector( m_vecExplodeEffectOrigin );
 
 	//Constants for all CS Grenades
 	static inline float GetGrenadeGravity() { return 0.4f; }
@@ -57,6 +60,7 @@ public:
 
 	void CreateGrenadeTrail( void );
 
+	int m_nLastExplosionTick = 0;
 	float m_flSpawnTime;
 	Vector vecLastTrailLinePos;
 	float flNextTrailLineTime;
@@ -77,6 +81,7 @@ public:
 
 	virtual void OnBounced( void ) {}
 	virtual void Explode( trace_t *pTrace, int bitsDamageType );
+	void DispatchExplosionParticle( const char *name, const Vector &origin ) override;
 	
 	virtual float GetShakeAmplitude( void ) { return 0.0f; }
 	virtual void Splash();

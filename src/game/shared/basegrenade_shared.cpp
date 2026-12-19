@@ -115,6 +115,13 @@ END_PREDICTION_DATA()
 
 #define	MAX_WATER_SURFACE_DISTANCE	512
 
+#ifndef CLIENT_DLL
+void CBaseGrenade::DispatchExplosionParticle( const char *name, const Vector &origin )
+{
+	DispatchParticleEffect( name, origin, vec3_angle );
+}
+#endif
+
 // UNDONE: temporary scorching for PreAlpha - find a less sleazy permenant solution.
 void CBaseGrenade::Explode( trace_t *pTrace, int bitsDamageType )
 {
@@ -174,8 +181,7 @@ void CBaseGrenade::Explode( trace_t *pTrace, int bitsDamageType )
 			}
 		}
 
-		QAngle	vecAngles;
-		DispatchParticleEffect( pEffectName, vecParticleOrigin, vecAngles );
+		DispatchExplosionParticle( pEffectName, vecParticleOrigin );
 	}
 	else
 	{

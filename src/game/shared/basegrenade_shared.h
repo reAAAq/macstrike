@@ -55,6 +55,9 @@ public:
 	virtual void		Precache( void );
 
 	virtual void		Explode( trace_t *pTrace, int bitsDamageType );
+#ifndef CLIENT_DLL
+	virtual void DispatchExplosionParticle( const char *name, const Vector &origin );
+#endif
 	void				Smoke( void );
 
 	void				BounceTouch( CBaseEntity *pOther );

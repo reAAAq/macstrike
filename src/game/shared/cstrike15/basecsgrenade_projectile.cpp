@@ -6,6 +6,7 @@
 
 #include "cbase.h"
 #include "basecsgrenade_projectile.h"
+#include "particle_parse.h"
 
 extern ConVar sv_gravity;
 
@@ -54,7 +55,10 @@ IMPLEMENT_NETWORKCLASS_ALIASED( BaseCSGrenadeProjectile, DT_BaseCSGrenadeProject
 BEGIN_NETWORK_TABLE( CBaseCSGrenadeProjectile, DT_BaseCSGrenadeProjectile )
 	#ifdef CLIENT_DLL
 		RecvPropVector( RECVINFO( m_vInitialVelocity ) ),
-		RecvPropInt( RECVINFO( m_nBounces ) )
+		RecvPropInt( RECVINFO( m_nBounces ) ),
+		RecvPropInt( RECVINFO( m_nExplodeEffectIndex ) ),
+		RecvPropInt( RECVINFO( m_nExplodeEffectTickBegin ) ),
+		RecvPropVector( RECVINFO( m_vecExplodeEffectOrigin ) )
 	#else
 		SendPropVector( SENDINFO( m_vInitialVelocity ), 
 			20,		// nbits
@@ -62,7 +66,10 @@ BEGIN_NETWORK_TABLE( CBaseCSGrenadeProjectile, DT_BaseCSGrenadeProjectile )
 			-3000,	// low value
 			3000	// high value
 			),
-		SendPropInt( SENDINFO( m_nBounces ) )
+		SendPropInt( SENDINFO( m_nBounces ) ),
+		SendPropInt( SENDINFO( m_nExplodeEffectIndex ) ),
+		SendPropInt( SENDINFO( m_nExplodeEffectTickBegin ) ),
+		SendPropVector( SENDINFO( m_vecExplodeEffectOrigin ), 0, SPROP_NOSCALE )
 	#endif
 END_NETWORK_TABLE()
 
@@ -117,10 +124,15 @@ END_NETWORK_TABLE()
 			//if ( pLocalPlayer )
 			//	pLocalPlayer->NotifyPlayerOfThrownGrenade( this, GetThrower(), GetGrenadeType() );		
 		}
-		else
+		if ( m_nExplodeEffectTickBegin > 0 && m_nExplodeEffectTickBegin != m_nLastExplosionTick )
 		{
-
-		}		
+			m_nLastExplosionTick = m_nExplodeEffectTickBegin;
+			// A late PVS entry or a seek can deliver the inert projectile.
+			// Do not replay an explosion several seconds after detonation.
+			if ( gpGlobals->curtime - TICKS_TO_TIME( m_nLastExplosionTick ) < 1.0f && m_nExplodeEffectIndex > 0 )
+				DispatchParticleEffect( m_nExplodeEffectIndex, m_vecExplodeEffectOrigin, vec3_angle, PATTACH_WORLDORIGIN );
+			SetNextClientThink( CLIENT_THINK_NEVER );
+		}
 	}
 
 	void CBaseCSGrenadeProjectile::ClientThink( void )
@@ -275,6 +287,9 @@ END_NETWORK_TABLE()
  			CollisionProp( )->SetCollisionBounds( min, max );
 
 		m_nBounces = 0;
+		m_nExplodeEffectIndex = 0;
+		m_nExplodeEffectTickBegin = 0;
+		m_vecExplodeEffectOrigin = vec3_origin;
 	}
 
 	int	CBaseCSGrenadeProjectile::UpdateTransmitState()
@@ -653,10 +668,24 @@ END_NETWORK_TABLE()
 		}
 	}
 
+	void CBaseCSGrenadeProjectile::DispatchExplosionParticle( const char *name, const Vector &origin )
+	{
+		m_nExplodeEffectIndex = GetParticleSystemIndex( name );
+		m_nExplodeEffectTickBegin = gpGlobals->tickcount;
+		m_vecExplodeEffectOrigin = origin;
+	}
+
 	void CBaseCSGrenadeProjectile::Explode( trace_t *pTrace, int bitsDamageType )
 	{
 		RecordDetonation();
 		BaseClass::Explode( pTrace, bitsDamageType );
+		if ( m_nExplodeEffectTickBegin > 0 )
+		{
+			// December GOTV keeps the hidden projectile for 256 ticks at 64 Hz.
+			// The base class has already disabled damage, touch and collision.
+			SetMoveType( MOVETYPE_NONE );
+			SetNextThink( gpGlobals->curtime + 4.0f );
+		}
 	}
 
 #endif // !CLIENT_DLL
