@@ -437,9 +437,9 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
         if practice:
             events = ["map de_dust2", "close loadingscreen", "join 3"]
             if practice == "competitive":
-                events.append("buy 40")
+                events.append("buy assaultsuit")
         else:
-            events = ["map de_mirage", "close loadingscreen", "join 3", "buy 30"]
+            events = ["map de_mirage", "close loadingscreen", "join 3", "buy aug"]
         for event in events:
             if "[Panorama] " + event not in console:
                 raise RuntimeError(f"Missing game action {event}")

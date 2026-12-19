@@ -7,7 +7,7 @@ namespace SourcePanorama
     struct Player { int id, team; bool bot; char name[128]; };
     struct Item
     {
-        int category, slot, price;
+        int category, price;
         char gun[64], title[128];
         int clip, reserve, damage, reward, rewardPercent;
         float cycleTime, armorRatio;
@@ -28,7 +28,7 @@ namespace SourcePanorama
     };
     struct Action { Page page; char type[32], value[128]; int gameType, gameMode, difficulty; float number; };
     void BuyState( State &state );
-    void BuyAction( int category, int slot );
+    void BuyAction( const char *gun );
     bool Show( Page page, const char *level = nullptr );
     void Progress( float fraction, bool ready );
     void Hide( Page page );

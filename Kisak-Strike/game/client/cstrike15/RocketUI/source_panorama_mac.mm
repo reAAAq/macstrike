@@ -65,7 +65,7 @@ static NSString *StateJSON(const State &s)
     for (int i=0; i<s.itemCount; ++i) {
         const Item &item = s.items[i];
         [items[item.category] addObject:@{@"title":String(item.title),@"gun":String(item.gun),
-            @"price":@(item.price),@"slot":@(item.slot),@"clip":@(item.clip),@"reserve":@(item.reserve),
+            @"price":@(item.price),@"clip":@(item.clip),@"reserve":@(item.reserve),
             @"damage":@(item.damage),@"cycleTime":@(item.cycleTime),@"armorRatio":@(item.armorRatio),
             @"reward":@(item.reward),@"rewardPercent":@(item.rewardPercent)}];
     }

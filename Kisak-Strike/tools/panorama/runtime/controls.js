@@ -357,7 +357,7 @@ const BuyWheel = (() => {
         else if(Host.state.items?.[category]?.[i]){
             const item=Host.state.items[category][i];
             if(item.price>cash)return focus(i);
-            Host.send('buy',category*10+item.slot);
+            Host.send('buy',item.gun);
             populate(-1);
         }
     }

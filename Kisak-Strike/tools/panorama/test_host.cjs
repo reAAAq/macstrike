@@ -102,7 +102,7 @@ async function exercise(browser,site,width,language,aspect) {
     assert.equal((await messages('map')).at(-1)?.value,'de_mirage');
 
     await page.goto('about:blank');
-    const item={gun:'aug',slot:0,title:'AUG',price:3300,clip:30,reserve:90,cycleTime:.1,
+    const item={gun:'aug',title:'AUG',price:3300,clip:30,reserve:90,cycleTime:.1,
         armorRatio:1.8,damage:28,reward:150,rewardPercent:100};
     await open({page:'buymenu',map:'de_mirage',team:3,seconds:28,cash:800,
         bindings:{bind_rebuy:'F4'},items:[[],[],[],[item],[],[]]});
@@ -120,7 +120,7 @@ async function exercise(browser,site,width,language,aspect) {
     await page.evaluate(()=>Controls.update(27,3300));
     assert.equal(await page.locator('#PurchaseFailureLabel').textContent(),'');
     await key('Enter');
-    assert.deepEqual((await messages('buy')).map(m=>m.value),[30]);
+    assert.deepEqual((await messages('buy')).map(m=>m.value),['aug']);
     await key('F4');
     assert.equal((await messages('rebuy')).length,1);
     await page.close();

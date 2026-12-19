@@ -219,10 +219,7 @@ void Frame()
     else if( a.page == Buy )
     {
         if( !V_strcmp( a.type, "buy" ) )
-        {
-            int code = V_atoi( a.value );
-            if( code >= 0 && code < 60 ) BuyAction( code / 10, code % 10 );
-        }
+            BuyAction( a.value );
         else if( !V_strcmp( a.type, "autobuy" ) ) engine->ExecuteClientCmd( "autobuy" );
         else if( !V_strcmp( a.type, "rebuy" ) ) engine->ExecuteClientCmd( "rebuy" );
         else if( !V_strcmp( a.type, "close" ) ) engine->ExecuteClientCmd( "buymenu 0" );

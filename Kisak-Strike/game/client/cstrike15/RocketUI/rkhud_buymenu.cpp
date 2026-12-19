@@ -80,7 +80,6 @@ void SourcePanorama::BuyState( State &state )
         {
             auto &out = state.items[state.itemCount++];
             out.category = i;
-            out.slot = j;
             out.price = items[j].itemPrice;
             V_strncpy( out.gun, strchr( items[j].itemName.c_str(), '_' ) + 1, sizeof( out.gun ) );
             V_strncpy( out.title, items[j].title.c_str(), sizeof( out.title ) );
@@ -88,12 +87,18 @@ void SourcePanorama::BuyState( State &state )
     }
 }
 
-void SourcePanorama::BuyAction( int category, int slot )
+void SourcePanorama::BuyAction( const char *gun )
 {
     auto *menu = GET_HUDELEMENT( RkHudBuyMenu );
-    auto *items = Category( category );
-    if( menu && menu->m_bVisible && items && slot >= 0 && slot < (int)items->size() )
-        Purchase( menu, (*items)[slot] );
+    if( !menu || !menu->m_bVisible )
+        return;
+
+    // Inventory changes can shift slots while a click is queued. Only buy the
+    // matching item from the current native list, never a command from JS.
+    for( int i = 0; i < 6; ++i )
+        for( const auto &item : *Category( i ) )
+            if( !V_strcmp( strchr( item.itemName.c_str(), '_' ) + 1, gun ) )
+                return Purchase( menu, item );
 }
 #endif
 
