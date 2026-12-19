@@ -474,6 +474,9 @@ const ::google::protobuf::internal::GeneratedMessageReflection*
 const ::google::protobuf::Descriptor* CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_descriptor_ = NULL;
 const ::google::protobuf::internal::GeneratedMessageReflection*
   CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CMsgGCCstrike15_v2_ClientRedeemMissionReward_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CMsgGCCstrike15_v2_ClientRedeemMissionReward_reflection_ = NULL;
 const ::google::protobuf::EnumDescriptor* ECsgoGCMsg_descriptor_ = NULL;
 const ::google::protobuf::EnumDescriptor* ECsgoSteamUserStat_descriptor_ = NULL;
 const ::google::protobuf::EnumDescriptor* EClientReportingVersion_descriptor_ = NULL;
@@ -2486,12 +2489,14 @@ void protobuf_AssignDesc_cstrike15_5fgcmessages_2eproto() {
       ::google::protobuf::MessageFactory::generated_factory(),
       sizeof(CSOQuestProgress));
   CSOAccountSeasonalOperation_descriptor_ = file->message_type(92);
-  static const int CSOAccountSeasonalOperation_offsets_[5] = {
+  static const int CSOAccountSeasonalOperation_offsets_[7] = {
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CSOAccountSeasonalOperation, season_value_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CSOAccountSeasonalOperation, tier_unlocked_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CSOAccountSeasonalOperation, premium_tiers_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CSOAccountSeasonalOperation, mission_id_),
     GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CSOAccountSeasonalOperation, missions_completed_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CSOAccountSeasonalOperation, redeemable_balance_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CSOAccountSeasonalOperation, season_pass_time_),
   };
   CSOAccountSeasonalOperation_reflection_ =
     new ::google::protobuf::internal::GeneratedMessageReflection(
@@ -3319,6 +3324,24 @@ void protobuf_AssignDesc_cstrike15_5fgcmessages_2eproto() {
       ::google::protobuf::DescriptorPool::generated_pool(),
       ::google::protobuf::MessageFactory::generated_factory(),
       sizeof(CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch));
+  CMsgGCCstrike15_v2_ClientRedeemMissionReward_descriptor_ = file->message_type(132);
+  static const int CMsgGCCstrike15_v2_ClientRedeemMissionReward_offsets_[4] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCstrike15_v2_ClientRedeemMissionReward, campaign_id_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCstrike15_v2_ClientRedeemMissionReward, redeem_id_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCstrike15_v2_ClientRedeemMissionReward, redeemable_balance_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCstrike15_v2_ClientRedeemMissionReward, expected_cost_),
+  };
+  CMsgGCCstrike15_v2_ClientRedeemMissionReward_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CMsgGCCstrike15_v2_ClientRedeemMissionReward_descriptor_,
+      CMsgGCCstrike15_v2_ClientRedeemMissionReward::default_instance_,
+      CMsgGCCstrike15_v2_ClientRedeemMissionReward_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCstrike15_v2_ClientRedeemMissionReward, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCstrike15_v2_ClientRedeemMissionReward, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CMsgGCCstrike15_v2_ClientRedeemMissionReward));
   ECsgoGCMsg_descriptor_ = file->enum_type(0);
   ECsgoSteamUserStat_descriptor_ = file->enum_type(1);
   EClientReportingVersion_descriptor_ = file->enum_type(2);
@@ -3638,6 +3661,8 @@ void protobuf_RegisterTypes(const ::std::string&) {
     CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_descriptor_, &CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::default_instance());
   ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
     CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_descriptor_, &CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CMsgGCCstrike15_v2_ClientRedeemMissionReward_descriptor_, &CMsgGCCstrike15_v2_ClientRedeemMissionReward::default_instance());
 }
 
 }  // namespace
@@ -3947,6 +3972,8 @@ void protobuf_ShutdownFile_cstrike15_5fgcmessages_2eproto() {
   delete CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_reflection_;
   delete CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::default_instance_;
   delete CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_reflection_;
+  delete CMsgGCCstrike15_v2_ClientRedeemMissionReward::default_instance_;
+  delete CMsgGCCstrike15_v2_ClientRedeemMissionReward_reflection_;
 }
 
 void protobuf_AddDesc_cstrike15_5fgcmessages_2eproto() {
@@ -4389,275 +4416,282 @@ void protobuf_AddDesc_cstrike15_5fgcmessages_2eproto() {
     "\030\002 \001(\r\022\027\n\017expiration_date\030\003 \001(\007\"Y\n\020CSOQu"
     "estProgress\022\025\n\007questid\030\001 \001(\rB\004\200\246\035\001\022\030\n\020po"
     "ints_remaining\030\002 \001(\r\022\024\n\014bonus_points\030\003 \001"
-    "(\r\"\227\001\n\033CSOAccountSeasonalOperation\022\032\n\014se"
+    "(\r\"\315\001\n\033CSOAccountSeasonalOperation\022\032\n\014se"
     "ason_value\030\001 \001(\rB\004\200\246\035\001\022\025\n\rtier_unlocked\030"
     "\002 \001(\r\022\025\n\rpremium_tiers\030\003 \001(\r\022\022\n\nmission_"
-    "id\030\004 \001(\r\022\032\n\022missions_completed\030\005 \001(\r\"s\n\024"
-    "CSOPersonaDataPublic\022\024\n\014player_level\030\001 \001"
-    "(\005\022-\n\014commendation\030\002 \001(\0132\027.PlayerCommend"
-    "ationInfo\022\026\n\016elevated_state\030\003 \001(\010\"-\n\033CMs"
-    "gGC_GlobalGame_Subscribe\022\016\n\006ticket\030\001 \001(\004"
-    "\"1\n\035CMsgGC_GlobalGame_Unsubscribe\022\020\n\010tim"
-    "eleft\030\001 \001(\005\"P\n\026CMsgGC_GlobalGame_Play\022\016\n"
-    "\006ticket\030\001 \001(\004\022\022\n\ngametimems\030\002 \001(\r\022\022\n\nmsp"
-    "erpoint\030\003 \001(\r\"=\n%CMsgGCCStrike15_v2_Ackn"
-    "owledgePenalty\022\024\n\014acknowledged\030\001 \001(\005\"{\n/"
-    "CMsgGCCStrike15_v2_Client2GCRequestPrest"
-    "igeCoin\022\020\n\010defindex\030\001 \001(\r\022\021\n\tupgradeid\030\002"
-    " \001(\004\022\r\n\005hours\030\003 \001(\r\022\024\n\014prestigetime\030\004 \001("
-    "\r\"F\n(CMsgGCCStrike15_v2_Client2GCStreamU"
-    "nlock\022\016\n\006ticket\030\001 \001(\004\022\n\n\002os\030\002 \001(\005\"<\n+CMs"
-    "gGCCStrike15_v2_ClientToGCRequestElevate"
-    "\022\r\n\005stage\030\001 \001(\r\"C\n!CMsgGCCStrike15_v2_Cl"
-    "ientToGCChat\022\020\n\010match_id\030\001 \001(\004\022\014\n\004text\030\002"
-    " \001(\t\"E\n!CMsgGCCStrike15_v2_GCToClientCha"
-    "t\022\022\n\naccount_id\030\001 \001(\r\022\014\n\004text\030\002 \001(\t\"E\n$C"
-    "MsgGCCStrike15_v2_ClientAuthKeyCode\022\017\n\007e"
-    "ventid\030\001 \001(\r\022\014\n\004code\030\002 \001(\t\"F\n\036CMsgGCCStr"
-    "ike15_GotvSyncPacket\022$\n\004data\030\001 \001(\0132\026.CEn"
-    "gineGotvSyncPacket\"\224\002\n\033PlayerDecalDigita"
-    "lSignature\022\021\n\tsignature\030\001 \001(\014\022\021\n\taccount"
-    "id\030\002 \001(\r\022\r\n\005rtime\030\003 \001(\r\022\016\n\006endpos\030\004 \003(\002\022"
-    "\020\n\010startpos\030\005 \003(\002\022\r\n\005right\030\006 \003(\002\022\021\n\ttx_d"
-    "efidx\030\007 \001(\r\022\020\n\010entindex\030\010 \001(\005\022\016\n\006hitbox\030"
-    "\t \001(\r\022\024\n\014creationtime\030\n \001(\002\022\021\n\tequipslot"
-    "\030\013 \001(\r\022\020\n\010trace_id\030\014 \001(\r\022\016\n\006normal\030\r \003(\002"
-    "\022\017\n\007tint_id\030\016 \001(\r\"f\n(CMsgGCCStrike15_v2_"
-    "ClientPlayerDecalSign\022*\n\004data\030\001 \001(\0132\034.Pl"
-    "ayerDecalDigitalSignature\022\016\n\006itemid\030\002 \001("
-    "\004\"_\n(CMsgGCCStrike15_v2_ClientLogonFatal"
-    "Error\022\021\n\terrorcode\030\001 \001(\r\022\017\n\007message\030\002 \001("
-    "\t\022\017\n\007country\030\003 \001(\t\"S\n\"CMsgGCCStrike15_v2"
-    "_ClientPollState\022\016\n\006pollid\030\001 \001(\r\022\r\n\005name"
-    "s\030\002 \003(\t\022\016\n\006values\030\003 \003(\005\"\244\001\n!CMsgGCCStrik"
-    "e15_v2_Party_Register\022\n\n\002id\030\001 \001(\r\022\013\n\003ver"
-    "\030\002 \001(\r\022\013\n\003apr\030\003 \001(\r\022\013\n\003ark\030\004 \001(\r\022\013\n\003nby\030"
-    "\005 \001(\r\022\013\n\003grp\030\006 \001(\r\022\r\n\005slots\030\007 \001(\r\022\020\n\010lau"
-    "ncher\030\010 \001(\r\022\021\n\tgame_type\030\t \001(\r\"{\n\037CMsgGC"
-    "CStrike15_v2_Party_Search\022\013\n\003ver\030\001 \001(\r\022\013"
-    "\n\003apr\030\002 \001(\r\022\013\n\003ark\030\003 \001(\r\022\014\n\004grps\030\004 \003(\r\022\020"
-    "\n\010launcher\030\005 \001(\r\022\021\n\tgame_type\030\006 \001(\r\"\304\001\n&"
-    "CMsgGCCStrike15_v2_Party_SearchResults\022>"
-    "\n\007entries\030\001 \003(\0132-.CMsgGCCStrike15_v2_Par"
-    "ty_SearchResults.Entry\032Z\n\005Entry\022\n\n\002id\030\001 "
-    "\001(\r\022\013\n\003grp\030\002 \001(\r\022\021\n\tgame_type\030\003 \001(\r\022\013\n\003a"
-    "pr\030\004 \001(\r\022\013\n\003ark\030\005 \001(\r\022\013\n\003loc\030\006 \001(\r\"E\n\037CM"
-    "sgGCCStrike15_v2_Party_Invite\022\021\n\taccount"
-    "id\030\001 \001(\r\022\017\n\007lobbyid\030\002 \001(\r\"\302\001\n)CMsgGCCStr"
-    "ike15_v2_Account_RequestCoPlays\022B\n\007playe"
-    "rs\030\001 \003(\01321.CMsgGCCStrike15_v2_Account_Re"
-    "questCoPlays.Player\022\022\n\nservertime\030\002 \001(\r\032"
-    "=\n\006Player\022\021\n\taccountid\030\001 \001(\r\022\020\n\010rtcoplay"
-    "\030\002 \001(\r\022\016\n\006online\030\003 \001(\010\"\244\001\n*CMsgGCCStrike"
-    "15_v2_ClientToGCRequestTicket\022\033\n\023authori"
-    "zed_steam_id\030\001 \001(\006\022\034\n\024authorized_public_"
-    "ip\030\002 \001(\007\022\033\n\023gameserver_steam_id\030\003 \001(\006\022\036\n"
-    "\026gameserver_sdr_routing\030\005 \001(\t\">\n!CMsgGCT"
-    "oClientSteamDatagramTicket\022\031\n\021serialized"
-    "_ticket\030\020 \001(\014\"(\n&CMsgGCCStrike15_v2_Clie"
-    "ntRequestOffers\"\\\n(CMsgGCCStrike15_v2_Cl"
-    "ientRequestSouvenir\022\016\n\006itemid\030\001 \001(\004\022\017\n\007m"
-    "atchid\030\002 \001(\004\022\017\n\007eventid\030\003 \001(\005\"F\n\'CMsgGCC"
-    "Strike15_v2_ClientAccountBalance\022\016\n\006amou"
-    "nt\030\001 \001(\004\022\013\n\003url\030\002 \001(\t\"M\n\'CMsgGCCStrike15"
-    "_v2_ClientPartyJoinRelay\022\021\n\taccountid\030\001 "
-    "\001(\r\022\017\n\007lobbyid\030\002 \001(\004\"\224\001\n%CMsgGCCStrike15"
-    "_v2_ClientPartyWarning\022=\n\007entries\030\001 \003(\0132"
-    ",.CMsgGCCStrike15_v2_ClientPartyWarning."
-    "Entry\032,\n\005Entry\022\021\n\taccountid\030\001 \001(\r\022\020\n\010war"
-    "ntype\030\002 \001(\r\"K\n#CMsgGCCStrike15_v2_SetEve"
-    "ntFavorite\022\017\n\007eventid\030\001 \001(\004\022\023\n\013is_favori"
-    "te\030\002 \001(\010\"B\n,CMsgGCCStrike15_v2_GetEventF"
-    "avorites_Request\022\022\n\nall_events\030\001 \001(\010\"r\n-"
-    "CMsgGCCStrike15_v2_GetEventFavorites_Res"
-    "ponse\022\022\n\nall_events\030\001 \001(\010\022\026\n\016json_favori"
-    "tes\030\002 \001(\t\022\025\n\rjson_featured\030\003 \001(\t\"\325\001\n#CMs"
-    "gGCCStrike15_v2_ClientPerfReport\022;\n\007entr"
-    "ies\030\001 \003(\0132*.CMsgGCCStrike15_v2_ClientPer"
-    "fReport.Entry\032q\n\005Entry\022\023\n\013perfcounter\030\001 "
-    "\001(\r\022\016\n\006length\030\002 \001(\r\022\021\n\treference\030\003 \001(\014\022\016"
-    "\n\006actual\030\004 \001(\014\022\020\n\010sourceid\030\005 \001(\r\022\016\n\006stat"
-    "us\030\006 \001(\r\"Q\n\014CVDiagnostic\022\n\n\002id\030\001 \001(\r\022\020\n\010"
-    "extended\030\002 \001(\r\022\r\n\005value\030\003 \001(\004\022\024\n\014string_"
-    "value\030\004 \001(\t\"\360\003\n)CMsgGCCStrike15_v2_Clien"
-    "tReportValidation\022\023\n\013file_report\030\001 \001(\t\022\024"
-    "\n\014command_line\030\002 \001(\t\022\023\n\013total_files\030\003 \001("
-    "\r\022\026\n\016internal_error\030\004 \001(\r\022\022\n\ntrust_time\030"
-    "\005 \001(\r\022\025\n\rcount_pending\030\006 \001(\r\022\027\n\017count_co"
-    "mpleted\030\007 \001(\r\022\022\n\nprocess_id\030\010 \001(\r\022\021\n\tosv"
-    "ersion\030\t \001(\005\022\033\n\023clientreportversion\030\n \001("
-    "\r\022\021\n\tstatus_id\030\013 \001(\r\022\023\n\013diagnostic1\030\014 \001("
-    "\r\022\023\n\013diagnostic2\030\r \001(\004\022\023\n\013diagnostic3\030\016 "
-    "\001(\004\022\030\n\020last_launch_data\030\017 \001(\t\022\024\n\014report_"
-    "count\030\020 \001(\r\022\023\n\013client_time\030\021 \001(\004\022\023\n\013diag"
-    "nostic4\030\022 \001(\004\022\023\n\013diagnostic5\030\023 \001(\004\022\"\n\013di"
-    "agnostics\030\024 \003(\0132\r.CVDiagnostic\"\343\001\n,CMsgG"
-    "CCStrike15_v2_GC2ClientRefuseSecureMode\022"
-    "\023\n\013file_report\030\001 \001(\t\022\033\n\023offer_insecure_m"
-    "ode\030\002 \001(\010\022\031\n\021offer_secure_mode\030\003 \001(\010\022\030\n\020"
-    "show_unsigned_ui\030\004 \001(\010\022\021\n\tkick_user\030\005 \001("
-    "\010\022\027\n\017show_trusted_ui\030\006 \001(\010\022 \n\030show_warni"
-    "ng_not_trusted\030\007 \001(\010\"T\n-CMsgGCCStrike15_"
-    "v2_GC2ClientRequestValidation\022\023\n\013full_re"
-    "port\030\001 \001(\010\022\016\n\006module\030\002 \001(\t\"\226\005\n\024DeepPlaye"
-    "rStatsEntry\022\021\n\taccountid\030\001 \001(\r\022\020\n\010match_"
-    "id\030\002 \001(\004\022\024\n\014mm_game_mode\030\003 \001(\r\022\r\n\005mapid\030"
-    "\004 \001(\r\022\025\n\rb_starting_ct\030\005 \001(\010\022\025\n\rmatch_ou"
-    "tcome\030\006 \001(\r\022\022\n\nrounds_won\030\007 \001(\r\022\023\n\013round"
-    "s_lost\030\010 \001(\r\022\022\n\nstat_score\030\t \001(\r\022\023\n\013stat"
-    "_deaths\030\014 \001(\r\022\021\n\tstat_mvps\030\r \001(\r\022\023\n\013enem"
-    "y_kills\030\016 \001(\r\022\027\n\017enemy_headshots\030\017 \001(\r\022\021"
-    "\n\tenemy_2ks\030\020 \001(\r\022\021\n\tenemy_3ks\030\021 \001(\r\022\021\n\t"
-    "enemy_4ks\030\022 \001(\r\022\024\n\014total_damage\030\023 \001(\r\022\037\n"
-    "\027engagements_entry_count\030\027 \001(\r\022\036\n\026engage"
-    "ments_entry_wins\030\030 \001(\r\022\035\n\025engagements_1v"
-    "1_count\030\031 \001(\r\022\034\n\024engagements_1v1_wins\030\032 "
-    "\001(\r\022\035\n\025engagements_1v2_count\030\033 \001(\r\022\034\n\024en"
-    "gagements_1v2_wins\030\034 \001(\r\022\025\n\rutility_coun"
-    "t\030\035 \001(\r\022\027\n\017utility_success\030\036 \001(\r\022\023\n\013flas"
-    "h_count\030  \001(\r\022\025\n\rflash_success\030! \001(\r\022\r\n\005"
-    "mates\030\" \003(\r\"\261\002\n\024DeepPlayerMatchEvent\022\021\n\t"
-    "accountid\030\001 \001(\r\022\020\n\010match_id\030\002 \001(\004\022\020\n\010eve"
-    "nt_id\030\003 \001(\r\022\022\n\nevent_type\030\004 \001(\r\022\024\n\014b_pla"
-    "ying_ct\030\005 \001(\010\022\022\n\nuser_pos_x\030\006 \001(\005\022\022\n\nuse"
-    "r_pos_y\030\007 \001(\005\022\022\n\nuser_pos_z\030\014 \001(\005\022\023\n\013use"
-    "r_defidx\030\010 \001(\r\022\023\n\013other_pos_x\030\t \001(\005\022\023\n\013o"
-    "ther_pos_y\030\n \001(\005\022\023\n\013other_pos_z\030\r \001(\005\022\024\n"
-    "\014other_defidx\030\013 \001(\r\022\022\n\nevent_data\030\016 \001(\005\""
-    "\325\002\n\037CMsgGCCStrike15_ClientDeepStats\022\022\n\na"
-    "ccount_id\030\001 \001(\r\022>\n\005range\030\002 \001(\0132/.CMsgGCC"
-    "Strike15_ClientDeepStats.DeepStatsRange\022"
-    "@\n\007matches\030\003 \003(\0132/.CMsgGCCStrike15_Clien"
-    "tDeepStats.DeepStatsMatch\032<\n\016DeepStatsRa"
-    "nge\022\r\n\005begin\030\001 \001(\r\022\013\n\003end\030\002 \001(\r\022\016\n\006froze"
-    "n\030\003 \001(\010\032^\n\016DeepStatsMatch\022%\n\006player\030\001 \001("
-    "\0132\025.DeepPlayerStatsEntry\022%\n\006events\030\002 \003(\013"
-    "2\025.DeepPlayerMatchEvent*\316$\n\nECsgoGCMsg\022\036"
-    "\n\031k_EMsgGCCStrike15_v2_Base\020\214G\022*\n%k_EMsg"
-    "GCCStrike15_v2_MatchmakingStart\020\215G\022)\n$k_"
-    "EMsgGCCStrike15_v2_MatchmakingStop\020\216G\0226\n"
-    "1k_EMsgGCCStrike15_v2_MatchmakingClient2"
-    "ServerPing\020\217G\0224\n/k_EMsgGCCStrike15_v2_Ma"
-    "tchmakingGC2ClientUpdate\020\220G\022>\n9k_EMsgGCC"
-    "Strike15_v2_MatchmakingServerReservation"
-    "Response\020\222G\0225\n0k_EMsgGCCStrike15_v2_Matc"
-    "hmakingGC2ClientReserve\020\223G\0223\n.k_EMsgGCCS"
-    "trike15_v2_MatchmakingClient2GCHello\020\225G\022"
-    "3\n.k_EMsgGCCStrike15_v2_MatchmakingGC2Cl"
-    "ientHello\020\226G\0225\n0k_EMsgGCCStrike15_v2_Mat"
-    "chmakingGC2ClientAbandon\020\230G\0227\n2k_EMsgGCC"
-    "Strike15_v2_MatchmakingGCOperationalStat"
-    "s\020\233G\022:\n5k_EMsgGCCStrike15_v2_Matchmaking"
-    "Operator2GCBlogUpdate\020\235G\022:\n5k_EMsgGCCStr"
-    "ike15_v2_ServerNotificationForUserPenalt"
-    "y\020\236G\022,\n\'k_EMsgGCCStrike15_v2_ClientRepor"
-    "tPlayer\020\237G\022,\n\'k_EMsgGCCStrike15_v2_Clien"
-    "tReportServer\020\240G\022-\n(k_EMsgGCCStrike15_v2"
-    "_ClientCommendPlayer\020\241G\022.\n)k_EMsgGCCStri"
-    "ke15_v2_ClientReportResponse\020\242G\0222\n-k_EMs"
-    "gGCCStrike15_v2_ClientCommendPlayerQuery"
-    "\020\243G\022:\n5k_EMsgGCCStrike15_v2_ClientCommen"
-    "dPlayerQueryResponse\020\244G\022(\n#k_EMsgGCCStri"
-    "ke15_v2_WatchInfoUsers\020\246G\0225\n0k_EMsgGCCSt"
-    "rike15_v2_ClientRequestPlayersProfile\020\247G"
-    "\022(\n#k_EMsgGCCStrike15_v2_PlayersProfile\020"
-    "\250G\0223\n.k_EMsgGCCStrike15_v2_PlayerOverwat"
-    "chCaseUpdate\020\253G\0227\n2k_EMsgGCCStrike15_v2_"
-    "PlayerOverwatchCaseAssignment\020\254G\0223\n.k_EM"
-    "sgGCCStrike15_v2_PlayerOverwatchCaseStat"
-    "us\020\255G\022*\n%k_EMsgGCCStrike15_v2_GC2ClientT"
-    "extMsg\020\256G\022*\n%k_EMsgGCCStrike15_v2_Client"
-    "2GCTextMsg\020\257G\0220\n+k_EMsgGCCStrike15_v2_Ma"
-    "tchEndRunRewardDrops\020\260G\0229\n4k_EMsgGCCStri"
-    "ke15_v2_MatchEndRewardDropsNotification\020"
-    "\261G\0228\n3k_EMsgGCCStrike15_v2_ClientRequest"
-    "WatchInfoFriends2\020\262G\022#\n\036k_EMsgGCCStrike1"
-    "5_v2_MatchList\020\263G\022:\n5k_EMsgGCCStrike15_v"
-    "2_MatchListRequestCurrentLiveGames\020\264G\0229\n"
-    "4k_EMsgGCCStrike15_v2_MatchListRequestRe"
-    "centUserGames\020\265G\0224\n/k_EMsgGCCStrike15_v2"
-    "_GC2ServerReservationUpdate\020\266G\0228\n3k_EMsg"
-    "GCCStrike15_v2_ClientVarValueNotificatio"
-    "nInfo\020\270G\0229\n4k_EMsgGCCStrike15_v2_MatchLi"
-    "stRequestTournamentGames\020\272G\0226\n1k_EMsgGCC"
-    "Strike15_v2_MatchListRequestFullGameInfo"
-    "\020\273G\0221\n,k_EMsgGCCStrike15_v2_GiftsLeaderb"
-    "oardRequest\020\274G\0222\n-k_EMsgGCCStrike15_v2_G"
-    "iftsLeaderboardResponse\020\275G\0228\n3k_EMsgGCCS"
-    "trike15_v2_ServerVarValueNotificationInf"
-    "o\020\276G\0220\n+k_EMsgGCCStrike15_v2_ClientSubmi"
-    "tSurveyVote\020\300G\0221\n,k_EMsgGCCStrike15_v2_S"
-    "erver2GCClientValidate\020\301G\0229\n4k_EMsgGCCSt"
-    "rike15_v2_MatchListRequestLiveGameForUse"
-    "r\020\302G\022>\n9k_EMsgGCCStrike15_v2_Client2GCEc"
-    "onPreviewDataBlockRequest\020\304G\022\?\n:k_EMsgGC"
-    "CStrike15_v2_Client2GCEconPreviewDataBlo"
-    "ckResponse\020\305G\0220\n+k_EMsgGCCStrike15_v2_Ac"
-    "countPrivacySettings\020\306G\022+\n&k_EMsgGCCStri"
-    "ke15_v2_SetMyActivityInfo\020\307G\022\?\n:k_EMsgGC"
-    "CStrike15_v2_MatchListRequestTournamentP"
-    "redictions\020\310G\022>\n9k_EMsgGCCStrike15_v2_Ma"
-    "tchListUploadTournamentPredictions\020\311G\022&\n"
-    "!k_EMsgGCCStrike15_v2_DraftSummary\020\312G\0225\n"
-    "0k_EMsgGCCStrike15_v2_ClientRequestJoinF"
-    "riendData\020\313G\0225\n0k_EMsgGCCStrike15_v2_Cli"
-    "entRequestJoinServerData\020\314G\0221\n,k_EMsgGCC"
-    "Strike15_v2_ClientRequestNewMission\020\315G\0221"
-    "\n,k_EMsgGCCStrike15_v2_GC2ClientTourname"
-    "ntInfo\020\317G\022\"\n\035k_EMsgGC_GlobalGame_Subscri"
-    "be\020\320G\022$\n\037k_EMsgGC_GlobalGame_Unsubscribe"
-    "\020\321G\022\035\n\030k_EMsgGC_GlobalGame_Play\020\322G\022,\n\'k_"
-    "EMsgGCCStrike15_v2_AcknowledgePenalty\020\323G"
-    "\0226\n1k_EMsgGCCStrike15_v2_Client2GCReques"
-    "tPrestigeCoin\020\324G\022.\n)k_EMsgGCCStrike15_v2"
-    "_GC2ClientGlobalStats\020\325G\022/\n*k_EMsgGCCStr"
-    "ike15_v2_Client2GCStreamUnlock\020\326G\0222\n-k_E"
-    "MsgGCCStrike15_v2_FantasyRequestClientDa"
-    "ta\020\327G\0221\n,k_EMsgGCCStrike15_v2_FantasyUpd"
-    "ateClientData\020\330G\0227\n2k_EMsgGCCStrike15_v2"
-    "_GCToClientSteamdatagramTicket\020\331G\0221\n,k_E"
-    "MsgGCCStrike15_v2_ClientToGCRequestTicke"
-    "t\020\332G\0222\n-k_EMsgGCCStrike15_v2_ClientToGCR"
-    "equestElevate\020\333G\022$\n\037k_EMsgGCCStrike15_v2"
-    "_GlobalChat\020\334G\022.\n)k_EMsgGCCStrike15_v2_G"
-    "lobalChat_Subscribe\020\335G\0220\n+k_EMsgGCCStrik"
-    "e15_v2_GlobalChat_Unsubscribe\020\336G\022+\n&k_EM"
-    "sgGCCStrike15_v2_ClientAuthKeyCode\020\337G\022(\n"
-    "#k_EMsgGCCStrike15_v2_GotvSyncPacket\020\340G\022"
-    "/\n*k_EMsgGCCStrike15_v2_ClientPlayerDeca"
-    "lSign\020\341G\022/\n*k_EMsgGCCStrike15_v2_ClientL"
-    "ogonFatalError\020\343G\022)\n$k_EMsgGCCStrike15_v"
-    "2_ClientPollState\020\344G\022(\n#k_EMsgGCCStrike1"
-    "5_v2_Party_Register\020\345G\022*\n%k_EMsgGCCStrik"
-    "e15_v2_Party_Unregister\020\346G\022&\n!k_EMsgGCCS"
-    "trike15_v2_Party_Search\020\347G\022&\n!k_EMsgGCCS"
-    "trike15_v2_Party_Invite\020\350G\0220\n+k_EMsgGCCS"
-    "trike15_v2_Account_RequestCoPlays\020\351G\022,\n\'"
-    "k_EMsgGCCStrike15_v2_ClientGCRankUpdate\020"
-    "\352G\022-\n(k_EMsgGCCStrike15_v2_ClientRequest"
-    "Offers\020\353G\022.\n)k_EMsgGCCStrike15_v2_Client"
-    "AccountBalance\020\354G\022.\n)k_EMsgGCCStrike15_v"
-    "2_ClientPartyJoinRelay\020\355G\022,\n\'k_EMsgGCCSt"
-    "rike15_v2_ClientPartyWarning\020\356G\022*\n%k_EMs"
-    "gGCCStrike15_v2_SetEventFavorite\020\360G\0223\n.k"
-    "_EMsgGCCStrike15_v2_GetEventFavorites_Re"
-    "quest\020\361G\022*\n%k_EMsgGCCStrike15_v2_ClientP"
-    "erfReport\020\362G\0224\n/k_EMsgGCCStrike15_v2_Get"
-    "EventFavorites_Response\020\363G\022/\n*k_EMsgGCCS"
-    "trike15_v2_ClientRequestSouvenir\020\364G\0220\n+k"
-    "_EMsgGCCStrike15_v2_ClientReportValidati"
-    "on\020\365G\0223\n.k_EMsgGCCStrike15_v2_GC2ClientR"
-    "efuseSecureMode\020\366G\0224\n/k_EMsgGCCStrike15_"
-    "v2_GC2ClientRequestValidation\020\367G\022&\n!k_EM"
-    "sgGCCStrike15_ClientDeepStats\020\372G*\230\001\n\022ECs"
-    "goSteamUserStat\022&\n\"k_ECsgoSteamUserStat_"
-    "XpEarnedGames\020\001\022-\n)k_ECsgoSteamUserStat_"
-    "MatchWinsCompetitive\020\002\022+\n\'k_ECsgoSteamUs"
-    "erStat_SurvivedDangerZone\020\003*\241\001\n\027EClientR"
-    "eportingVersion\022(\n$k_EClientReportingVer"
-    "sion_OldVersion\020\000\022)\n%k_EClientReportingV"
-    "ersion_BetaVersion\020\001\0221\n-k_EClientReporti"
-    "ngVersion_SupportsTrustedMode\020\002B\005H\001\200\001\000", 27998);
+    "id\030\004 \001(\r\022\032\n\022missions_completed\030\005 \001(\r\022\032\n\022"
+    "redeemable_balance\030\006 \001(\r\022\030\n\020season_pass_"
+    "time\030\007 \001(\r\"s\n\024CSOPersonaDataPublic\022\024\n\014pl"
+    "ayer_level\030\001 \001(\005\022-\n\014commendation\030\002 \001(\0132\027"
+    ".PlayerCommendationInfo\022\026\n\016elevated_stat"
+    "e\030\003 \001(\010\"-\n\033CMsgGC_GlobalGame_Subscribe\022\016"
+    "\n\006ticket\030\001 \001(\004\"1\n\035CMsgGC_GlobalGame_Unsu"
+    "bscribe\022\020\n\010timeleft\030\001 \001(\005\"P\n\026CMsgGC_Glob"
+    "alGame_Play\022\016\n\006ticket\030\001 \001(\004\022\022\n\ngametimem"
+    "s\030\002 \001(\r\022\022\n\nmsperpoint\030\003 \001(\r\"=\n%CMsgGCCSt"
+    "rike15_v2_AcknowledgePenalty\022\024\n\014acknowle"
+    "dged\030\001 \001(\005\"{\n/CMsgGCCStrike15_v2_Client2"
+    "GCRequestPrestigeCoin\022\020\n\010defindex\030\001 \001(\r\022"
+    "\021\n\tupgradeid\030\002 \001(\004\022\r\n\005hours\030\003 \001(\r\022\024\n\014pre"
+    "stigetime\030\004 \001(\r\"F\n(CMsgGCCStrike15_v2_Cl"
+    "ient2GCStreamUnlock\022\016\n\006ticket\030\001 \001(\004\022\n\n\002o"
+    "s\030\002 \001(\005\"<\n+CMsgGCCStrike15_v2_ClientToGC"
+    "RequestElevate\022\r\n\005stage\030\001 \001(\r\"C\n!CMsgGCC"
+    "Strike15_v2_ClientToGCChat\022\020\n\010match_id\030\001"
+    " \001(\004\022\014\n\004text\030\002 \001(\t\"E\n!CMsgGCCStrike15_v2"
+    "_GCToClientChat\022\022\n\naccount_id\030\001 \001(\r\022\014\n\004t"
+    "ext\030\002 \001(\t\"E\n$CMsgGCCStrike15_v2_ClientAu"
+    "thKeyCode\022\017\n\007eventid\030\001 \001(\r\022\014\n\004code\030\002 \001(\t"
+    "\"F\n\036CMsgGCCStrike15_GotvSyncPacket\022$\n\004da"
+    "ta\030\001 \001(\0132\026.CEngineGotvSyncPacket\"\224\002\n\033Pla"
+    "yerDecalDigitalSignature\022\021\n\tsignature\030\001 "
+    "\001(\014\022\021\n\taccountid\030\002 \001(\r\022\r\n\005rtime\030\003 \001(\r\022\016\n"
+    "\006endpos\030\004 \003(\002\022\020\n\010startpos\030\005 \003(\002\022\r\n\005right"
+    "\030\006 \003(\002\022\021\n\ttx_defidx\030\007 \001(\r\022\020\n\010entindex\030\010 "
+    "\001(\005\022\016\n\006hitbox\030\t \001(\r\022\024\n\014creationtime\030\n \001("
+    "\002\022\021\n\tequipslot\030\013 \001(\r\022\020\n\010trace_id\030\014 \001(\r\022\016"
+    "\n\006normal\030\r \003(\002\022\017\n\007tint_id\030\016 \001(\r\"f\n(CMsgG"
+    "CCStrike15_v2_ClientPlayerDecalSign\022*\n\004d"
+    "ata\030\001 \001(\0132\034.PlayerDecalDigitalSignature\022"
+    "\016\n\006itemid\030\002 \001(\004\"_\n(CMsgGCCStrike15_v2_Cl"
+    "ientLogonFatalError\022\021\n\terrorcode\030\001 \001(\r\022\017"
+    "\n\007message\030\002 \001(\t\022\017\n\007country\030\003 \001(\t\"S\n\"CMsg"
+    "GCCStrike15_v2_ClientPollState\022\016\n\006pollid"
+    "\030\001 \001(\r\022\r\n\005names\030\002 \003(\t\022\016\n\006values\030\003 \003(\005\"\244\001"
+    "\n!CMsgGCCStrike15_v2_Party_Register\022\n\n\002i"
+    "d\030\001 \001(\r\022\013\n\003ver\030\002 \001(\r\022\013\n\003apr\030\003 \001(\r\022\013\n\003ark"
+    "\030\004 \001(\r\022\013\n\003nby\030\005 \001(\r\022\013\n\003grp\030\006 \001(\r\022\r\n\005slot"
+    "s\030\007 \001(\r\022\020\n\010launcher\030\010 \001(\r\022\021\n\tgame_type\030\t"
+    " \001(\r\"{\n\037CMsgGCCStrike15_v2_Party_Search\022"
+    "\013\n\003ver\030\001 \001(\r\022\013\n\003apr\030\002 \001(\r\022\013\n\003ark\030\003 \001(\r\022\014"
+    "\n\004grps\030\004 \003(\r\022\020\n\010launcher\030\005 \001(\r\022\021\n\tgame_t"
+    "ype\030\006 \001(\r\"\304\001\n&CMsgGCCStrike15_v2_Party_S"
+    "earchResults\022>\n\007entries\030\001 \003(\0132-.CMsgGCCS"
+    "trike15_v2_Party_SearchResults.Entry\032Z\n\005"
+    "Entry\022\n\n\002id\030\001 \001(\r\022\013\n\003grp\030\002 \001(\r\022\021\n\tgame_t"
+    "ype\030\003 \001(\r\022\013\n\003apr\030\004 \001(\r\022\013\n\003ark\030\005 \001(\r\022\013\n\003l"
+    "oc\030\006 \001(\r\"E\n\037CMsgGCCStrike15_v2_Party_Inv"
+    "ite\022\021\n\taccountid\030\001 \001(\r\022\017\n\007lobbyid\030\002 \001(\r\""
+    "\302\001\n)CMsgGCCStrike15_v2_Account_RequestCo"
+    "Plays\022B\n\007players\030\001 \003(\01321.CMsgGCCStrike15"
+    "_v2_Account_RequestCoPlays.Player\022\022\n\nser"
+    "vertime\030\002 \001(\r\032=\n\006Player\022\021\n\taccountid\030\001 \001"
+    "(\r\022\020\n\010rtcoplay\030\002 \001(\r\022\016\n\006online\030\003 \001(\010\"\244\001\n"
+    "*CMsgGCCStrike15_v2_ClientToGCRequestTic"
+    "ket\022\033\n\023authorized_steam_id\030\001 \001(\006\022\034\n\024auth"
+    "orized_public_ip\030\002 \001(\007\022\033\n\023gameserver_ste"
+    "am_id\030\003 \001(\006\022\036\n\026gameserver_sdr_routing\030\005 "
+    "\001(\t\">\n!CMsgGCToClientSteamDatagramTicket"
+    "\022\031\n\021serialized_ticket\030\020 \001(\014\"(\n&CMsgGCCSt"
+    "rike15_v2_ClientRequestOffers\"\\\n(CMsgGCC"
+    "Strike15_v2_ClientRequestSouvenir\022\016\n\006ite"
+    "mid\030\001 \001(\004\022\017\n\007matchid\030\002 \001(\004\022\017\n\007eventid\030\003 "
+    "\001(\005\"F\n\'CMsgGCCStrike15_v2_ClientAccountB"
+    "alance\022\016\n\006amount\030\001 \001(\004\022\013\n\003url\030\002 \001(\t\"M\n\'C"
+    "MsgGCCStrike15_v2_ClientPartyJoinRelay\022\021"
+    "\n\taccountid\030\001 \001(\r\022\017\n\007lobbyid\030\002 \001(\004\"\224\001\n%C"
+    "MsgGCCStrike15_v2_ClientPartyWarning\022=\n\007"
+    "entries\030\001 \003(\0132,.CMsgGCCStrike15_v2_Clien"
+    "tPartyWarning.Entry\032,\n\005Entry\022\021\n\taccounti"
+    "d\030\001 \001(\r\022\020\n\010warntype\030\002 \001(\r\"K\n#CMsgGCCStri"
+    "ke15_v2_SetEventFavorite\022\017\n\007eventid\030\001 \001("
+    "\004\022\023\n\013is_favorite\030\002 \001(\010\"B\n,CMsgGCCStrike1"
+    "5_v2_GetEventFavorites_Request\022\022\n\nall_ev"
+    "ents\030\001 \001(\010\"r\n-CMsgGCCStrike15_v2_GetEven"
+    "tFavorites_Response\022\022\n\nall_events\030\001 \001(\010\022"
+    "\026\n\016json_favorites\030\002 \001(\t\022\025\n\rjson_featured"
+    "\030\003 \001(\t\"\325\001\n#CMsgGCCStrike15_v2_ClientPerf"
+    "Report\022;\n\007entries\030\001 \003(\0132*.CMsgGCCStrike1"
+    "5_v2_ClientPerfReport.Entry\032q\n\005Entry\022\023\n\013"
+    "perfcounter\030\001 \001(\r\022\016\n\006length\030\002 \001(\r\022\021\n\tref"
+    "erence\030\003 \001(\014\022\016\n\006actual\030\004 \001(\014\022\020\n\010sourceid"
+    "\030\005 \001(\r\022\016\n\006status\030\006 \001(\r\"Q\n\014CVDiagnostic\022\n"
+    "\n\002id\030\001 \001(\r\022\020\n\010extended\030\002 \001(\r\022\r\n\005value\030\003 "
+    "\001(\004\022\024\n\014string_value\030\004 \001(\t\"\360\003\n)CMsgGCCStr"
+    "ike15_v2_ClientReportValidation\022\023\n\013file_"
+    "report\030\001 \001(\t\022\024\n\014command_line\030\002 \001(\t\022\023\n\013to"
+    "tal_files\030\003 \001(\r\022\026\n\016internal_error\030\004 \001(\r\022"
+    "\022\n\ntrust_time\030\005 \001(\r\022\025\n\rcount_pending\030\006 \001"
+    "(\r\022\027\n\017count_completed\030\007 \001(\r\022\022\n\nprocess_i"
+    "d\030\010 \001(\r\022\021\n\tosversion\030\t \001(\005\022\033\n\023clientrepo"
+    "rtversion\030\n \001(\r\022\021\n\tstatus_id\030\013 \001(\r\022\023\n\013di"
+    "agnostic1\030\014 \001(\r\022\023\n\013diagnostic2\030\r \001(\004\022\023\n\013"
+    "diagnostic3\030\016 \001(\004\022\030\n\020last_launch_data\030\017 "
+    "\001(\t\022\024\n\014report_count\030\020 \001(\r\022\023\n\013client_time"
+    "\030\021 \001(\004\022\023\n\013diagnostic4\030\022 \001(\004\022\023\n\013diagnosti"
+    "c5\030\023 \001(\004\022\"\n\013diagnostics\030\024 \003(\0132\r.CVDiagno"
+    "stic\"\343\001\n,CMsgGCCStrike15_v2_GC2ClientRef"
+    "useSecureMode\022\023\n\013file_report\030\001 \001(\t\022\033\n\023of"
+    "fer_insecure_mode\030\002 \001(\010\022\031\n\021offer_secure_"
+    "mode\030\003 \001(\010\022\030\n\020show_unsigned_ui\030\004 \001(\010\022\021\n\t"
+    "kick_user\030\005 \001(\010\022\027\n\017show_trusted_ui\030\006 \001(\010"
+    "\022 \n\030show_warning_not_trusted\030\007 \001(\010\"T\n-CM"
+    "sgGCCStrike15_v2_GC2ClientRequestValidat"
+    "ion\022\023\n\013full_report\030\001 \001(\010\022\016\n\006module\030\002 \001(\t"
+    "\"\226\005\n\024DeepPlayerStatsEntry\022\021\n\taccountid\030\001"
+    " \001(\r\022\020\n\010match_id\030\002 \001(\004\022\024\n\014mm_game_mode\030\003"
+    " \001(\r\022\r\n\005mapid\030\004 \001(\r\022\025\n\rb_starting_ct\030\005 \001"
+    "(\010\022\025\n\rmatch_outcome\030\006 \001(\r\022\022\n\nrounds_won\030"
+    "\007 \001(\r\022\023\n\013rounds_lost\030\010 \001(\r\022\022\n\nstat_score"
+    "\030\t \001(\r\022\023\n\013stat_deaths\030\014 \001(\r\022\021\n\tstat_mvps"
+    "\030\r \001(\r\022\023\n\013enemy_kills\030\016 \001(\r\022\027\n\017enemy_hea"
+    "dshots\030\017 \001(\r\022\021\n\tenemy_2ks\030\020 \001(\r\022\021\n\tenemy"
+    "_3ks\030\021 \001(\r\022\021\n\tenemy_4ks\030\022 \001(\r\022\024\n\014total_d"
+    "amage\030\023 \001(\r\022\037\n\027engagements_entry_count\030\027"
+    " \001(\r\022\036\n\026engagements_entry_wins\030\030 \001(\r\022\035\n\025"
+    "engagements_1v1_count\030\031 \001(\r\022\034\n\024engagemen"
+    "ts_1v1_wins\030\032 \001(\r\022\035\n\025engagements_1v2_cou"
+    "nt\030\033 \001(\r\022\034\n\024engagements_1v2_wins\030\034 \001(\r\022\025"
+    "\n\rutility_count\030\035 \001(\r\022\027\n\017utility_success"
+    "\030\036 \001(\r\022\023\n\013flash_count\030  \001(\r\022\025\n\rflash_suc"
+    "cess\030! \001(\r\022\r\n\005mates\030\" \003(\r\"\261\002\n\024DeepPlayer"
+    "MatchEvent\022\021\n\taccountid\030\001 \001(\r\022\020\n\010match_i"
+    "d\030\002 \001(\004\022\020\n\010event_id\030\003 \001(\r\022\022\n\nevent_type\030"
+    "\004 \001(\r\022\024\n\014b_playing_ct\030\005 \001(\010\022\022\n\nuser_pos_"
+    "x\030\006 \001(\005\022\022\n\nuser_pos_y\030\007 \001(\005\022\022\n\nuser_pos_"
+    "z\030\014 \001(\005\022\023\n\013user_defidx\030\010 \001(\r\022\023\n\013other_po"
+    "s_x\030\t \001(\005\022\023\n\013other_pos_y\030\n \001(\005\022\023\n\013other_"
+    "pos_z\030\r \001(\005\022\024\n\014other_defidx\030\013 \001(\r\022\022\n\neve"
+    "nt_data\030\016 \001(\005\"\325\002\n\037CMsgGCCStrike15_Client"
+    "DeepStats\022\022\n\naccount_id\030\001 \001(\r\022>\n\005range\030\002"
+    " \001(\0132/.CMsgGCCStrike15_ClientDeepStats.D"
+    "eepStatsRange\022@\n\007matches\030\003 \003(\0132/.CMsgGCC"
+    "Strike15_ClientDeepStats.DeepStatsMatch\032"
+    "<\n\016DeepStatsRange\022\r\n\005begin\030\001 \001(\r\022\013\n\003end\030"
+    "\002 \001(\r\022\016\n\006frozen\030\003 \001(\010\032^\n\016DeepStatsMatch\022"
+    "%\n\006player\030\001 \001(\0132\025.DeepPlayerStatsEntry\022%"
+    "\n\006events\030\002 \003(\0132\025.DeepPlayerMatchEvent\"\211\001"
+    "\n,CMsgGCCstrike15_v2_ClientRedeemMission"
+    "Reward\022\023\n\013campaign_id\030\001 \001(\r\022\021\n\tredeem_id"
+    "\030\002 \001(\r\022\032\n\022redeemable_balance\030\003 \001(\r\022\025\n\rex"
+    "pected_cost\030\004 \001(\r*\203%\n\nECsgoGCMsg\022\036\n\031k_EM"
+    "sgGCCStrike15_v2_Base\020\214G\022*\n%k_EMsgGCCStr"
+    "ike15_v2_MatchmakingStart\020\215G\022)\n$k_EMsgGC"
+    "CStrike15_v2_MatchmakingStop\020\216G\0226\n1k_EMs"
+    "gGCCStrike15_v2_MatchmakingClient2Server"
+    "Ping\020\217G\0224\n/k_EMsgGCCStrike15_v2_Matchmak"
+    "ingGC2ClientUpdate\020\220G\022>\n9k_EMsgGCCStrike"
+    "15_v2_MatchmakingServerReservationRespon"
+    "se\020\222G\0225\n0k_EMsgGCCStrike15_v2_Matchmakin"
+    "gGC2ClientReserve\020\223G\0223\n.k_EMsgGCCStrike1"
+    "5_v2_MatchmakingClient2GCHello\020\225G\0223\n.k_E"
+    "MsgGCCStrike15_v2_MatchmakingGC2ClientHe"
+    "llo\020\226G\0225\n0k_EMsgGCCStrike15_v2_Matchmaki"
+    "ngGC2ClientAbandon\020\230G\0227\n2k_EMsgGCCStrike"
+    "15_v2_MatchmakingGCOperationalStats\020\233G\022:"
+    "\n5k_EMsgGCCStrike15_v2_MatchmakingOperat"
+    "or2GCBlogUpdate\020\235G\022:\n5k_EMsgGCCStrike15_"
+    "v2_ServerNotificationForUserPenalty\020\236G\022,"
+    "\n\'k_EMsgGCCStrike15_v2_ClientReportPlaye"
+    "r\020\237G\022,\n\'k_EMsgGCCStrike15_v2_ClientRepor"
+    "tServer\020\240G\022-\n(k_EMsgGCCStrike15_v2_Clien"
+    "tCommendPlayer\020\241G\022.\n)k_EMsgGCCStrike15_v"
+    "2_ClientReportResponse\020\242G\0222\n-k_EMsgGCCSt"
+    "rike15_v2_ClientCommendPlayerQuery\020\243G\022:\n"
+    "5k_EMsgGCCStrike15_v2_ClientCommendPlaye"
+    "rQueryResponse\020\244G\022(\n#k_EMsgGCCStrike15_v"
+    "2_WatchInfoUsers\020\246G\0225\n0k_EMsgGCCStrike15"
+    "_v2_ClientRequestPlayersProfile\020\247G\022(\n#k_"
+    "EMsgGCCStrike15_v2_PlayersProfile\020\250G\0223\n."
+    "k_EMsgGCCStrike15_v2_PlayerOverwatchCase"
+    "Update\020\253G\0227\n2k_EMsgGCCStrike15_v2_Player"
+    "OverwatchCaseAssignment\020\254G\0223\n.k_EMsgGCCS"
+    "trike15_v2_PlayerOverwatchCaseStatus\020\255G\022"
+    "*\n%k_EMsgGCCStrike15_v2_GC2ClientTextMsg"
+    "\020\256G\022*\n%k_EMsgGCCStrike15_v2_Client2GCTex"
+    "tMsg\020\257G\0220\n+k_EMsgGCCStrike15_v2_MatchEnd"
+    "RunRewardDrops\020\260G\0229\n4k_EMsgGCCStrike15_v"
+    "2_MatchEndRewardDropsNotification\020\261G\0228\n3"
+    "k_EMsgGCCStrike15_v2_ClientRequestWatchI"
+    "nfoFriends2\020\262G\022#\n\036k_EMsgGCCStrike15_v2_M"
+    "atchList\020\263G\022:\n5k_EMsgGCCStrike15_v2_Matc"
+    "hListRequestCurrentLiveGames\020\264G\0229\n4k_EMs"
+    "gGCCStrike15_v2_MatchListRequestRecentUs"
+    "erGames\020\265G\0224\n/k_EMsgGCCStrike15_v2_GC2Se"
+    "rverReservationUpdate\020\266G\0228\n3k_EMsgGCCStr"
+    "ike15_v2_ClientVarValueNotificationInfo\020"
+    "\270G\0229\n4k_EMsgGCCStrike15_v2_MatchListRequ"
+    "estTournamentGames\020\272G\0226\n1k_EMsgGCCStrike"
+    "15_v2_MatchListRequestFullGameInfo\020\273G\0221\n"
+    ",k_EMsgGCCStrike15_v2_GiftsLeaderboardRe"
+    "quest\020\274G\0222\n-k_EMsgGCCStrike15_v2_GiftsLe"
+    "aderboardResponse\020\275G\0228\n3k_EMsgGCCStrike1"
+    "5_v2_ServerVarValueNotificationInfo\020\276G\0220"
+    "\n+k_EMsgGCCStrike15_v2_ClientSubmitSurve"
+    "yVote\020\300G\0221\n,k_EMsgGCCStrike15_v2_Server2"
+    "GCClientValidate\020\301G\0229\n4k_EMsgGCCStrike15"
+    "_v2_MatchListRequestLiveGameForUser\020\302G\022>"
+    "\n9k_EMsgGCCStrike15_v2_Client2GCEconPrev"
+    "iewDataBlockRequest\020\304G\022\?\n:k_EMsgGCCStrik"
+    "e15_v2_Client2GCEconPreviewDataBlockResp"
+    "onse\020\305G\0220\n+k_EMsgGCCStrike15_v2_AccountP"
+    "rivacySettings\020\306G\022+\n&k_EMsgGCCStrike15_v"
+    "2_SetMyActivityInfo\020\307G\022\?\n:k_EMsgGCCStrik"
+    "e15_v2_MatchListRequestTournamentPredict"
+    "ions\020\310G\022>\n9k_EMsgGCCStrike15_v2_MatchLis"
+    "tUploadTournamentPredictions\020\311G\022&\n!k_EMs"
+    "gGCCStrike15_v2_DraftSummary\020\312G\0225\n0k_EMs"
+    "gGCCStrike15_v2_ClientRequestJoinFriendD"
+    "ata\020\313G\0225\n0k_EMsgGCCStrike15_v2_ClientReq"
+    "uestJoinServerData\020\314G\0221\n,k_EMsgGCCStrike"
+    "15_v2_ClientRequestNewMission\020\315G\0221\n,k_EM"
+    "sgGCCStrike15_v2_GC2ClientTournamentInfo"
+    "\020\317G\022\"\n\035k_EMsgGC_GlobalGame_Subscribe\020\320G\022"
+    "$\n\037k_EMsgGC_GlobalGame_Unsubscribe\020\321G\022\035\n"
+    "\030k_EMsgGC_GlobalGame_Play\020\322G\022,\n\'k_EMsgGC"
+    "CStrike15_v2_AcknowledgePenalty\020\323G\0226\n1k_"
+    "EMsgGCCStrike15_v2_Client2GCRequestPrest"
+    "igeCoin\020\324G\022.\n)k_EMsgGCCStrike15_v2_GC2Cl"
+    "ientGlobalStats\020\325G\022/\n*k_EMsgGCCStrike15_"
+    "v2_Client2GCStreamUnlock\020\326G\0222\n-k_EMsgGCC"
+    "Strike15_v2_FantasyRequestClientData\020\327G\022"
+    "1\n,k_EMsgGCCStrike15_v2_FantasyUpdateCli"
+    "entData\020\330G\0227\n2k_EMsgGCCStrike15_v2_GCToC"
+    "lientSteamdatagramTicket\020\331G\0221\n,k_EMsgGCC"
+    "Strike15_v2_ClientToGCRequestTicket\020\332G\0222"
+    "\n-k_EMsgGCCStrike15_v2_ClientToGCRequest"
+    "Elevate\020\333G\022$\n\037k_EMsgGCCStrike15_v2_Globa"
+    "lChat\020\334G\022.\n)k_EMsgGCCStrike15_v2_GlobalC"
+    "hat_Subscribe\020\335G\0220\n+k_EMsgGCCStrike15_v2"
+    "_GlobalChat_Unsubscribe\020\336G\022+\n&k_EMsgGCCS"
+    "trike15_v2_ClientAuthKeyCode\020\337G\022(\n#k_EMs"
+    "gGCCStrike15_v2_GotvSyncPacket\020\340G\022/\n*k_E"
+    "MsgGCCStrike15_v2_ClientPlayerDecalSign\020"
+    "\341G\022/\n*k_EMsgGCCStrike15_v2_ClientLogonFa"
+    "talError\020\343G\022)\n$k_EMsgGCCStrike15_v2_Clie"
+    "ntPollState\020\344G\022(\n#k_EMsgGCCStrike15_v2_P"
+    "arty_Register\020\345G\022*\n%k_EMsgGCCStrike15_v2"
+    "_Party_Unregister\020\346G\022&\n!k_EMsgGCCStrike1"
+    "5_v2_Party_Search\020\347G\022&\n!k_EMsgGCCStrike1"
+    "5_v2_Party_Invite\020\350G\0220\n+k_EMsgGCCStrike1"
+    "5_v2_Account_RequestCoPlays\020\351G\022,\n\'k_EMsg"
+    "GCCStrike15_v2_ClientGCRankUpdate\020\352G\022-\n("
+    "k_EMsgGCCStrike15_v2_ClientRequestOffers"
+    "\020\353G\022.\n)k_EMsgGCCStrike15_v2_ClientAccoun"
+    "tBalance\020\354G\022.\n)k_EMsgGCCStrike15_v2_Clie"
+    "ntPartyJoinRelay\020\355G\022,\n\'k_EMsgGCCStrike15"
+    "_v2_ClientPartyWarning\020\356G\022*\n%k_EMsgGCCSt"
+    "rike15_v2_SetEventFavorite\020\360G\0223\n.k_EMsgG"
+    "CCStrike15_v2_GetEventFavorites_Request\020"
+    "\361G\022*\n%k_EMsgGCCStrike15_v2_ClientPerfRep"
+    "ort\020\362G\0224\n/k_EMsgGCCStrike15_v2_GetEventF"
+    "avorites_Response\020\363G\022/\n*k_EMsgGCCStrike1"
+    "5_v2_ClientRequestSouvenir\020\364G\0220\n+k_EMsgG"
+    "CCStrike15_v2_ClientReportValidation\020\365G\022"
+    "3\n.k_EMsgGCCStrike15_v2_GC2ClientRefuseS"
+    "ecureMode\020\366G\0224\n/k_EMsgGCCStrike15_v2_GC2"
+    "ClientRequestValidation\020\367G\0223\n.k_EMsgGCCS"
+    "trike15_v2_ClientRedeemMissionReward\020\371G\022"
+    "&\n!k_EMsgGCCStrike15_ClientDeepStats\020\372G*"
+    "\230\001\n\022ECsgoSteamUserStat\022&\n\"k_ECsgoSteamUs"
+    "erStat_XpEarnedGames\020\001\022-\n)k_ECsgoSteamUs"
+    "erStat_MatchWinsCompetitive\020\002\022+\n\'k_ECsgo"
+    "SteamUserStat_SurvivedDangerZone\020\003*\241\001\n\027E"
+    "ClientReportingVersion\022(\n$k_EClientRepor"
+    "tingVersion_OldVersion\020\000\022)\n%k_EClientRep"
+    "ortingVersion_BetaVersion\020\001\0221\n-k_EClient"
+    "ReportingVersion_SupportsTrustedMode\020\002B\005"
+    "H\001\200\001\000", 28245);
   ::google::protobuf::MessageFactory::InternalRegisterGeneratedFile(
     "cstrike15_gcmessages.proto", &protobuf_RegisterTypes);
   GameServerPing::default_instance_ = new GameServerPing();
@@ -4812,6 +4846,7 @@ void protobuf_AddDesc_cstrike15_5fgcmessages_2eproto() {
   CMsgGCCStrike15_ClientDeepStats::default_instance_ = new CMsgGCCStrike15_ClientDeepStats();
   CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::default_instance_ = new CMsgGCCStrike15_ClientDeepStats_DeepStatsRange();
   CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::default_instance_ = new CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch();
+  CMsgGCCstrike15_v2_ClientRedeemMissionReward::default_instance_ = new CMsgGCCstrike15_v2_ClientRedeemMissionReward();
   GameServerPing::default_instance_->InitAsDefaultInstance();
   DataCenterPing::default_instance_->InitAsDefaultInstance();
   DetailedSearchStatistic::default_instance_->InitAsDefaultInstance();
@@ -4964,6 +4999,7 @@ void protobuf_AddDesc_cstrike15_5fgcmessages_2eproto() {
   CMsgGCCStrike15_ClientDeepStats::default_instance_->InitAsDefaultInstance();
   CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::default_instance_->InitAsDefaultInstance();
   CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::default_instance_->InitAsDefaultInstance();
+  CMsgGCCstrike15_v2_ClientRedeemMissionReward::default_instance_->InitAsDefaultInstance();
   ::google::protobuf::internal::OnShutdown(&protobuf_ShutdownFile_cstrike15_5fgcmessages_2eproto);
 }
 
@@ -5071,6 +5107,7 @@ bool ECsgoGCMsg_IsValid(int value) {
     case 9205:
     case 9206:
     case 9207:
+    case 9209:
     case 9210:
       return true;
     default:
@@ -44681,6 +44718,8 @@ const int CSOAccountSeasonalOperation::kTierUnlockedFieldNumber;
 const int CSOAccountSeasonalOperation::kPremiumTiersFieldNumber;
 const int CSOAccountSeasonalOperation::kMissionIdFieldNumber;
 const int CSOAccountSeasonalOperation::kMissionsCompletedFieldNumber;
+const int CSOAccountSeasonalOperation::kRedeemableBalanceFieldNumber;
+const int CSOAccountSeasonalOperation::kSeasonPassTimeFieldNumber;
 #endif  // !_MSC_VER
 
 CSOAccountSeasonalOperation::CSOAccountSeasonalOperation()
@@ -44704,6 +44743,8 @@ void CSOAccountSeasonalOperation::SharedCtor() {
   premium_tiers_ = 0u;
   mission_id_ = 0u;
   missions_completed_ = 0u;
+  redeemable_balance_ = 0u;
+  season_pass_time_ = 0u;
   ::memset(_has_bits_, 0, sizeof(_has_bits_));
 }
 
@@ -44744,6 +44785,8 @@ void CSOAccountSeasonalOperation::Clear() {
     premium_tiers_ = 0u;
     mission_id_ = 0u;
     missions_completed_ = 0u;
+    redeemable_balance_ = 0u;
+    season_pass_time_ = 0u;
   }
   ::memset(_has_bits_, 0, sizeof(_has_bits_));
   mutable_unknown_fields()->Clear();
@@ -44830,6 +44873,38 @@ bool CSOAccountSeasonalOperation::MergePartialFromCodedStream(
         } else {
           goto handle_uninterpreted;
         }
+        if (input->ExpectTag(48)) goto parse_redeemable_balance;
+        break;
+      }
+
+      // optional uint32 redeemable_balance = 6;
+      case 6: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_redeemable_balance:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &redeemable_balance_)));
+          set_has_redeemable_balance();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(56)) goto parse_season_pass_time;
+        break;
+      }
+
+      // optional uint32 season_pass_time = 7;
+      case 7: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_season_pass_time:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &season_pass_time_)));
+          set_has_season_pass_time();
+        } else {
+          goto handle_uninterpreted;
+        }
         if (input->ExpectAtEnd()) return true;
         break;
       }
@@ -44877,6 +44952,16 @@ void CSOAccountSeasonalOperation::SerializeWithCachedSizes(
     ::google::protobuf::internal::WireFormatLite::WriteUInt32(5, this->missions_completed(), output);
   }
 
+  // optional uint32 redeemable_balance = 6;
+  if (has_redeemable_balance()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(6, this->redeemable_balance(), output);
+  }
+
+  // optional uint32 season_pass_time = 7;
+  if (has_season_pass_time()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(7, this->season_pass_time(), output);
+  }
+
   if (!unknown_fields().empty()) {
     ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
         unknown_fields(), output);
@@ -44908,6 +44993,16 @@ void CSOAccountSeasonalOperation::SerializeWithCachedSizes(
   // optional uint32 missions_completed = 5;
   if (has_missions_completed()) {
     target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(5, this->missions_completed(), target);
+  }
+
+  // optional uint32 redeemable_balance = 6;
+  if (has_redeemable_balance()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(6, this->redeemable_balance(), target);
+  }
+
+  // optional uint32 season_pass_time = 7;
+  if (has_season_pass_time()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(7, this->season_pass_time(), target);
   }
 
   if (!unknown_fields().empty()) {
@@ -44956,6 +45051,20 @@ int CSOAccountSeasonalOperation::ByteSize() const {
           this->missions_completed());
     }
 
+    // optional uint32 redeemable_balance = 6;
+    if (has_redeemable_balance()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->redeemable_balance());
+    }
+
+    // optional uint32 season_pass_time = 7;
+    if (has_season_pass_time()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->season_pass_time());
+    }
+
   }
   if (!unknown_fields().empty()) {
     total_size +=
@@ -44998,6 +45107,12 @@ void CSOAccountSeasonalOperation::MergeFrom(const CSOAccountSeasonalOperation& f
     if (from.has_missions_completed()) {
       set_missions_completed(from.missions_completed());
     }
+    if (from.has_redeemable_balance()) {
+      set_redeemable_balance(from.redeemable_balance());
+    }
+    if (from.has_season_pass_time()) {
+      set_season_pass_time(from.season_pass_time());
+    }
   }
   mutable_unknown_fields()->MergeFrom(from.unknown_fields());
 }
@@ -45026,6 +45141,8 @@ void CSOAccountSeasonalOperation::Swap(CSOAccountSeasonalOperation* other) {
     std::swap(premium_tiers_, other->premium_tiers_);
     std::swap(mission_id_, other->mission_id_);
     std::swap(missions_completed_, other->missions_completed_);
+    std::swap(redeemable_balance_, other->redeemable_balance_);
+    std::swap(season_pass_time_, other->season_pass_time_);
     std::swap(_has_bits_[0], other->_has_bits_[0]);
     _unknown_fields_.Swap(&other->_unknown_fields_);
     std::swap(_cached_size_, other->_cached_size_);
@@ -60345,6 +60462,334 @@ void CMsgGCCStrike15_ClientDeepStats::Swap(CMsgGCCStrike15_ClientDeepStats* othe
   ::google::protobuf::Metadata metadata;
   metadata.descriptor = CMsgGCCStrike15_ClientDeepStats_descriptor_;
   metadata.reflection = CMsgGCCStrike15_ClientDeepStats_reflection_;
+  return metadata;
+}
+
+
+// ===================================================================
+
+#ifndef _MSC_VER
+const int CMsgGCCstrike15_v2_ClientRedeemMissionReward::kCampaignIdFieldNumber;
+const int CMsgGCCstrike15_v2_ClientRedeemMissionReward::kRedeemIdFieldNumber;
+const int CMsgGCCstrike15_v2_ClientRedeemMissionReward::kRedeemableBalanceFieldNumber;
+const int CMsgGCCstrike15_v2_ClientRedeemMissionReward::kExpectedCostFieldNumber;
+#endif  // !_MSC_VER
+
+CMsgGCCstrike15_v2_ClientRedeemMissionReward::CMsgGCCstrike15_v2_ClientRedeemMissionReward()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CMsgGCCstrike15_v2_ClientRedeemMissionReward::InitAsDefaultInstance() {
+}
+
+CMsgGCCstrike15_v2_ClientRedeemMissionReward::CMsgGCCstrike15_v2_ClientRedeemMissionReward(const CMsgGCCstrike15_v2_ClientRedeemMissionReward& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CMsgGCCstrike15_v2_ClientRedeemMissionReward::SharedCtor() {
+  _cached_size_ = 0;
+  campaign_id_ = 0u;
+  redeem_id_ = 0u;
+  redeemable_balance_ = 0u;
+  expected_cost_ = 0u;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CMsgGCCstrike15_v2_ClientRedeemMissionReward::~CMsgGCCstrike15_v2_ClientRedeemMissionReward() {
+  SharedDtor();
+}
+
+void CMsgGCCstrike15_v2_ClientRedeemMissionReward::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void CMsgGCCstrike15_v2_ClientRedeemMissionReward::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CMsgGCCstrike15_v2_ClientRedeemMissionReward::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CMsgGCCstrike15_v2_ClientRedeemMissionReward_descriptor_;
+}
+
+const CMsgGCCstrike15_v2_ClientRedeemMissionReward& CMsgGCCstrike15_v2_ClientRedeemMissionReward::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fgcmessages_2eproto();
+  return *default_instance_;
+}
+
+CMsgGCCstrike15_v2_ClientRedeemMissionReward* CMsgGCCstrike15_v2_ClientRedeemMissionReward::default_instance_ = NULL;
+
+CMsgGCCstrike15_v2_ClientRedeemMissionReward* CMsgGCCstrike15_v2_ClientRedeemMissionReward::New() const {
+  return new CMsgGCCstrike15_v2_ClientRedeemMissionReward;
+}
+
+void CMsgGCCstrike15_v2_ClientRedeemMissionReward::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    campaign_id_ = 0u;
+    redeem_id_ = 0u;
+    redeemable_balance_ = 0u;
+    expected_cost_ = 0u;
+  }
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CMsgGCCstrike15_v2_ClientRedeemMissionReward::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional uint32 campaign_id = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &campaign_id_)));
+          set_has_campaign_id();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(16)) goto parse_redeem_id;
+        break;
+      }
+
+      // optional uint32 redeem_id = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_redeem_id:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &redeem_id_)));
+          set_has_redeem_id();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(24)) goto parse_redeemable_balance;
+        break;
+      }
+
+      // optional uint32 redeemable_balance = 3;
+      case 3: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_redeemable_balance:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &redeemable_balance_)));
+          set_has_redeemable_balance();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(32)) goto parse_expected_cost;
+        break;
+      }
+
+      // optional uint32 expected_cost = 4;
+      case 4: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_expected_cost:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &expected_cost_)));
+          set_has_expected_cost();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CMsgGCCstrike15_v2_ClientRedeemMissionReward::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional uint32 campaign_id = 1;
+  if (has_campaign_id()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(1, this->campaign_id(), output);
+  }
+
+  // optional uint32 redeem_id = 2;
+  if (has_redeem_id()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(2, this->redeem_id(), output);
+  }
+
+  // optional uint32 redeemable_balance = 3;
+  if (has_redeemable_balance()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(3, this->redeemable_balance(), output);
+  }
+
+  // optional uint32 expected_cost = 4;
+  if (has_expected_cost()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(4, this->expected_cost(), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CMsgGCCstrike15_v2_ClientRedeemMissionReward::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional uint32 campaign_id = 1;
+  if (has_campaign_id()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(1, this->campaign_id(), target);
+  }
+
+  // optional uint32 redeem_id = 2;
+  if (has_redeem_id()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(2, this->redeem_id(), target);
+  }
+
+  // optional uint32 redeemable_balance = 3;
+  if (has_redeemable_balance()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(3, this->redeemable_balance(), target);
+  }
+
+  // optional uint32 expected_cost = 4;
+  if (has_expected_cost()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(4, this->expected_cost(), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CMsgGCCstrike15_v2_ClientRedeemMissionReward::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional uint32 campaign_id = 1;
+    if (has_campaign_id()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->campaign_id());
+    }
+
+    // optional uint32 redeem_id = 2;
+    if (has_redeem_id()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->redeem_id());
+    }
+
+    // optional uint32 redeemable_balance = 3;
+    if (has_redeemable_balance()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->redeemable_balance());
+    }
+
+    // optional uint32 expected_cost = 4;
+    if (has_expected_cost()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->expected_cost());
+    }
+
+  }
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CMsgGCCstrike15_v2_ClientRedeemMissionReward::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CMsgGCCstrike15_v2_ClientRedeemMissionReward* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CMsgGCCstrike15_v2_ClientRedeemMissionReward*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CMsgGCCstrike15_v2_ClientRedeemMissionReward::MergeFrom(const CMsgGCCstrike15_v2_ClientRedeemMissionReward& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_campaign_id()) {
+      set_campaign_id(from.campaign_id());
+    }
+    if (from.has_redeem_id()) {
+      set_redeem_id(from.redeem_id());
+    }
+    if (from.has_redeemable_balance()) {
+      set_redeemable_balance(from.redeemable_balance());
+    }
+    if (from.has_expected_cost()) {
+      set_expected_cost(from.expected_cost());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CMsgGCCstrike15_v2_ClientRedeemMissionReward::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CMsgGCCstrike15_v2_ClientRedeemMissionReward::CopyFrom(const CMsgGCCstrike15_v2_ClientRedeemMissionReward& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CMsgGCCstrike15_v2_ClientRedeemMissionReward::IsInitialized() const {
+
+  return true;
+}
+
+void CMsgGCCstrike15_v2_ClientRedeemMissionReward::Swap(CMsgGCCstrike15_v2_ClientRedeemMissionReward* other) {
+  if (other != this) {
+    std::swap(campaign_id_, other->campaign_id_);
+    std::swap(redeem_id_, other->redeem_id_);
+    std::swap(redeemable_balance_, other->redeemable_balance_);
+    std::swap(expected_cost_, other->expected_cost_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CMsgGCCstrike15_v2_ClientRedeemMissionReward::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CMsgGCCstrike15_v2_ClientRedeemMissionReward_descriptor_;
+  metadata.reflection = CMsgGCCstrike15_v2_ClientRedeemMissionReward_reflection_;
   return metadata;
 }
 

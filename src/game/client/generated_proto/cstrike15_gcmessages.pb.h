@@ -205,6 +205,7 @@ class DeepPlayerMatchEvent;
 class CMsgGCCStrike15_ClientDeepStats;
 class CMsgGCCStrike15_ClientDeepStats_DeepStatsRange;
 class CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch;
+class CMsgGCCstrike15_v2_ClientRedeemMissionReward;
 
 enum ECsgoGCMsg {
   k_EMsgGCCStrike15_v2_Base = 9100,
@@ -299,6 +300,7 @@ enum ECsgoGCMsg {
   k_EMsgGCCStrike15_v2_ClientReportValidation = 9205,
   k_EMsgGCCStrike15_v2_GC2ClientRefuseSecureMode = 9206,
   k_EMsgGCCStrike15_v2_GC2ClientRequestValidation = 9207,
+  k_EMsgGCCStrike15_v2_ClientRedeemMissionReward = 9209,
   k_EMsgGCCStrike15_ClientDeepStats = 9210
 };
 bool ECsgoGCMsg_IsValid(int value);
@@ -13781,6 +13783,20 @@ class CSOAccountSeasonalOperation : public ::google::protobuf::Message {
   inline ::google::protobuf::uint32 missions_completed() const;
   inline void set_missions_completed(::google::protobuf::uint32 value);
 
+  // optional uint32 redeemable_balance = 6;
+  inline bool has_redeemable_balance() const;
+  inline void clear_redeemable_balance();
+  static const int kRedeemableBalanceFieldNumber = 6;
+  inline ::google::protobuf::uint32 redeemable_balance() const;
+  inline void set_redeemable_balance(::google::protobuf::uint32 value);
+
+  // optional uint32 season_pass_time = 7;
+  inline bool has_season_pass_time() const;
+  inline void clear_season_pass_time();
+  static const int kSeasonPassTimeFieldNumber = 7;
+  inline ::google::protobuf::uint32 season_pass_time() const;
+  inline void set_season_pass_time(::google::protobuf::uint32 value);
+
   // @@protoc_insertion_point(class_scope:CSOAccountSeasonalOperation)
  private:
   inline void set_has_season_value();
@@ -13793,6 +13809,10 @@ class CSOAccountSeasonalOperation : public ::google::protobuf::Message {
   inline void clear_has_mission_id();
   inline void set_has_missions_completed();
   inline void clear_has_missions_completed();
+  inline void set_has_redeemable_balance();
+  inline void clear_has_redeemable_balance();
+  inline void set_has_season_pass_time();
+  inline void clear_has_season_pass_time();
 
   ::google::protobuf::UnknownFieldSet _unknown_fields_;
 
@@ -13801,9 +13821,11 @@ class CSOAccountSeasonalOperation : public ::google::protobuf::Message {
   ::google::protobuf::uint32 premium_tiers_;
   ::google::protobuf::uint32 mission_id_;
   ::google::protobuf::uint32 missions_completed_;
+  ::google::protobuf::uint32 redeemable_balance_;
+  ::google::protobuf::uint32 season_pass_time_;
 
   mutable int _cached_size_;
-  ::google::protobuf::uint32 _has_bits_[(5 + 31) / 32];
+  ::google::protobuf::uint32 _has_bits_[(7 + 31) / 32];
 
   friend void  protobuf_AddDesc_cstrike15_5fgcmessages_2eproto();
   friend void protobuf_AssignDesc_cstrike15_5fgcmessages_2eproto();
@@ -19066,6 +19088,118 @@ class CMsgGCCStrike15_ClientDeepStats : public ::google::protobuf::Message {
 
   void InitAsDefaultInstance();
   static CMsgGCCStrike15_ClientDeepStats* default_instance_;
+};
+// -------------------------------------------------------------------
+
+class CMsgGCCstrike15_v2_ClientRedeemMissionReward : public ::google::protobuf::Message {
+ public:
+  CMsgGCCstrike15_v2_ClientRedeemMissionReward();
+  virtual ~CMsgGCCstrike15_v2_ClientRedeemMissionReward();
+
+  CMsgGCCstrike15_v2_ClientRedeemMissionReward(const CMsgGCCstrike15_v2_ClientRedeemMissionReward& from);
+
+  inline CMsgGCCstrike15_v2_ClientRedeemMissionReward& operator=(const CMsgGCCstrike15_v2_ClientRedeemMissionReward& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const CMsgGCCstrike15_v2_ClientRedeemMissionReward& default_instance();
+
+  void Swap(CMsgGCCstrike15_v2_ClientRedeemMissionReward* other);
+
+  // implements Message ----------------------------------------------
+
+  CMsgGCCstrike15_v2_ClientRedeemMissionReward* New() const;
+  void CopyFrom(const ::google::protobuf::Message& from);
+  void MergeFrom(const ::google::protobuf::Message& from);
+  void CopyFrom(const CMsgGCCstrike15_v2_ClientRedeemMissionReward& from);
+  void MergeFrom(const CMsgGCCstrike15_v2_ClientRedeemMissionReward& from);
+  void Clear();
+  bool IsInitialized() const;
+
+  int ByteSize() const;
+  bool MergePartialFromCodedStream(
+      ::google::protobuf::io::CodedInputStream* input);
+  void SerializeWithCachedSizes(
+      ::google::protobuf::io::CodedOutputStream* output) const;
+  ::google::protobuf::uint8* SerializeWithCachedSizesToArray(::google::protobuf::uint8* output) const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  // optional uint32 campaign_id = 1;
+  inline bool has_campaign_id() const;
+  inline void clear_campaign_id();
+  static const int kCampaignIdFieldNumber = 1;
+  inline ::google::protobuf::uint32 campaign_id() const;
+  inline void set_campaign_id(::google::protobuf::uint32 value);
+
+  // optional uint32 redeem_id = 2;
+  inline bool has_redeem_id() const;
+  inline void clear_redeem_id();
+  static const int kRedeemIdFieldNumber = 2;
+  inline ::google::protobuf::uint32 redeem_id() const;
+  inline void set_redeem_id(::google::protobuf::uint32 value);
+
+  // optional uint32 redeemable_balance = 3;
+  inline bool has_redeemable_balance() const;
+  inline void clear_redeemable_balance();
+  static const int kRedeemableBalanceFieldNumber = 3;
+  inline ::google::protobuf::uint32 redeemable_balance() const;
+  inline void set_redeemable_balance(::google::protobuf::uint32 value);
+
+  // optional uint32 expected_cost = 4;
+  inline bool has_expected_cost() const;
+  inline void clear_expected_cost();
+  static const int kExpectedCostFieldNumber = 4;
+  inline ::google::protobuf::uint32 expected_cost() const;
+  inline void set_expected_cost(::google::protobuf::uint32 value);
+
+  // @@protoc_insertion_point(class_scope:CMsgGCCstrike15_v2_ClientRedeemMissionReward)
+ private:
+  inline void set_has_campaign_id();
+  inline void clear_has_campaign_id();
+  inline void set_has_redeem_id();
+  inline void clear_has_redeem_id();
+  inline void set_has_redeemable_balance();
+  inline void clear_has_redeemable_balance();
+  inline void set_has_expected_cost();
+  inline void clear_has_expected_cost();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::google::protobuf::uint32 campaign_id_;
+  ::google::protobuf::uint32 redeem_id_;
+  ::google::protobuf::uint32 redeemable_balance_;
+  ::google::protobuf::uint32 expected_cost_;
+
+  mutable int _cached_size_;
+  ::google::protobuf::uint32 _has_bits_[(4 + 31) / 32];
+
+  friend void  protobuf_AddDesc_cstrike15_5fgcmessages_2eproto();
+  friend void protobuf_AssignDesc_cstrike15_5fgcmessages_2eproto();
+  friend void protobuf_ShutdownFile_cstrike15_5fgcmessages_2eproto();
+
+  void InitAsDefaultInstance();
+  static CMsgGCCstrike15_v2_ClientRedeemMissionReward* default_instance_;
 };
 // ===================================================================
 
@@ -33650,6 +33784,50 @@ inline void CSOAccountSeasonalOperation::set_missions_completed(::google::protob
   missions_completed_ = value;
 }
 
+// optional uint32 redeemable_balance = 6;
+inline bool CSOAccountSeasonalOperation::has_redeemable_balance() const {
+  return (_has_bits_[0] & 0x00000020u) != 0;
+}
+inline void CSOAccountSeasonalOperation::set_has_redeemable_balance() {
+  _has_bits_[0] |= 0x00000020u;
+}
+inline void CSOAccountSeasonalOperation::clear_has_redeemable_balance() {
+  _has_bits_[0] &= ~0x00000020u;
+}
+inline void CSOAccountSeasonalOperation::clear_redeemable_balance() {
+  redeemable_balance_ = 0u;
+  clear_has_redeemable_balance();
+}
+inline ::google::protobuf::uint32 CSOAccountSeasonalOperation::redeemable_balance() const {
+  return redeemable_balance_;
+}
+inline void CSOAccountSeasonalOperation::set_redeemable_balance(::google::protobuf::uint32 value) {
+  set_has_redeemable_balance();
+  redeemable_balance_ = value;
+}
+
+// optional uint32 season_pass_time = 7;
+inline bool CSOAccountSeasonalOperation::has_season_pass_time() const {
+  return (_has_bits_[0] & 0x00000040u) != 0;
+}
+inline void CSOAccountSeasonalOperation::set_has_season_pass_time() {
+  _has_bits_[0] |= 0x00000040u;
+}
+inline void CSOAccountSeasonalOperation::clear_has_season_pass_time() {
+  _has_bits_[0] &= ~0x00000040u;
+}
+inline void CSOAccountSeasonalOperation::clear_season_pass_time() {
+  season_pass_time_ = 0u;
+  clear_has_season_pass_time();
+}
+inline ::google::protobuf::uint32 CSOAccountSeasonalOperation::season_pass_time() const {
+  return season_pass_time_;
+}
+inline void CSOAccountSeasonalOperation::set_season_pass_time(::google::protobuf::uint32 value) {
+  set_has_season_pass_time();
+  season_pass_time_ = value;
+}
+
 // -------------------------------------------------------------------
 
 // CSOPersonaDataPublic
@@ -38954,6 +39132,98 @@ CMsgGCCStrike15_ClientDeepStats::matches() const {
 inline ::google::protobuf::RepeatedPtrField< ::CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch >*
 CMsgGCCStrike15_ClientDeepStats::mutable_matches() {
   return &matches_;
+}
+
+// -------------------------------------------------------------------
+
+// CMsgGCCstrike15_v2_ClientRedeemMissionReward
+
+// optional uint32 campaign_id = 1;
+inline bool CMsgGCCstrike15_v2_ClientRedeemMissionReward::has_campaign_id() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::set_has_campaign_id() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::clear_has_campaign_id() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::clear_campaign_id() {
+  campaign_id_ = 0u;
+  clear_has_campaign_id();
+}
+inline ::google::protobuf::uint32 CMsgGCCstrike15_v2_ClientRedeemMissionReward::campaign_id() const {
+  return campaign_id_;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::set_campaign_id(::google::protobuf::uint32 value) {
+  set_has_campaign_id();
+  campaign_id_ = value;
+}
+
+// optional uint32 redeem_id = 2;
+inline bool CMsgGCCstrike15_v2_ClientRedeemMissionReward::has_redeem_id() const {
+  return (_has_bits_[0] & 0x00000002u) != 0;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::set_has_redeem_id() {
+  _has_bits_[0] |= 0x00000002u;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::clear_has_redeem_id() {
+  _has_bits_[0] &= ~0x00000002u;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::clear_redeem_id() {
+  redeem_id_ = 0u;
+  clear_has_redeem_id();
+}
+inline ::google::protobuf::uint32 CMsgGCCstrike15_v2_ClientRedeemMissionReward::redeem_id() const {
+  return redeem_id_;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::set_redeem_id(::google::protobuf::uint32 value) {
+  set_has_redeem_id();
+  redeem_id_ = value;
+}
+
+// optional uint32 redeemable_balance = 3;
+inline bool CMsgGCCstrike15_v2_ClientRedeemMissionReward::has_redeemable_balance() const {
+  return (_has_bits_[0] & 0x00000004u) != 0;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::set_has_redeemable_balance() {
+  _has_bits_[0] |= 0x00000004u;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::clear_has_redeemable_balance() {
+  _has_bits_[0] &= ~0x00000004u;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::clear_redeemable_balance() {
+  redeemable_balance_ = 0u;
+  clear_has_redeemable_balance();
+}
+inline ::google::protobuf::uint32 CMsgGCCstrike15_v2_ClientRedeemMissionReward::redeemable_balance() const {
+  return redeemable_balance_;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::set_redeemable_balance(::google::protobuf::uint32 value) {
+  set_has_redeemable_balance();
+  redeemable_balance_ = value;
+}
+
+// optional uint32 expected_cost = 4;
+inline bool CMsgGCCstrike15_v2_ClientRedeemMissionReward::has_expected_cost() const {
+  return (_has_bits_[0] & 0x00000008u) != 0;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::set_has_expected_cost() {
+  _has_bits_[0] |= 0x00000008u;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::clear_has_expected_cost() {
+  _has_bits_[0] &= ~0x00000008u;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::clear_expected_cost() {
+  expected_cost_ = 0u;
+  clear_has_expected_cost();
+}
+inline ::google::protobuf::uint32 CMsgGCCstrike15_v2_ClientRedeemMissionReward::expected_cost() const {
+  return expected_cost_;
+}
+inline void CMsgGCCstrike15_v2_ClientRedeemMissionReward::set_expected_cost(::google::protobuf::uint32 value) {
+  set_has_expected_cost();
+  expected_cost_ = value;
 }
 
 
