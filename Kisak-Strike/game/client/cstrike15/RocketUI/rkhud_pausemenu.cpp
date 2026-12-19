@@ -42,7 +42,6 @@ public:
         else if( id == "pm_options" )
         {
             RocketOptionsDocument::ShowPanel( true );
-            RocketPauseMenuDocument::ShowPanel( false );
         }
         else if( id == "pm_disconnect" )
         {
@@ -84,6 +83,7 @@ void RocketPauseMenuDocument::UnloadDialog()
     if( m_pInstance )
     {
         RocketUI()->RegisterPauseMenu( nullptr );
+        m_bVisible = false;
         m_pInstance->Close();
         m_pInstance = nullptr;
         if( m_bGrabbingInput )
@@ -100,11 +100,24 @@ void RocketPauseMenuDocument::UpdateDialog()
 
 void RocketPauseMenuDocument::TogglePanel()
 {
+    if( engine->Con_IsVisible() )
+        return;
+    if( RocketOptionsDocument::IsVisible() )
+    {
+        RocketOptionsDocument::ShowPanel( false );
+        return;
+    }
     ShowPanel( !m_bVisible );
 }
 
 void RocketPauseMenuDocument::ShowPanel(bool bShow, bool immediate)
 {
+    // A game UI dismissal (for example, disconnect) must also release
+    // the settings panel's input grab without reopening its parent.
+    if( immediate && !bShow && RocketOptionsDocument::IsVisible() )
+        RocketOptionsDocument::UnloadDialog();
+    if( bShow && RocketOptionsDocument::IsVisible() )
+        return;
     // oh yeah buddy this'll get called before the loading sometimes
     // so if it does, load it for the caller.
     if( bShow )

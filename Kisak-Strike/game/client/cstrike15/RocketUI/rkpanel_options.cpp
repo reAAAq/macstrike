@@ -1,4 +1,5 @@
 #include "rkpanel_options.h"
+#include "rkhud_pausemenu.h"
 #include "legacy_ui.h"
 
 #include "cbase.h"
@@ -10,6 +11,7 @@
 
 Rml::ElementDocument *RocketOptionsDocument::m_pInstance = nullptr;
 bool RocketOptionsDocument::m_bVisible = false;
+static bool returnToPause = false;
 bool RocketOptionsDocument::m_bGrabbingInput = false;
 
 /* Event Listener added to each button */
@@ -24,8 +26,6 @@ public:
         if( !strcmp( id, "close" ) )
         {
             RocketOptionsDocument::ShowPanel( false );
-            // Unload this panel so it grabs fresh data each time it's opened and so the context can change.
-            RocketOptionsDocument::UnloadDialog();
         }
         else if( !strcmp( id, "save" ) )
         {
@@ -72,37 +72,34 @@ void RocketOptionsDocument::UnloadDialog()
             m_bGrabbingInput = false;
         }
         m_bVisible = false;
+        returnToPause = false;
     }
 }
 
 void RocketOptionsDocument::ShowPanel(bool bShow, bool immediate)
 {
-    if( bShow )
+    if( bShow == m_bVisible )
+        return;
+
+    if( !bShow )
     {
-        if( !m_pInstance )
-            LoadDialog();
-
-        m_pInstance->Show();
-
-        if( !m_bGrabbingInput )
-        {
-            RocketUI()->DenyInputToGame( true, "OptionsPanel" );
-            m_bGrabbingInput = true;
-        }
-    }
-    else
-    {
-        if( m_pInstance )
-            m_pInstance->Hide();
-
-        if( m_bGrabbingInput )
-        {
-            RocketUI()->DenyInputToGame( false, "OptionsPanel" );
-            m_bGrabbingInput = false;
-        }
+        // Rebuild controls from the current cvars on the next visit.
+        const bool restore = returnToPause && engine->IsInGame();
+        UnloadDialog();
+        if( restore )
+            RocketPauseMenuDocument::ShowPanel( true );
+        return;
     }
 
-    m_bVisible = bShow;
+    if( !m_pInstance )
+        LoadDialog();
+    returnToPause = RocketPauseMenuDocument::IsVisible();
+    m_pInstance->Show();
+    RocketUI()->DenyInputToGame( true, "OptionsPanel" );
+    m_bGrabbingInput = true;
+    m_bVisible = true;
+    if( returnToPause )
+        RocketPauseMenuDocument::ShowPanel( false );
 }
 
 CON_COMMAND( rocket_settings, "Toggle the local RocketUI settings panel" )
