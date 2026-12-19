@@ -30,7 +30,7 @@ async function exercise(browser,site,width,language,aspect) {
     const messages=type=>page.evaluate(t=>window.messages.filter(m=>m.type===t),type);
     await open({page:'mainmenu',showLegacyNotice:true,
         display:{width:1280,height:800,DisplayModeEnum:2,ColorMode:0,samples:4,FilteringMode:8,VSync:0,CSMQualityLevel:2,ModelTextureDetail:1,EffectDetail:3},
-        settings:{cl_crosshairstyle:'4',cl_crosshaircolor:'1',cl_crosshaircolor_g:'250',
+        settings:{cl_radar_square_with_scoreboard:'1',cl_crosshairstyle:'4',cl_crosshaircolor:'1',cl_crosshaircolor_g:'250',
             cl_crosshair_dynamic_maxdist_splitratio:'0.35',snd_menumusic_volume:'1',option_duck_method:'0',m_pitch:'0.022',voice_enable:'1',joy_inverty:'0',hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
             cl_crosshair_drawoutline:'1',cl_crosshair_outlinethickness:'1'},
         settingDefaults:{cl_crosshairstyle:'2',cl_crosshaircolor:'1',cl_crosshaircolor_g:'250',
@@ -118,7 +118,8 @@ async function exercise(browser,site,width,language,aspect) {
     assert(await page.locator('#csmqualitylevel2').isVisible());
     assert(await page.locator('#gpumemlevel1').isVisible());
     assert(await page.locator('#cpulevel2').isVisible());
-    assert.equal(await page.locator('#ShaderDetail').innerText(),'—');
+    assert(!await page.locator('#ShaderDetail').isVisible());
+    assert(!await page.locator('#TextureStreaming').isVisible());
     for(const control of await page.locator('#VideoSettings p-csgosettingsenumdropdown').all())
         assert(await control.locator(':scope > p-label:visible').count()<=1);
     await click('AudioRadio');
@@ -151,7 +152,8 @@ async function exercise(browser,site,width,language,aspect) {
     assert(!await reset.isVisible());
     await click('SearchRadio');
     const query=page.locator('#SettingsSearchTextEntry input');
-    await query.fill(language==='schinese'?'雷达':'radar');
+    await query.fill(language==='schinese'?'雷达':'shape with scoreboard');
+    assert.equal(await page.locator('#SearchResultsContainer .setting-search-result').count(),1);
     await page.waitForSelector('#SearchResultsContainer .setting-search-result');
     await query.press('Enter');
     await page.waitForFunction(()=>document.querySelector('#GameSettings.Active .vscroll')?.scrollTop>0);
@@ -282,8 +284,13 @@ async function exercise(browser,site,width,language,aspect) {
             cpu_level:3,gpu_level:3,gpu_mem_level:3,csm_quality_level:1,mat_picmip:0,cl_showfps:0}});
     assert(await page.locator('#MainMenuNavBarResumeGame').isVisible());
     assert(!await page.locator('#MainMenuNavBarPlay').isVisible());
-    await click('MainMenuNavBarSettings');
+    await page.evaluate(()=>Host.key('key_settings'));
+    assert.equal(await page.locator('#JsSettings').count(),1);
     await click('VideoRadio');
+    assert.equal(await page.locator('#brightness input').getAttribute('dir'),'rtl');
+    const arrows=await page.locator('#VideoSettings .SettingsMenuDropdownContainer > p-csgosettingsenumdropdown:visible')
+        .evaluateAll(rows=>rows.map(p=>p.getBoundingClientRect().right));
+    assert(arrows.length>=8 && Math.max(...arrows)-Math.min(...arrows)<1);
     await click('ShowHudEdge');
     const edge=page.locator('#HudEdge');
     await page.locator('#HudEdgeX input[type=range]').fill('0.92');
