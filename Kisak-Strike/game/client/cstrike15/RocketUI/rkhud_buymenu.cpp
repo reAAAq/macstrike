@@ -214,7 +214,7 @@ void RkHudBuyMenu::UpdateBuyMenu()
             continue;
 
         ItemListEntry entry;
-        entry.itemPrice = info->GetWeaponPrice();
+        entry.itemPrice = localPlayer->GetWeaponPrice( (CSWeaponID)i );
         const char *name = i == WEAPON_MP5NAVY ? "weapon_mp5sd" : WeaponIdAsString( (CSWeaponID)i );
         if( !name || !strchr( name, '_' ) )
             continue;
