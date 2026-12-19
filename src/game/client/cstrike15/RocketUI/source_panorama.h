@@ -13,7 +13,7 @@ namespace SourcePanorama
         float cycleTime, armorRatio;
     };
     struct SettingRange { const char *name; float low, high; };
-    constexpr int NumVideoOptions = 10;
+    constexpr int NumVideoOptions = 11;
     extern const SettingRange videoOptions[NumVideoOptions];
     struct Setting { const char *name; float value, defaultValue; };
     struct KeyBinding { const char *action; char key[32], joystick[32]; };
