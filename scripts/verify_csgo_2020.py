@@ -3,6 +3,7 @@
 import argparse
 import csv
 import io
+import re
 import tempfile
 from pathlib import Path
 
@@ -80,11 +81,62 @@ def export_cfg(repo, dest):
         (dest / name).write_bytes(data)
 
 
+def check_interfaces(repo):
+    """Cross-check the local bindings against the shipped names, not private implementation details."""
+    april = "64e06346f92f59087188f16cf01640b1318cfba5"
+    june = "425cc090f7e6e95734f06578aba884560b0ec782"
+    december = "edc31b9b2f888ba13b50890b3a2208ad054a96c3"
+    client = GROUPS["client"][-1]
+    files = {
+        april + ":" + GROUPS["server"][0]: "crosshair",
+        june + "^:csgo/pak01_dir.txt": "before",
+        june + ":csgo/pak01_dir.txt": "after",
+        TIP + ":csgo/pak01_dir.txt": "year_end",
+        december + ":" + client: "wheel",
+        TIP + ":" + client: "hud",
+        TIP + ":" + GROUPS["events"][0]: "events",
+    }
+    names = {git(repo, "rev-parse", ref).decode().strip(): name for ref, name in files.items()}
+    source = Path(__file__).resolve().parents[1] / "src/game"
+    table = (source / "shared/cstrike15/chatwheel.h").read_text()
+    pairs = re.findall(r'\{ "(CW\.\w+)", "(#Chatwheel_\w+)" \}', table)
+    tokens = {token for _, token in pairs}
+    if len(pairs) != 45 or len(dict(pairs)) != 45 or len(tokens) != 45:
+        raise ValueError("Expected 45 distinct wheel choices")
+    radio = (source / "client/cstrike15/radio_status.cpp").read_bytes()
+    slots = re.findall(rb'"(cl_radial_radio_tab_\d_text_\d)", "(#Chatwheel_\w+)"', radio)
+    keys = {f"cl_radial_radio_tab_{tab}_text_{slot}" for tab in range(3) for slot in range(1, 9)}
+    if len(slots) != 24 or {name.decode() for name, _ in slots} != keys or any(token.decode() not in tokens for _, token in slots):
+        raise ValueError("Invalid wheel bindings")
+    wheel = {key for pair in pairs for key in pair} | keys
+    expected = {
+        "crosshair": {"CrosshairCode", "m_szCrosshairCodes"},
+        "wheel": wheel,
+        "hud": wheel | {"cl_ping_fade_distance", "cl_ping_fade_deadzone", "DT_PointWorldText",
+                        "editor/worldtext", "cl_observed_bot_crosshair", "cl_show_observer_crosshair"},
+        "events": {'"player_ping"', '"player_ping_stop"'},
+    }
+    for oid, data in objects(repo, names):
+        name = names[oid]
+        if name in expected:
+            missing = expected[name] - {line.strip() for line in data.decode(errors="replace").splitlines()}
+            if missing:
+                raise ValueError(f"{name} missing {sorted(missing)}")
+        else:
+            model = b"models/weapons/w_ied_dropped.phy "
+            line = next(line for line in data.splitlines() if line.startswith(model))
+            fields = b"CRC:0033df3b91 size:2121" if name == "before" else b"CRC:00f25de3e8 size:1069"
+            if not line.endswith(fields):
+                raise ValueError(f"Unexpected {name} C4 entry: {line!r}")
+    print("Checked crosshair, 45 radio concepts and tokens, 24 slots, ping events, world text and C4 history")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, help="Existing GameTracking-CS2 repository with the pinned commits")
     parser.add_argument("--write", action="store_true", help="Regenerate the tracked ledger after validation")
     parser.add_argument("--cfg-dir", type=Path, help="Export the two year-end configs to a new test directory")
+    parser.add_argument("--interfaces", action="store_true", help="Verify 2020 client/server names and C4 manifests")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         repo = args.repo or Path(tmp)
@@ -93,6 +145,8 @@ def main():
             git(repo, "remote", "add", "origin", REPO + ".git")
             git(repo, "fetch", "-q", "--no-tags", "--filter=blob:none", "origin", TIP)
         rows = revisions(repo)
+        if args.interfaces:
+            check_interfaces(repo)
         if args.cfg_dir:
             export_cfg(repo, args.cfg_dir)
     stream = io.StringIO()
