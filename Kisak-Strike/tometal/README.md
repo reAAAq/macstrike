@@ -32,10 +32,13 @@ frame and scales it onto the supplied drawable using a second command queue.
 A texture stays reserved through the end of that GPU copy. The renderer skips a
 snapshot if every slot is busy. It never waits for a display callback.
 
-For the built-in ProMotion panel, open `Kisak-Strike/tools/panorama/play_promotion.command`.
-This selects desktop fullscreen without switching the display mode. The ordinary
-`play.command` still uses windowed drawable prefetch. The launcher uses the
-saved SDL display selection. Verify the window is on the intended screen.
+Open `Kisak-Strike/tools/panorama/play.command` for the menu or run
+`./scripts/play_csgo.sh de_dust2 10` from the workspace root for a local match.
+Both default to desktop fullscreen with `-metal_display_link -mat_vsync 0`
+and preserve the system display mode. The launcher uses the saved SDL display
+selection. Verify the window is on the intended screen. The older
+`play_promotion.command` shortcut still works. Pass `-windowed` to the menu
+launcher to use windowed drawable prefetch.
 
 ### Repeat the Mirage benchmark
 
@@ -124,14 +127,14 @@ To repeat, close the client and save the desired `sdl_displayindex` in `game/csg
 
 ## Experimental asynchronous presentation
 
-With `-metal_async_present` and VSync off, one background request waits for the next drawable. The render thread submits every scene to the GPU. When a drawable is ready, the same command buffer also copies the current back buffer and presents it. Other frames skip the final copy and presentation. No older frames queue up for the display. GPU completion still controls reuse of the three frame slots. The default path and VSync-enabled games keep blocking presentation.
+With `-metal_async_present` and VSync off, one background request waits for the next drawable. The render thread submits every scene to the GPU. When a drawable is ready, the same command buffer also copies the current back buffer and presents it. Other frames skip the final copy and presentation. No older frames queue up for the display. GPU completion still controls reuse of the three frame slots. VSync-enabled games and direct binary launches without either presentation flag keep blocking presentation.
 
 From the workspace root, run the two benchmarks on the same display, or launch an interactive match with the last command.
 
 ```sh
 ./scripts/benchmark_dust2.py -metal -metal_stats
 ./scripts/benchmark_dust2.py -metal -metal_stats -metal_async_present
-./scripts/play_csgo.sh de_dust2 10 -metal -metal_async_present -mat_vsync 0 +fps_max 0
+./scripts/play_csgo.sh de_dust2 10 -metal -windowed -mat_vsync 0 +fps_max 0
 ```
 
 With `-metal_stats`, each 300-frame report includes elapsed seconds, drawables submitted to Metal, and presented callbacks with positive (`shown`) or zero (`replaced`) presentation times. Callbacks can cross a report boundary. Divide the sum of `shown` by the sum of `elapsed` across complete intervals during play to estimate displayed frames per second. Rendering extra frames costs GPU time and power even when the display cannot show them all.
