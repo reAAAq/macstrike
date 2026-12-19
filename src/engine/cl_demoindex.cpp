@@ -2,6 +2,7 @@
 // before prediction, interpolation or receive proxies change them.
 #include "client_pch.h"
 #include "cl_demoindex.h"
+#include "cl_demo.h"
 #include "netmessages.h"
 #include "serializedentity.h"
 #include <deque>
@@ -72,6 +73,15 @@ struct Instance
 	CSerializedEntity fields;
 };
 
+// A POV server encodes against an acknowledged frame, commonly several
+// ticks behind the latest one. CL_ProcessPacketEntities needs those PVS
+// masks until all subsequent deltas refer to the restored tick or later.
+struct Visibility
+{
+	int tick, last;
+	CBitVec<MAX_EDICTS> mask;
+};
+
 struct Checkpoint
 {
 	int serverTick;
@@ -79,6 +89,32 @@ struct Checkpoint
 	std::deque<Instance> instances;
 	size_t bytes = 0;
 	bool confirmed = false;
+
+	std::vector<Visibility> history;
+
+	bool HasReference( int tick ) const
+	{
+		if ( tick == serverTick )
+			return true;
+		for ( const auto &saved : history )
+			if ( saved.tick == tick )
+				return true;
+		return false;
+	}
+
+	bool SaveHistory()
+	{
+		auto &client = GetBaseLocalClient();
+		int first = client.GetOldestTick();
+		for ( CClientFrame *f = client.GetClientFrame( first ); f && f->tick_count < serverTick; f = f->m_pNext )
+		{
+			if ( history.size() >= MAX_CLIENT_FRAMES )
+				return false;
+			history.push_back( { f->tick_count, f->last_entity, f->transmit_entity } );
+		}
+		bytes += history.capacity() * sizeof( Visibility );
+		return true;
+	}
 
 	bool SaveInstances()
 	{
@@ -244,6 +280,25 @@ const CSVCMsg_PacketEntities &BeginFrame( const CSVCMsg_PacketEntities &wire, in
 	return wire;
 }
 
+void RestoreHistory( const CSVCMsg_PacketEntities &msg )
+{
+	// Called after the full-update purge, before appending the current frame.
+	// The identity check excludes ordinary network and recorded full frames.
+	if ( frames.empty() )
+		return;
+	auto &client = GetBaseLocalClient();
+	auto it = frames.find( g_pClientDemoPlayer->GetPacketTick() );
+	if ( it == frames.end() || &it->second.packet != &msg )
+		return;
+	for ( const auto &saved : it->second.history )
+	{
+		auto *frame = client.AllocateAndInitFrame( saved.tick );
+		frame->last_entity = saved.last;
+		frame->transmit_entity = saved.mask;
+		client.AddClientFrame( frame );
+	}
+}
+
 void EndFrame( const CSVCMsg_PacketEntities &msg, int tick, const CClientFrame *frame )
 {
 	if ( !frame )
@@ -252,12 +307,11 @@ void EndFrame( const CSVCMsg_PacketEntities &msg, int tick, const CClientFrame *
 		return;
 	}
 
-	// A delta referencing an older server frame cannot follow a synthetic
-	// full update. Publish the candidate only once its successor is known.
+	// Publish only after confirming the next delta has a usable reference.
 	auto prev = frames.find( previousTick );
 	if ( prev != frames.end() && !prev->second.confirmed )
 	{
-		if ( tick > previousTick && msg.is_delta() && msg.delta_from() == prev->second.serverTick )
+		if ( tick > previousTick && msg.is_delta() && prev->second.HasReference( msg.delta_from() ) )
 			prev->second.confirmed = true;
 		else
 		{
@@ -304,7 +358,7 @@ void EndFrame( const CSVCMsg_PacketEntities &msg, int tick, const CClientFrame *
 	}
 	auto &entry = frames[tick];
 	entry.serverTick = frame->tick_count;
-	if ( !Encode( *frame, entry.packet ) || !entry.SaveInstances() || entry.bytes > budget )
+	if ( !Encode( *frame, entry.packet ) || !entry.SaveInstances() || !entry.SaveHistory() || entry.bytes > budget )
 	{
 		frames.erase( tick );
 		return;

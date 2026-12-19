@@ -9,6 +9,7 @@ class CSVCMsg_PacketEntities;
 namespace DemoIndex
 {
 void Close();
+void RestoreHistory( const CSVCMsg_PacketEntities &msg );
 int Before( int target );
 const CSVCMsg_PacketEntities &BeginFrame( const CSVCMsg_PacketEntities &wire, int tick, bool resume );
 void EndFrame( const CSVCMsg_PacketEntities &msg, int tick, const CClientFrame *frame );

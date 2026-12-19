@@ -695,6 +695,8 @@ bool CL_ProcessPacketEntities( const CSVCMsg_PacketEntities &msg )
 	GetBaseLocalClient().m_NetChannel->UpdateMessageStats( INetChannelInfo::ENTITIES, -(u.m_nLocalPlayerBits+u.m_nOtherPlayerBits) );
 
  	GetBaseLocalClient().DeleteClientFrames( msg.delta_from() );
+	if ( !msg.is_delta() )
+		DemoIndex::RestoreHistory( msg );
 
 	// If the client has more than 64 frames, the host will start to eat too much memory.
 	// TODO: We should enforce this somehow.
