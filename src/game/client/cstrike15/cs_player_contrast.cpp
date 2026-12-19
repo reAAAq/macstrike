@@ -15,8 +15,26 @@
 static ConVar r_player_visibility_mode( "r_player_visibility_mode", "1", FCVAR_ARCHIVE | FCVAR_RELEASE,
 	"Boost the local contrast of stationary players on Metal.", true, 0, true, 1 );
 
+// Only handles whose smoke effect has started are on this list.
+extern CUtlVector<EHANDLE> g_SmokeGrenadeHandles;
+
 namespace
 {
+bool OverlapsSmoke( const Vector &eye, const Vector &center )
+{
+	// Expand by a player's half-height to include the head and legs when
+	// the center ray only grazes a cloud. Even a short chord suppresses
+	// contrast. The normal targeting/visibility thresholds are unchanged.
+	const float radius = SmokeGrenadeRadius + 36.0f;
+	for ( int i = 0; i < g_SmokeGrenadeHandles.Count(); ++i )
+	{
+		auto *smoke = g_SmokeGrenadeHandles[i].Get();
+		if ( smoke && CSGameRules()->CheckTotalSmokedLength( radius * radius, smoke->GetAbsOrigin(), eye, center ) != 0 )
+			return true;
+	}
+	return false;
+}
+
 float PlayerContrastWeight( C_CSPlayer *player, const Vector &eye )
 {
 	if ( !player || !player->IsAlive() || player->IsDormant() || !player->IsVisible() ||
@@ -27,7 +45,7 @@ float PlayerContrastWeight( C_CSPlayer *player, const Vector &eye )
 		return 0;
 	Vector mins, maxs;
 	player->GetRenderBoundsWorldspace( mins, maxs );
-	if ( engine->CullBox( mins, maxs ) )
+	if ( engine->CullBox( mins, maxs ) || OverlapsSmoke( eye, player->WorldSpaceCenter() ) )
 		return 0;
 
 	// Fade small animation/interpolation velocities and favour distant players.
