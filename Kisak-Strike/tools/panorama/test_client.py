@@ -338,19 +338,31 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
         initial = read_options()
         send("rocket_verbose 1")
         toggle("gameui_activate", "PauseMenu")
-        capture("pause")
-        toggle("rocket_settings", "OptionsPanel")
-        capture("controls")
+        wait_for("ready pausemenu")
+        snapshot("pausemenu", "pause")
+        send("pano_activate MainMenuNavBarSettings", 1)
+        wait_for("[Panorama] log keyboard ", 2)
+        snapshot("pausemenu", "controls")
         if read_options() != initial:
             raise RuntimeError("Opening settings changed an engine option")
-        toggle("rocket_settings", "PauseMenu")
-        capture("pause_return")
-        toggle("gameui_hide", None)
+        for button, name in [("VideoRadio","video"), ("KBMouseRadio","keyboard"),
+                             ("ControllerRadio","controller"), ("AudioRadio","audio")]:
+            send("pano_activate " + button, .6)
+            snapshot("pausemenu", "ingame_" + name)
+        send("rocket_settings", .6)
+        snapshot("pausemenu", "pause_return")
+        toggle("pano_activate MainMenuNavBarResumeGame", None)
+        send("gameui_hide")
         send("rocket_verbose 0")
         send("showconsole", .8)
         capture("console")
         send("hideconsole")
-        send("cl_hud_playercount_pos 1; cl_hud_playercount_showcount 1; hud_scaling 0.7")
+        send("+showscores")
+        capture("scoreboard")
+        send("-showscores; hud_scaling 0.95; cl_hud_radar_scale 1.3; cl_hud_color 2")
+        capture("large")
+        send("cl_hud_radar_scale 1; cl_hud_color 0; cl_hud_healthammo_style 1; "
+             "cl_hud_playercount_pos 1; cl_hud_playercount_showcount 1; hud_scaling 0.7")
         capture("compact")
         send("disconnect")
         wait_for("model JsMainmenu_Vanity", 2)
@@ -534,6 +546,9 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
         messages = (output / "client.log").read_text(errors="replace")
         if "[Panorama] log ERROR" in messages or "[Panorama] input failed" in messages:
             raise RuntimeError("A stock script or native hit test failed, see client.log")
+        if any("[RocketUI]" + error in messages for error in (
+                "Error in data expression", "Syntax error parsing property", " Incomplete")):
+            raise RuntimeError("Invalid HUD bindings, styles or missing resources, see client.log")
         console = (output / "console.log").read_text(errors="replace")
         if practice:
             events = ["map de_dust2", "close loadingscreen", "join 3"]
