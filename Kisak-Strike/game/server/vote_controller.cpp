@@ -309,14 +309,18 @@ bool CVoteController::CreateVote( int iEntIndex, const char *pszTypeString, cons
 		return false;
 	}
 
-	// Already running a vote?
-	if ( IsAVoteInProgress() )
+	// Global votes must wait for both team controllers, including the
+	// caller's own team and votes initiated from the server console.
+	const bool teamVotePending = this == g_voteControllerGlobal &&
+		( ( g_voteControllerCT && g_voteControllerCT->IsAVoteInProgress() ) ||
+		  ( g_voteControllerT && g_voteControllerT->IsAVoteInProgress() ) );
+	if ( IsAVoteInProgress() || teamVotePending )
 	{
-		// send a message to the user to who tried to vote that their vote failed and why
-		ClientPrint( pVoteCaller, HUD_PRINTCENTER, "#SFUI_vote_failed_vote_in_progress" );
+		if ( pVoteCaller )
+			ClientPrint( pVoteCaller, HUD_PRINTCENTER, "#SFUI_vote_failed_vote_in_progress" );
 		return false;
 	}
-	
+
 	// Find the issue the user is asking for
 	for( int issueIndex = 0; issueIndex < m_potentialIssues.Count(); ++issueIndex )
 	{
@@ -344,46 +348,13 @@ bool CVoteController::CreateVote( int iEntIndex, const char *pszTypeString, cons
 				}
 #endif
 
-				// if this is not an instant voting issue ( i.e. tournament pause match )
-
-				if (pCurrentIssue->GetVotesRequiredToPass() > 1 )
+				// Preserve the instant team timeout exception during a global vote.
+				if ( pCurrentIssue->GetVotesRequiredToPass() > 1 &&
+					g_voteControllerGlobal && g_voteControllerGlobal->IsAVoteInProgress() )
 				{
-					// can't call it if there's a global vote in progress.
-					if ( g_voteControllerGlobal && g_voteControllerGlobal->IsAVoteInProgress() )
-					{
-						// send a message to the user to who tried to vote that their vote failed and why
-						ClientPrint( pVoteCaller, HUD_PRINTCENTER, "#SFUI_vote_failed_vote_in_progress" );
-						return false;
-					}
-
-
-					// can't call it if this is a global vote and the other team is mid-vote.
-
-					CVoteController * pOtherTeamVoteController = g_voteControllerGlobal;
-
 					if ( pVoteCaller )
-					{
-						switch ( pVoteCaller->GetAssociatedTeamNumber() )
-						{
-							case TEAM_CT:
-								pOtherTeamVoteController = g_voteControllerT;
-								break;
-
-							case TEAM_TERRORIST:
-								pOtherTeamVoteController = g_voteControllerCT;
-								break;
-
-							default:
-								break;
-						}
-					}
-
-					if ( ( this == g_voteControllerGlobal ) && ( pOtherTeamVoteController && pOtherTeamVoteController->IsAVoteInProgress() ) )
-					{
-						// send a message to the user to who tried to vote that their vote failed and why
 						ClientPrint( pVoteCaller, HUD_PRINTCENTER, "#SFUI_vote_failed_vote_in_progress" );
-						return false;
-					}
+					return false;
 				}
 
 				// Establish a bunch of data on this particular issue
