@@ -116,6 +116,39 @@ def check_release_deltas(repo):
     print("Checked May kill flags, October demo index and December distance against parent commits")
 
 
+def check_messages(repo):
+    """Compare complete nested layouts and enum values with the December public schemas."""
+    release = "edc31b9b2f888ba13b50890b3a2208ad054a96c3"
+    root = Path(__file__).resolve().parents[1] / "src/game/shared/cstrike15"
+    user = GROUPS["messages"][0]
+    gc = "Protobufs/cstrike15_gcmessages.proto"
+    ids = {(rev, path): git(repo, "rev-parse", f"{rev}:{path}").decode().strip()
+           for rev in (release + "^", release, TIP) for path in (user, gc)}
+    blobs = {oid: data.decode() for oid, data in objects(repo, set(ids.values()))}
+    messages = ("RetakeUpdatePlayerCardList", "RetakeUpdatePlayerCardSelection",
+                "RoundImpactScoreData", "CurrentRoundOdds", "DeepStats")
+    types = {user: ["CCSUsrMsg_" + name for name in messages],
+             gc: ["DeepPlayerStatsEntry", "DeepPlayerMatchEvent", "CMsgGCCStrike15_ClientDeepStats"]}
+    codes = {user: {"CS_UM_" + name: i for i, name in enumerate(messages, 77)},
+             gc: {"k_EMsgGCCStrike15_ClientDeepStats": 9210}}
+
+    for path, names in types.items():
+        before, shipped, end = (blobs[ids[rev, path]] for rev in (release + "^", release, TIP))
+        local = (root / Path(path).name).read_text()
+        for name, value in codes[path].items():
+            pattern = rf"^\s*{name}\s*=\s*(\d+);"
+            if re.search(pattern, before, re.M) or any(
+                    re.findall(pattern, data, re.M) != [str(value)] for data in (shipped, end, local)):
+                raise ValueError(f"Unexpected December ID for {name}")
+        for name in names:
+            # Top-level closing braces start in column zero in both schema sets.
+            pattern = rf"^message {name} \{{.*?^\}}"
+            bodies = [re.search(pattern, data, re.M | re.S) for data in (before, shipped, end, local)]
+            if bodies[0] or not all(bodies[1:]) or len({tuple(b[0].split()) for b in bodies[1:]}) != 1:
+                raise ValueError(f"Unexpected December definition for {name}")
+    print("Checked user messages 77-81 and GC 9210 against 1204, its parent and 1216")
+
+
 def check_interfaces(repo):
     """Cross-check the local bindings against the shipped names, not private implementation details."""
     april = "64e06346f92f59087188f16cf01640b1318cfba5"
@@ -187,7 +220,7 @@ def main():
     parser.add_argument("--repo", type=Path, help="Existing GameTracking-CS2 repository with the pinned commits")
     parser.add_argument("--write", action="store_true", help="Regenerate the tracked ledger after validation")
     parser.add_argument("--cfg-dir", type=Path, help="Export the two year-end configs to a new test directory")
-    parser.add_argument("--interfaces", action="store_true", help="Verify 2020 client/server names and C4 manifests")
+    parser.add_argument("--interfaces", action="store_true", help="Verify shipped interfaces, message schemas and material/model manifests")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         repo = args.repo or Path(tmp)
@@ -199,6 +232,7 @@ def main():
         if args.interfaces:
             check_release_deltas(repo)
             check_interfaces(repo)
+            check_messages(repo)
         if args.cfg_dir:
             export_cfg(repo, args.cfg_dir)
     stream = io.StringIO()
