@@ -2580,6 +2580,10 @@ void CDemoPlayer::WriteTimeDemoResults( void )
 
 void CDemoPlayer::PausePlayback( float seconds  )
 {
+	// A seek may finish during the first tick of a multi-tick host frame.
+	// Keep the rest of that frame out of the demo timeline.
+	if ( !m_bPlaybackPaused )
+		m_nHostTickAtPause = host_tickcount;
 	m_bPlaybackPaused = true;
 	
 	if ( seconds > 0.0f )
@@ -2595,6 +2599,8 @@ void CDemoPlayer::PausePlayback( float seconds  )
 
 void CDemoPlayer::ResumePlayback()
 {
+	if ( m_bPlaybackPaused )
+		m_nStartTick += host_tickcount - m_nHostTickAtPause;
 	m_bPlaybackPaused = false;
 	m_flAutoResumeTime = 0.0f;
 }
@@ -2669,12 +2675,12 @@ int CDemoPlayer::GetPlaybackStartTick( void )
 
 int CDemoPlayer::GetPlaybackTick( void )
 {
-	return host_tickcount - m_nStartTick;
+	return ( m_bPlaybackPaused ? m_nHostTickAtPause : host_tickcount ) - m_nStartTick;
 }
 
 int CDemoPlayer::GetPlaybackDeltaTick( void )
 {
-	return host_tickcount - m_nStartTick;
+	return GetPlaybackTick();
 }
 
 int CDemoPlayer::GetPacketTick()
@@ -2684,6 +2690,7 @@ int CDemoPlayer::GetPacketTick()
 
 void CDemoPlayer::ResyncDemoClock()
 {
+	m_nHostTickAtPause = host_tickcount;
 	m_nStartTick = host_tickcount;
 	m_nPreviousTick = m_nStartTick;
 }

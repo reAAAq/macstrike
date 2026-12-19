@@ -125,6 +125,7 @@ public:
 	netpacket_t		m_DemoPacket;	// last read demo packet
 	bool			m_bPlayingBack; // true if demo playback
 	bool			m_bPlaybackPaused; // true if demo is paused right now
+	int				m_nHostTickAtPause = 0;
 	float			m_flAutoResumeTime; // how long do we pause demo playback
 	float			m_flPlaybackRateModifier;
 	int				m_nSkipToTick;	// skip to tick ASAP, -1 = off
