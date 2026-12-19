@@ -337,12 +337,18 @@ void EndFrame( const CSVCMsg_PacketEntities &msg, int tick, const CClientFrame *
 		return;
 	}
 
-	if ( !entities || tick <= prior || tick < 0 || int64( tick ) - lastFull < interval )
+	if ( !entities || tick <= prior || tick < 0 )
 		return;
-	lastFull = tick;
-	auto it = frames.find( tick );
-	if ( it != frames.end() )
+
+	// Thinning preserves real packet ticks, which need not be exact
+	// multiples of the new interval. Check retained ticks before applying
+	// the spacing rule. Replaying an indexed range must not thin it again.
+	if ( !frames.empty() && tick <= frames.rbegin()->first )
 	{
+		auto it = frames.find( tick );
+		if ( it == frames.end() )
+			return;
+		lastFull = tick;
 		// Reaching the next checkpoint through ordinary deltas after a seek
 		// should reproduce every bit of the first sequential pass.
 		if ( developer.GetInt() )
@@ -356,6 +362,9 @@ void EndFrame( const CSVCMsg_PacketEntities &msg, int tick, const CClientFrame *
 		}
 		return;
 	}
+	if ( int64( tick ) - lastFull < interval )
+		return;
+	lastFull = tick;
 	auto &entry = frames[tick];
 	entry.serverTick = frame->tick_count;
 	if ( !Encode( *frame, entry.packet ) || !entry.SaveInstances() || !entry.SaveHistory() || entry.bytes > budget )
