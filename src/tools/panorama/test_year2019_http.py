@@ -2,6 +2,7 @@
 import argparse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import re
 from pathlib import Path
 import threading
 import time
@@ -37,7 +38,8 @@ class Match(Scenario):
     "throttle" "0.1"
     "heartbeat" "2"
     "auth" {{ "token" "test" }}
-    "data" {{ "map" "1" }}
+    "data" {{ "map" "1" "player_position" "1" "phase_countdowns" "1" }}
+    "output" {{ "precision_position" "1" "precision_vector" "3" "precision_time" "2" }}
 }}''')
 
     def integration(self, send):
@@ -69,11 +71,20 @@ class Match(Scenario):
 
 def verify(posts):
     states, reset = [], []
+    saw_player = False
     logs = {"/live": [], "/delayed": []}
     for received, path, headers, body in posts:
         if path == "/map":
             message = json.loads(body)
             m = message["map"]
+            if not re.fullmatch(r"\d+\.\d{2}", message["phase_countdowns"]["phase_ends_in"]):
+                raise RuntimeError("Unexpected clock precision")
+            if "player" in message:
+                for key, digits in (("position", 1), ("forward", 3)):
+                    values = message["player"][key].split(", ")
+                    if len(values) != 3 or not all(re.fullmatch(rf"-?\d+\.\d{{{digits}}}", n) for n in values):
+                        raise RuntimeError(f"Unexpected {key} precision: {values}")
+                saw_player = True
             if (headers.get("Content-Type") != "application/json" or message.get("auth") != {"token": "test"}
                     or m["mode"] != "competitive" or m["name"] != "de_dust2"):
                 raise RuntimeError(f"Unexpected map packet {message}")
@@ -92,6 +103,8 @@ def verify(posts):
                 if 'World triggered "Round_End"' in line:
                     logs[path].append((received, line))
     expected = [(0, 1, 0, 1), (1, 0, 0, 2), (2, 0, 0, 3), (2, 1, 1, 2)]
+    if not saw_player:
+        raise RuntimeError("No live player positions in GSI")
     stream = iter(states)
     if not all(state in stream for state in expected):
         raise RuntimeError(f"Missing GSI loss tiers in {states}")
