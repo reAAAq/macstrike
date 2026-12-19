@@ -1527,6 +1527,7 @@ IMPLEMENT_CLIENTCLASS_DT( C_CSPlayer, DT_CSPlayer, CCSPlayer )
 	RecvPropInt( RECVINFO( m_iPlayerState ) ),
 	RecvPropInt( RECVINFO( m_unTotalRoundDamageDealt ) ),
 	RecvPropEHandle( RECVINFO( m_hPlayerPing ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_vecPlayerPatchEconIndices ), RecvPropInt( RECVINFO( m_vecPlayerPatchEconIndices[0] ) ) ),
 	RecvPropInt( RECVINFO( m_nHeavyAssaultSuitCooldownRemaining ) ),
 	RecvPropInt( RECVINFO( m_iAccount ) ),
 	RecvPropInt( RECVINFO( m_iStartAccount ) ),

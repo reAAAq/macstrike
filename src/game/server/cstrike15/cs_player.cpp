@@ -540,6 +540,7 @@ IMPLEMENT_SERVERCLASS_ST( CCSPlayer, DT_CSPlayer )
 	SendPropInt( SENDINFO( m_iPlayerState ), Q_log2( NUM_PLAYER_STATES )+1, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_unTotalRoundDamageDealt ) ),
 	SendPropEHandle( SENDINFO( m_hPlayerPing ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_vecPlayerPatchEconIndices ), SendPropInt( SENDINFO_ARRAY( m_vecPlayerPatchEconIndices ), 32, SPROP_UNSIGNED ) ),
 	SendPropInt( SENDINFO( m_nHeavyAssaultSuitCooldownRemaining ) ),
 	SendPropInt( SENDINFO( m_iAccount ), 16, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_iStartAccount ), 16, SPROP_UNSIGNED ),
@@ -1556,6 +1557,16 @@ void CCSPlayer::Spawn()
 			? Inventory()->GetItemInLoadout( team, pos ) : NULL;
 		const int id = item && item->IsValid() && item->GetStaticData() ? item->GetStaticData()->GetDefinitionIndex() : 0;
 		m_EquippedLoadoutItemDefIndices.Set( pos, id > 0 && id <= 255 ? id : 0 );
+		if ( pos == LOADOUT_POSITION_CLOTHING_CUSTOMPLAYER )
+		{
+			// Agent patches use sticker kit IDs, not item definition IDs.
+			// The agent loadout is team-specific; clear slots on an empty team.
+			for ( int slot = 0; slot < m_vecPlayerPatchEconIndices.Count(); ++slot )
+			{
+				const uint32 kit = id > 0 ? item->GetStickerAttributeBySlotIndexInt( slot, k_EStickerAttribute_ID, 0 ) : 0;
+				m_vecPlayerPatchEconIndices.Set( slot, kit );
+			}
+		}
 	}
 
 	// [pfreese] Clear the last known nav area (used to be done by CBasePlayer )

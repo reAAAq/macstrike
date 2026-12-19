@@ -895,6 +895,7 @@ private:
 
 	int m_unTotalRoundDamageDealt;
 	EHANDLE m_hPlayerPing;
+	uint32 m_vecPlayerPatchEconIndices[5];
 	int m_nHeavyAssaultSuitCooldownRemaining;
 	int		m_iAccount;	
 	bool	m_bHasHelmet;
