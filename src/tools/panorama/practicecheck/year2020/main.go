@@ -1,4 +1,4 @@
-// Verify the actual warmup locations in the Legacy Dust II GOTV fixture.
+// Verify Dust II server and client recordings independently of the game.
 package main
 
 import (
@@ -12,8 +12,8 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 3 || (os.Args[1] != "competitive" && os.Args[1] != "deathmatch") {
-		panic("usage: year2020 competitive|deathmatch trace.dem")
+	if len(os.Args) != 3 {
+		panic("usage: year2020 competitive|deathmatch|entities trace.dem")
 	}
 	f, err := os.Open(os.Args[2])
 	if err != nil {
@@ -25,6 +25,14 @@ func main() {
 	h, err := p.ParseHeader()
 	if err != nil || h.MapName != "de_dust2" {
 		panic("expected the Dust II server recording")
+	}
+	switch os.Args[1] {
+	case "entities":
+		verifyReset(p)
+		return
+	case "competitive", "deathmatch":
+	default:
+		panic("unknown 2020 recording type")
 	}
 	competitive := os.Args[1] == "competitive"
 	pairs, onMap := false, false

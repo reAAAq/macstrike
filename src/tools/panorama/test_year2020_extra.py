@@ -1,11 +1,12 @@
 """Native first-person and observer checks for 2020 CS:GO."""
 import argparse
 import re
+import subprocess
 from pathlib import Path
 
 from PIL import Image
 
-from test_year2019 import Scenario, run
+from test_year2019 import Scenario, add_test_brush, run
 
 
 class Observer(Scenario):
@@ -78,16 +79,70 @@ class Pings(Scenario):
         send("jpeg expired 100")
 
 
+class MapEntities(Scenario):
+    def play(self, send, ready, game, output):
+        super().play(send, ready, game, output)
+        counts = []
+        for name in ("sign", "updated"):
+            with Image.open(output / (name + ".jpg")) as frame:
+                pixels = list(frame.crop((420, 270, 860, 530)).getdata())
+                counts.append((sum(r > 170 and b > 170 and g < 80 for r, g, b in pixels),
+                               sum(g > 150 and r < 90 and b < 90 for r, g, b in pixels)))
+        if counts[0][0] < 1500 or counts[1][1] < 600 or counts[1][0] > 30 or counts[1][1] >= counts[0][0]:
+            raise RuntimeError(f"World text size/color failed to update: {counts}")
+        print(f"World text magenta and green pixels: {counts}")
+        subprocess.run(["go", "run", "./year2020", "entities", output / "trace.dem"],
+                       cwd=Path(__file__).resolve().parent / "practicecheck", check=True)
+
+    def prepare(self, game):
+        add_test_brush(game, b"""
+{
+"classname" "point_worldtext"
+"targetname" "test_sign"
+"origin" "128 2232 -45"
+"angles" "0 0 0"
+"textsize" "16"
+"color" "255 0 255"
+"message" "BOMB"
+}
+{
+"classname" "trigger_bomb_reset"
+"targetname" "test_reset"
+"model" "*22"
+"origin" "75 2200 -78"
+"angles" "90 0 0"
+"StartDisabled" "0"
+}
+""")
+
+    def hull(self, send):
+        send("developer 1; mp_give_player_c4 0; mp_restartgame 1", 3)
+        send("setpos 0 2200 -116", .75)
+        send("setang 0 0 0")
+        send("jpeg sign 100")
+        send("ent_fire test_sign SetText TEST; ent_fire test_sign SetColor \"0 255 0\"; "
+             "ent_fire test_sign SetTextSize 12", .7)
+        send("jpeg updated 100")
+        send("ent_dump test_reset; ent_dump test_sign")
+        send("give weapon_c4", 1.5)
+        send("slot5", 1.35)
+        send("drop", .2)
+        send("setpos -75 2200 -116", 1.5)
+        send("ent_dump weapon_c4; setang 25 0 0")
+        send("jpeg reset 100")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["observer", "pings"])
+    parser.add_argument("case", choices=["observer", "pings", "entities"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     source, out = args.game.resolve(), args.output.resolve()
     if source == out or source in out.parents:
         parser.error("Keep output outside the game directory")
     out.mkdir(exist_ok=True, parents=True)
-    scenario = Observer("spectator", args.rate) if args.case == "observer" else Pings("doors", args.rate)
-    run(source, out, scenario=scenario)
+    scenario, name = {"observer": (Observer, "spectator"), "pings": (Pings, "doors"),
+                      "entities": (MapEntities, "hull")}[args.case]
+    run(source, out, scenario=scenario(name, args.rate))
