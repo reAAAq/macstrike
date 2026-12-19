@@ -836,8 +836,8 @@ public:
 		}
 
 		// Debug spew
-		TraceEmitSound( entindex, "EmitSound:  '%s' emitted as '%s' (ent %i)\n",
-			ep.m_pSoundName, params.soundname, entindex );
+		TraceEmitSound( entindex, "%f EmitSound:  '%s' emitted as '%s' (ent %i)\n",
+			gpGlobals->curtime, ep.m_pSoundName, params.soundname, entindex );
 
 
 		// Don't caption modulations to the sound
