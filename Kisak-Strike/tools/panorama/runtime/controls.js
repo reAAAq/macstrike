@@ -354,8 +354,12 @@ const Controls = {
             $('#MainMenuFullScreenBlackCoverPlaque').visible=false;
             $.DispatchEvent('CSGOShowMainMenu');
             this.requestSettings();
-            p.FindChildTraverse('MainMenuNavBarSettings').addEventListener('click',
-                ()=>this.requestSettings(),{capture:true});
+            p.FindChildTraverse('MainMenuNavBarSettings').addEventListener('click',()=>{
+                this.requestSettings();
+                // The layout requests keys once when built. A cached tab also
+                // needs to reflect binds changed while settings were closed.
+                if(document.getElementById('KeybdMouseSettings'))Host.send('bindings','');
+            },{capture:true});
         }
         if(p.paneltype==='CSGOBuyMenu')BuyWheel.open();
         if(p.paneltype==='CSGOTeamSelectMenu')$.DispatchEvent('CSGOShowTeamSelectMenu',true);
