@@ -8,10 +8,11 @@ const Controls = {
     setting(p,attrs) {
         const key=attrs.convar;
         const value=Host.state.settings?.[key];
-        const commit=number=>{
-            if(value==null || !Number.isFinite(number))return;
-            GameInterfaceAPI.SetSettingString(key,String(number));
-            Host.send('setting',key,{number});
+        const commit=(number,setting=key)=>{
+            if(Host.state.settings?.[setting]==null || !Number.isFinite(number))return;
+            Host.state.settings[setting]=String(number);
+            GameInterfaceAPI.SetSettingString(setting,String(number));
+            Host.send('setting',setting,{number});
         };
         if(p.paneltype==='CSGOSettingsEnumDropDown'){
             if(!key)return;
@@ -30,7 +31,14 @@ const Controls = {
                 display(select.selectedIndex);
                 commit(Number(select.value));
             });
-            display(Math.max(0,selected));
+            display(selected);
+            // A missing engine value is not the first entry in the list.
+            if(selected<0){
+                const empty=document.createElement('span');
+                empty.textContent='—';
+                p.append(empty);
+                select.addEventListener('change',()=>empty.remove(),{once:true});
+            }
             if(value!=null)p.append(select);
             else p.enabled=false;
             return;
@@ -38,19 +46,57 @@ const Controls = {
         p.BLoadLayout('layout/settings/settings_slider.xml');
         const title=p.FindChildTraverse('Title'), slider=p.FindChildTraverse('Slider');
         const field=p.FindChildTraverse('Value');
-        p.FindChildTraverse('Toggle').visible=false;
+        const toggle=p.FindChildTraverse('Toggle');
+        toggle.visible=false;
         title.text=attrs.text||'';
         const precision=Number(attrs.displayprecision||0);
         const percent=attrs.percentage==='true';
         const format=v=>percent?Math.round(v*100)+'%':Number(v).toFixed(precision);
         const input=document.createElement('input');
-        Object.assign(input,{type:'range',min:attrs.min,max:attrs.max,
+        Object.assign(input,{type:'range',min:key==='cl_crosshair_outlinethickness'?'0.1':attrs.min,max:attrs.max,
             step:percent?'0.01':String(Math.pow(10,-precision)),value:value??attrs.min,disabled:value==null});
         input.setAttribute('aria-label',title.text);
         slider.append(input);
-        field.text=value==null?'—':format(value);
-        input.addEventListener('input',()=>field.text=format(input.value));
-        input.addEventListener('change',()=>commit(input.valueAsNumber));
+        if(value==null){
+            p.enabled=false;
+            field.text='—';
+            return;
+        }
+        const edit=document.createElement('input');
+        edit.type='text';
+        edit.inputMode='decimal';
+        edit.setAttribute('aria-label',key);
+        field.append(edit);
+        const refresh=()=>edit.value=format(input.value);
+        const apply=()=>{refresh();commit(input.valueAsNumber);};
+        input.addEventListener('input',refresh);
+        input.addEventListener('change',apply);
+        edit.addEventListener('focus',()=>edit.select());
+        edit.addEventListener('keydown',event=>{
+            event.stopPropagation();
+            if(event.key==='Escape')refresh();
+            if(event.key==='Enter'||event.key==='Escape')edit.blur();
+        });
+        edit.addEventListener('blur',()=>{
+            const raw=edit.value.trim().replace(/[%％]$/,'');
+            const n=Number(raw)/(percent?100:1);
+            if(!raw||!Number.isFinite(n)||edit.value===format(input.value))return refresh();
+            // The range input applies the same min, max and step to typed values.
+            input.value=String(n);
+            apply();
+        });
+        refresh();
+        const flag=attrs.toggleconvar;
+        if(flag && Host.state.settings[flag]!=null){
+            const box=document.createElement('input');
+            box.type='checkbox';
+            box.checked=Number(Host.state.settings[flag])!==0;
+            box.setAttribute('aria-label',flag);
+            const sync=()=>input.disabled=edit.disabled=!box.checked;
+            box.addEventListener('change',()=>{sync();commit(Number(box.checked),flag);});
+            slider.before(box);
+            sync();
+        }
     },
     progress(percent,ready){
         $('#ProgressBar').value=percent/100;

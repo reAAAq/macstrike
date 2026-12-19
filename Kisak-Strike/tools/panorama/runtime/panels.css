@@ -72,3 +72,18 @@ p-slider > input {grid-area:1/1;width:100%;margin:0;pointer-events:auto;align-se
 .radial-button[disabled] { cursor:default; }
 .buywheel-cant-afford #ItemPrice { color:#ff7974; }
 .buywheel-cant-afford #ItemIcon { opacity:.65; }
+
+/* The slider layout has a single row wrapper. Its percentage widths must be
+   resolved against the whole setting row, independent of the title length. */
+p-csgosettingsslider > p-panel { width:100%; align-items:center; }
+p-csgosettingsslider input, p-csgosettingsenumdropdown select { pointer-events:auto; accent-color:#abdbf2; }
+p-csgosettingsslider input[type=range] { cursor:ew-resize; height:28px; }
+p-csgosettingsslider input[type=checkbox] { width:20px; height:20px; margin:0 12px; cursor:pointer; }
+p-csgosettingsslider #Value { padding:0; }
+p-csgosettingsslider #Value input { box-sizing:border-box; width:100%; min-width:0; padding:4px 0;
+    color:inherit; font:inherit; text-align:center; background:#10182045; border:0; user-select:text; }
+p-csgosettingsslider #Value input:focus { outline:2px solid #a5d7ed; background:#101820b0; }
+p-csgosettingsslider[disabled], p-csgosettingsenumdropdown[disabled] { opacity:.55; cursor:default; }
+p-csgosettingsenumdropdown:not([disabled]):has(> select)::after,
+p-dropdown:has(> select)::after { content:""; width:8px; height:8px; position:absolute; right:12px;
+    align-self:center; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
