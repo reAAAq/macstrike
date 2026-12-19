@@ -540,8 +540,10 @@ IMPLEMENT_SERVERCLASS_ST( CCSPlayer, DT_CSPlayer )
 	SendPropInt( SENDINFO( m_iPlayerState ), Q_log2( NUM_PLAYER_STATES )+1, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_unTotalRoundDamageDealt ) ),
 	SendPropEHandle( SENDINFO( m_hPlayerPing ) ),
-	SendPropArray3( SENDINFO_ARRAY3( m_vecPlayerPatchEconIndices ), SendPropInt( SENDINFO_ARRAY( m_vecPlayerPatchEconIndices ), 32, SPROP_UNSIGNED ) ),
 	SendPropInt( SENDINFO( m_nHeavyAssaultSuitCooldownRemaining ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_vecPlayerPatchEconIndices ), SendPropInt( SENDINFO_ARRAY( m_vecPlayerPatchEconIndices ), 32, SPROP_UNSIGNED ) ),
+	SendPropBool( SENDINFO( m_bHideTargetID ) ),
+	SendPropInt( SENDINFO( m_iBlockingUseActionInProgress ), 5, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_iAccount ), 16, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_iStartAccount ), 16, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_totalHitsOnServer ), 8, SPROP_UNSIGNED ),
@@ -1547,6 +1549,10 @@ void CCSPlayer::Spawn()
 		GiveNamedItem( "item_heavyassaultsuit" );
 	}
 	UpdateInventory( false );
+	// Both classic recordings have no blocking-use state, including during
+	// a plant or defuse. Those retain their independent progress fields.
+	m_iBlockingUseActionInProgress = 0;
+	m_bHideTargetID = false;
 	const uint32 quest = GetActiveQuestID();
 	m_unActiveQuestId = quest <= 0xffff ? quest : 0;
 	COMPILE_TIME_ASSERT( LOADOUT_POSITION_COUNT == CS_LOADOUT_SLOTS );

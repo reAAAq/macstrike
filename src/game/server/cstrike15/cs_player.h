@@ -1264,8 +1264,10 @@ public:
 	CNetworkVar( int, m_unTotalRoundDamageDealt );
 	friend class CPlayerPing;
 	CNetworkHandle( CBaseEntity, m_hPlayerPing );
-	CNetworkArray( uint32, m_vecPlayerPatchEconIndices, 5 );
 	CNetworkVar( int, m_nHeavyAssaultSuitCooldownRemaining );
+	CNetworkArray( uint32, m_vecPlayerPatchEconIndices, 5 );
+	CNetworkVar( bool, m_bHideTargetID );
+	CNetworkVar( int, m_iBlockingUseActionInProgress );
 	CNetworkVar( int, m_iAccount );	// How much cash this player has.
 	int m_iAccountMoneyEarnedForNextRound;	// How much of this player's cash cannot be used during this round (kill rewards, suicide rewards, etc.)
 	CNetworkVar( int, m_iStartAccount );	// How much cash this player started the round with

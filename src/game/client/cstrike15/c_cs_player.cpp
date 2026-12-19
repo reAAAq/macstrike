@@ -1527,8 +1527,10 @@ IMPLEMENT_CLIENTCLASS_DT( C_CSPlayer, DT_CSPlayer, CCSPlayer )
 	RecvPropInt( RECVINFO( m_iPlayerState ) ),
 	RecvPropInt( RECVINFO( m_unTotalRoundDamageDealt ) ),
 	RecvPropEHandle( RECVINFO( m_hPlayerPing ) ),
-	RecvPropArray3( RECVINFO_ARRAY( m_vecPlayerPatchEconIndices ), RecvPropInt( RECVINFO( m_vecPlayerPatchEconIndices[0] ) ) ),
 	RecvPropInt( RECVINFO( m_nHeavyAssaultSuitCooldownRemaining ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_vecPlayerPatchEconIndices ), RecvPropInt( RECVINFO( m_vecPlayerPatchEconIndices[0] ) ) ),
+	RecvPropBool( RECVINFO( m_bHideTargetID ) ),
+	RecvPropInt( RECVINFO( m_iBlockingUseActionInProgress ) ),
 	RecvPropInt( RECVINFO( m_iAccount ) ),
 	RecvPropInt( RECVINFO( m_iStartAccount ) ),
 	RecvPropInt( RECVINFO( m_totalHitsOnServer ) ),
@@ -4045,7 +4047,7 @@ void C_CSPlayer::VPhysicsUpdate( IPhysicsObject *pPhysics )
 
 int C_CSPlayer::GetIDTarget() const
 {
-	if ( !m_delayTargetIDTimer.IsElapsed() )
+	if ( m_bHideTargetID || !m_delayTargetIDTimer.IsElapsed() )
 		return 0;
 
 	if ( m_iIDEntIndex )
@@ -5615,8 +5617,8 @@ void C_CSPlayer::UpdateIDTarget()
 	// Clear old target and find a new one
 	m_iIDEntIndex = 0;
 
-	// don't show IDs if mp_playerid == 2
-	if ( mp_playerid.GetInt() == 2 )
+	// The player flag also suppresses the held ID between two traces.
+	if ( m_bHideTargetID || mp_playerid.GetInt() == 2 )
 		return;
 
 	//Check how much of a screen fade we have.

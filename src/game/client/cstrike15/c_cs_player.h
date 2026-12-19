@@ -895,8 +895,10 @@ private:
 
 	int m_unTotalRoundDamageDealt;
 	EHANDLE m_hPlayerPing;
-	uint32 m_vecPlayerPatchEconIndices[5];
 	int m_nHeavyAssaultSuitCooldownRemaining;
+	uint32 m_vecPlayerPatchEconIndices[5];
+	bool m_bHideTargetID;
+	int m_iBlockingUseActionInProgress;
 	int		m_iAccount;	
 	bool	m_bHasHelmet;
 	bool	m_bHasHeavyArmor;
