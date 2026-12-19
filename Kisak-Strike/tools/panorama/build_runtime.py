@@ -2,6 +2,8 @@
 """Stage locally installed Panorama source, UI images and studio data for WebKit."""
 import argparse
 import json
+import io
+from PIL import Image
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -50,6 +52,26 @@ def script(out, name, symbol, obj):
     publish(out / name, ("window." + symbol + "=" + raw + ";\n").encode())
 
 
+def overviews(game, out, maps, assets):
+    root = game / "resource/overviews"
+    metadata = {}
+    (out / "overviews").mkdir(exist_ok=True)
+    for level in maps:
+        dds = root / (level + "_radar.dds")
+        config = root / (level + ".txt")
+        if not dds.is_file() or not config.is_file():
+            continue
+        raw = config.read_text("utf-8-sig", errors="replace")
+        metadata[level] = dict(re.findall(r'"(\w+_[xy])"\s+"([0-9.]+)"', raw))
+        with Image.open(dds) as radar:
+            encoded = io.BytesIO()
+            radar.save(encoded, "PNG")
+        path = "overviews/" + level + ".png"
+        publish(out / path, encoded.getvalue())
+        assets["file://{images_overviews}/" + dds.name] = path
+    return metadata
+
+
 def build(game, out, quick=False):
     out.mkdir(exist_ok=True, parents=True)
     if not quick:
@@ -73,7 +95,8 @@ def build(game, out, quick=False):
             publish(path, images.read(key))
             assets[key.lower()] = "images/" + key
         models = Preview(archive, out / "models").build()
-        metadata = dict(images=assets, maps=maps, models=models)
+        metadata = dict(images=assets, maps=maps, models=models,
+                        overviews=overviews(game, out, maps, assets))
         script(out, "assets.js", "PanoramaAssets", metadata)
         print(f"{len(sources)} code entries, {len(assets)} images, {len(models['tracks'])} studio tracks")
     elif not (out / "assets.js").exists():

@@ -79,6 +79,8 @@ const Host = (() => {
         if(!this.img) {
             this.img=document.createElement('img');
             this.img.draggable=false;
+            this.img.onload=()=>dispatch('ImageLoaded',this);
+            this.img.onerror=()=>dispatch('ImageFailedLoad',this);
             this.img.alt='';
             if(this.getAttribute('scaling')?.includes('cover'))this.img.style.objectFit='cover';
             this.append(this.img);
@@ -101,6 +103,14 @@ const Host = (() => {
         const p=document.createElement('p-'+type.toLowerCase());
         p.dataset.panel=type;
         p.paneltype=type;
+        // Panorama exposes position as three space-separated offsets.
+        Object.defineProperty(p.style,'position',{
+            get:()=>p.style.getPropertyValue('position'),
+            set:value=>{
+                const [x,y]=value.split(/\s+/);
+                p.style.setProperty('--x',x);p.style.setProperty('--y',y||'0px');
+            }
+        });
         p.id=id||'';
         p.scope=scope || p;
         p.vars={};
@@ -121,7 +131,7 @@ const Host = (() => {
             MoveChildBefore:(p1,p2)=>p.insertBefore(p1,p2),
             MoveChildAfter:(p1,p2)=>p.insertBefore(p1,p2?.nextSibling),
             SetReadyForDisplay:v=>p.hidden=!v,
-            RemoveAndDeleteChildren:()=>p.replaceChildren(),
+            RemoveAndDeleteChildren:()=>p.Children().forEach(child=>child.remove()),
             DeleteAsync:delay=>setTimeout(()=>p.remove(),1000*delay),
             SetParent:el=>el.append(p),
             AddClass:c=>p.classList.add(c), RemoveClass:c=>p.classList.remove(c),
@@ -131,6 +141,7 @@ const Host = (() => {
             SwitchClass(group,c){if(data[group])p.RemoveClass(data[group]);data[group]=c;if(c)p.AddClass(c);},
             SetFocus(){p.tabIndex=-1;p.focus({preventScroll:true});},
             SetSelected(v){p.checked=!!v;p.SetHasClass('Selected',v);},
+            SetLocalizationString:s=>p.text=s,SetProceduralTextThatIPromiseIsLocalizedAndEscaped:s=>p.text=s,
             SetPanelEvent:bind,SetImage:setImage,SetDefaultImage(src){p.setAttribute('defaultsrc',src);p.SetImage(src);},
             SetDialogVariable:variable,SetDialogVariableInt:variable,SetDialogVariableFloat:variable,
             SetDialogVariableLocString(name,v){variable.call(p,name,localize(v,p));},
@@ -177,6 +188,12 @@ const Host = (() => {
         }
         if(type==='RadioButton' && attrs.group)p.group=attrs.group;
         if(type==='Label')p.text=attrs.text||'';
+        if(type==='ProgressBar'){
+            const bar=create('Panel',p,'',{class:'ProgressBarLeft'},p.scope);
+            bar.style.height='100%';
+            Object.defineProperty(p,'value',{set:v=>bar.style.width=(100*Math.max(0,Math.min(1,v)))+'%'});
+            p.value=0;
+        }
         if(type==='TextButton')create('Label',p,'',{text:attrs.text||''},p.scope);
         if(type==='DropDown'){
             p.GetSelected=()=>p.selection||p.GetChild(0)||null;

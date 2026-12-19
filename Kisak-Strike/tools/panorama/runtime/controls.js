@@ -5,6 +5,24 @@ function countdown(p,seconds) {
 }
 
 const Controls = {
+    progress(percent,ready){
+        $('#ProgressBar').value=percent/100;
+        $('#ProgressStatusText').text=ready?'#SFUI_Continue':'#SFUI_LOADING';
+        this.canJoin=ready;
+    },
+    loading(){
+        const {map,cvars={}}=Host.state;
+        const type=Object.keys(GameModes.gameTypes).find(t=>GameModes.gameTypes[t].value===cvars.game_type)||'classic';
+        const modes=GameModes.gameTypes[type].gameModes;
+        const mode=Object.keys(modes).find(m=>modes[m].value===cvars.game_mode)||Object.keys(modes)[0];
+        const info=modes[mode];
+        $.DispatchEvent('QueueConnectToServer');
+        $.DispatchEvent('PopulateLoadingScreen',map,'',$.Localize(info.nameID),type,mode,$.Localize(info.descID));
+        $.DispatchEvent('OnMapConfigLoaded',PanoramaAssets.overviews?.[map]||{});
+        $('#LoadingSecondaryProgressContainer').visible=false;
+        this.progress(0,false);
+        addEventListener('click',()=>this.key('key_enter'));
+    },
     update(seconds,cash){
         if(Host.state.page==='buymenu'){
             countdown($('#Countdown'),seconds);
@@ -23,6 +41,7 @@ const Controls = {
         });
     },
     open(p) {
+        if(Host.state.page==='loadingscreen')this.loading();
         if(p.paneltype==='CSGOMainMenu') {
             $('#MainMenuFullScreenBlackCoverPlaque').visible=false;
             window.MainMenu?.OnInitFadeUp();
@@ -34,6 +53,11 @@ const Controls = {
         this.update(Host.state.seconds??-1,Host.state.cash||0);
     },
     key(name) {
+        if(Host.state.page==='loadingscreen'){
+            if(this.canJoin && (name==='key_enter'||name==='key_space'))Host.send('close','loadingscreen');
+            return;
+        }
+        if(Host.state.page==='mainmenu' && name==='key_escape')return MainMenu.OnEscapeKeyPressed();
         if(Host.state.page==='buymenu'){
             if(/^key_[1-6]$/.test(name))return BuyWheel.activate(Number(name.slice(-1))-1);
             if(name==='key_escape'||name==='key_b')return BuyWheel.back();
