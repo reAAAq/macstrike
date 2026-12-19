@@ -17,11 +17,17 @@ namespace SourcePanorama
     extern const SettingRange videoOptions[NumVideoOptions];
     struct Setting { const char *name; float value, defaultValue; };
     struct KeyBinding { const char *action; char key[32], joystick[32]; };
-    struct State
+    struct Roster
+    {
+        int local, team, count;
+        Player players[128];
+    };
+    void ReadRoster( Roster &roster );
+    struct State : Roster
     {
         Page page;
         const unsigned char *backbuffer;
-        int local, team, count, itemCount, seconds, cash;
+        int itemCount, seconds, cash;
         char language[64], map[128], game[1024], background[64];
         int gameType, gameMode, roundTime, fragLimit, maxRounds;
         char autobuy[32], rebuy[32], cancel[32], donate[32];
@@ -32,7 +38,6 @@ namespace SourcePanorama
         Setting settings[64];
         int numVideo;
         Setting video[NumVideoOptions];
-        Player players[128];
         Item items[64];
     };
     struct Action

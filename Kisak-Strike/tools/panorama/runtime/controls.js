@@ -325,6 +325,16 @@ const Controls = {
         this.progress(0,false);
         addEventListener('click',()=>this.key('key_enter'));
     },
+    updateRoster({players,local,team}){
+        if(Host.state.page!=='teamselectmenu')return;
+        Object.assign(Host.state,{players,local,team});
+        // The layout sets names and avatars only on creation. Slots can
+        // change owners even when the player count stays the same.
+        for(const list of document.querySelectorAll('.team-select-list__teammates'))
+            list.RemoveAndDeleteChildren();
+        $.DispatchEvent('PlayerTeamChanged');
+        $.DispatchEvent('ServerForcingTeamJoin');
+    },
     update(seconds,cash,items){
         if(Host.state.page==='buymenu'){
             countdown($('#Countdown'),seconds);

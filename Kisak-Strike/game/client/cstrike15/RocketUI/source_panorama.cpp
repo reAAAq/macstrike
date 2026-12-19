@@ -206,6 +206,27 @@ bool Enabled()
         g_pFullFileSystem->FileExists( "rocketui/legacy/index.html", "GAME" );
 }
 
+void ReadRoster( Roster &state )
+{
+    state.local = engine->GetLocalPlayer();
+    if( auto *local = C_CSPlayer::GetLocalCSPlayer() )
+    {
+        state.team = local->GetTeamNumber();
+    }
+    if( auto *gr = GetCSResources() )
+    {
+        for( int i = 1; i <= gpGlobals->maxClients && state.count < ARRAYSIZE( state.players ); ++i )
+        {
+            if( !gr->IsConnected( i ) ) continue;
+            auto &p = state.players[state.count++];
+            p.id = i;
+            p.team = gr->GetTeam( i );
+            p.bot = gr->IsFakePlayer( i );
+            V_strncpy( p.name, gr->GetPlayerName( i ), sizeof( p.name ) );
+        }
+    }
+}
+
 bool Show( Page page, const char *level )
 {
     if( !Enabled() )
@@ -248,24 +269,8 @@ bool Show( Page page, const char *level )
     else
     {
         V_strncpy( state.map, engine->GetLevelNameShort(), sizeof( state.map ) );
-        state.local = engine->GetLocalPlayer();
-        if( auto *local = C_CSPlayer::GetLocalCSPlayer() )
-        {
-            state.team = local->GetTeamNumber();
-            state.seconds = TeamSeconds( local );
-        }
-        if( auto *gr = GetCSResources() )
-        {
-            for( int i = 1; i <= gpGlobals->maxClients && state.count < ARRAYSIZE( state.players ); ++i )
-            {
-                if( !gr->IsConnected( i ) ) continue;
-                auto &p = state.players[state.count++];
-                p.id = i;
-                p.team = gr->GetTeam( i );
-                p.bot = gr->IsFakePlayer( i );
-                V_strncpy( p.name, gr->GetPlayerName( i ), sizeof( p.name ) );
-            }
-        }
+        ReadRoster( state );
+        state.seconds = TeamSeconds( C_CSPlayer::GetLocalCSPlayer() );
         if( page == Buy )
         {
             Binding( "autobuy", state.autobuy );

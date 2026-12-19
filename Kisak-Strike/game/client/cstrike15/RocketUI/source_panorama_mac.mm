@@ -7,6 +7,8 @@ using namespace SourcePanorama;
 static WKWebView *surface;
 static Page active;
 static int previousTime, previousCash;
+static NSDictionary *lastRoster;
+static NSTimeInterval nextRosterCheck;
 static int percent;
 static bool levelReady, documentReady, homeShown, openSettings;
 static NSMutableArray<NSDictionary *> *pending;
@@ -86,13 +88,20 @@ static NSString *Backbuffer(const State &s)
     return data ? [@"data:image/jpeg;base64," stringByAppendingString:[data base64EncodedStringWithOptions:0]] : @"";
 }
 
-static NSString *StateJSON(const State &s)
+static NSDictionary *RosterData(const Roster &s)
 {
     NSMutableArray *players = [NSMutableArray array];
     for (int i=0; i<s.count; ++i) {
         const Player &p = s.players[i];
         [players addObject:@{@"id":@(p.id),@"team":@(p.team),@"bot":@(p.bot),@"name":String(p.name)}];
     }
+    return @{@"players":players, @"team":@(s.team), @"local":@(s.local)};
+}
+
+static NSString *StateJSON(const State &s)
+{
+    NSDictionary *roster = RosterData(s);
+    if (s.page == Teams) lastRoster = roster;
     NSMutableDictionary *settings = [NSMutableDictionary dictionary];
     NSMutableDictionary *defaults = [NSMutableDictionary dictionary];
     for (int i=0; i<s.numSettings; ++i) {
@@ -113,7 +122,7 @@ static NSString *StateJSON(const State &s)
             @"EffectDetail":@(s.effects),@"ShaderDetail":@(s.shaders),
             @"MatQueueMode":@(s.queueMode),@"FXAA":@(int(s.fxaa)),
             @"VSync":@(s.vsync),@"ColorMode":@(int(s.tv)),@"MotionBlur":@(int(s.motionBlur))},
-        @"local":@(s.local),@"players":players,@"map":String(s.map),@"items":BuyItems(s),
+        @"local":@(s.local),@"players":roster[@"players"],@"map":String(s.map),@"items":BuyItems(s),
         @"cash":@(s.cash),@"seconds":@(s.seconds),
         @"bindings":@{@"bind_cancelselect":String(s.cancel),@"bind_rebuy":String(s.rebuy),
             @"bind_autobuy":String(s.autobuy),@"buywheel_donate_key":String(s.donate)},
@@ -131,6 +140,8 @@ void SourcePanorama::Dismiss(Page page)
     [surface.configuration.userContentController removeScriptMessageHandlerForName:@"panorama"];
     [surface stopLoading];
     [surface removeFromSuperview];
+    lastRoster = nil;
+    nextRosterCheck = 0;
     pending = nil;
     surface = nil;
     active = None;
@@ -247,6 +258,20 @@ void SourcePanorama::UpdateBindings(const KeyBinding *bindings, int count)
 void SourcePanorama::Update(int seconds, int cash)
 {
     if (!surface || surface.loading || !documentReady) return;
+    if (active == Teams && CFAbsoluteTimeGetCurrent() >= nextRosterCheck) {
+        // Read while this page is visible, including after the timer stops.
+        nextRosterCheck = CFAbsoluteTimeGetCurrent() + .25;
+        Roster current{};
+        ReadRoster(current);
+        NSDictionary *roster = RosterData(current);
+        if (![roster isEqual:lastRoster]) {
+            lastRoster = roster;
+            NSData *payload = [NSJSONSerialization dataWithJSONObject:roster options:0 error:nil];
+            NSString *json = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
+            [surface evaluateJavaScript:[NSString stringWithFormat:@"Controls.updateRoster(%@)",json]
+                      completionHandler:nil];
+        }
+    }
     const bool refresh = active == Buy && BuyItemsDirty();
     if (!refresh && seconds == previousTime && cash == previousCash) return;
     previousTime = seconds;
