@@ -87,7 +87,7 @@ void Frame()
 }
 }
 
-CON_COMMAND( pano_snapshot, "Save the current source menu as screenshots/source_<page>.png" )
+CON_COMMAND( pano_snapshot, "Save the current source menu as screenshots/source_<page>.tiff" )
 {
     SourcePanorama::Snapshot( engine->GetGameDirectory() );
 }

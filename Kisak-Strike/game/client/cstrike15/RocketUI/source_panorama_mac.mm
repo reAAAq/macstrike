@@ -10,6 +10,10 @@ static NSMutableArray<NSDictionary *> *pending;
 static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymenu" };
 
 @interface SourcePanelHost : NSObject<WKScriptMessageHandler,WKNavigationDelegate>
+@property(nonatomic,copy) NSURL *entry;
+@end
+
+@interface SourcePanelHost ()
 @end
 @implementation SourcePanelHost
 - (void)userContentController:(WKUserContentController *)sender didReceiveScriptMessage:(WKScriptMessage *)msg
@@ -30,7 +34,9 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         decisionHandler:(void (^)(WKNavigationActionPolicy))decision
 {
     // One initial local document, no external pages or user navigations.
-    decision(!view.URL && action.request.URL.isFileURL && action.targetFrame.mainFrame ?
+    const BOOL authorized = self.entry && [action.request.URL isEqual:self.entry] && action.targetFrame.mainFrame;
+    if (authorized) self.entry = nil;
+    decision(authorized ?
         WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
 }
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)view
@@ -97,6 +103,7 @@ bool SourcePanorama::Present(const State &s)
         active = s.page;
         NSView *parent = window.contentView;
         surface = [[WKWebView alloc] initWithFrame:parent.bounds configuration:config];
+        host.entry = entry;
         surface.navigationDelegate = host;
         surface.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
         [parent addSubview:surface positioned:NSWindowAbove relativeTo:nil];
@@ -136,11 +143,10 @@ void SourcePanorama::Snapshot(const char *directory)
 {
     if (!surface) return;
     NSString *file = [String(directory) stringByAppendingPathComponent:
-        [NSString stringWithFormat:@"screenshots/source_%@.png",names[active]]];
+        [NSString stringWithFormat:@"screenshots/source_%@.tiff",names[active]]];
     [surface takeSnapshotWithConfiguration:nil completionHandler:^(NSImage *image, NSError *error) {
-        NSBitmapImageRep *rep = image ? [NSBitmapImageRep imageRepWithData:image.TIFFRepresentation] : nil;
-        NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
-        if ([png writeToFile:file atomically:YES]) fprintf(stderr,"[Panorama] saved %s\n",file.UTF8String);
+        // Source exports its own PNG symbols. Stay out of ImageIO's PNG writer.
+        if ([image.TIFFRepresentation writeToFile:file atomically:YES]) fprintf(stderr,"[Panorama] saved %s\n",file.UTF8String);
         else fprintf(stderr,"[Panorama] snapshot failed %s\n",error.localizedDescription.UTF8String ?: "");
     }];
 }
