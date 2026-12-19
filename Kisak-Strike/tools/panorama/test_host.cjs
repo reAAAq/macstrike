@@ -110,6 +110,15 @@ async function exercise(browser,site,width,language,aspect) {
     await page.waitForFunction(()=>document.querySelector('#GameSettings.Active .vscroll')?.scrollTop>0);
     await key('Escape');
     await click('MainMenuNavBarWatch');
+    await click('WatchNavBarButtonLive');
+    await page.locator('#JsLive #id-list-message-container').waitFor();
+    await page.locator('p-radiobutton[group="WatchNavBar"][id=""]').first().click();
+    await page.locator('#JsDownloaded #id-list-message-container').waitFor();
+    await click('WatchNavBarButtonEvents');
+    await page.locator('#JsEvents #id-no-live-matches-notice').waitFor();
+    await page.locator('#JsEvents p-button.eventsched-controls__hltv').click();
+    await dialog.waitFor();
+    await key('Escape');
     await click('WatchNavBarButtonTournaments');
     assert.equal(await page.locator('#other-tournaments > [id^=Tournament_]').count(),19);
     const paris=page.locator('#Tournament_21');

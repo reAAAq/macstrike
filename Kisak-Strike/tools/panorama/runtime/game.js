@@ -107,9 +107,11 @@ const Game = (()=>{
         if(item)UiToolkitAPI.ShowGenericPopup(item.title,item.date+'\n\n'+item.description.trim(),'');
         else if(/73EF-08A3-0935-6369/i.test(link))
             UiToolkitAPI.ShowGenericPopup('#SFUI_LoginLicenseAssist_UnsupportedTitle','#SFUI_LoginLicenseAssist_UnsupportedText','');
-        else Host.log('Steam overlay unavailable',link);
+        else if(/^https?:\/\//i.test(link))
+            UiToolkitAPI.ShowGenericPopup('#SFUI_SteamConnectionErrorTitle',
+                $.Localize('#SFUI_Steam_Error_LinkUnexpected')+'\n\n'+link,'');
     }
-    window.SteamOverlayAPI={IsEnabled:()=>false,OpenURL:showOfflineLink,OpenUrlInOverlayOrExternalBrowser:showOfflineLink};
+    window.SteamOverlayAPI={IsEnabled:()=>false,OpenURL:showOfflineLink,OpenExternalBrowserURL:showOfflineLink,OpenUrlInOverlayOrExternalBrowser:showOfflineLink};
     window.BlogAPI={RequestRSSFeed(){
         const feed=window.PanoramaNews;
         if(!feed?.items.length)return;

@@ -268,6 +268,13 @@ const Host = (() => {
         const p=create(node.tagName,parent,attrs.id,attrs,scope);
         for(const child of node.children)inflate(child,p,p.scope);
         if(p.paneltype==='DropDown')p.SetSelected('');
+        if(p.paneltype==='Frame' && p.id==='JsEvents'){
+            p.BLoadLayout(attrs.src);
+            // The offline coordinator never pushes a schedule. Use the
+            // package's own empty message in the event list.
+            $.CreatePanel('Label',p.querySelector('.eventsched-master'),'id-no-live-matches-notice',
+                {text:'#eventsched_no_live_matches',class:'stratum-font horizontal-center vertical-center'});
+        }
         if(p.id==='other-tournaments'){
             p.addEventListener('wheel',e=>{
                 if(Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
