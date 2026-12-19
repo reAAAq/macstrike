@@ -1857,6 +1857,10 @@ void CCSPlayer::FireBullet(
 		}
 #endif
 
+		// Shock damage applies only at the first impact, even on glass and grates.
+		if ( iDamageType & DMG_SHOCK )
+			break;
+
 		// [dkorus] note: values are changed inside of HandleBulletPenetration
 		bool bulletStopped = HandleBulletPenetration( flPenetration, iEnterMaterial, hitGrate, tr, vecDir, pSurfaceData, flPenetrationModifier,
 			flDamageModifier, bDoEffects, iDamageType, flPenetrationPower, nPenetrationCount, vecSrc, flDistance,
