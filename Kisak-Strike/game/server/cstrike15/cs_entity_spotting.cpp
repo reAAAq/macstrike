@@ -252,9 +252,11 @@ public:
 		if (doTrace && csPlayerSpotter)
 		{
 			trace_t tr;
+			// Nuke doorways have opaque nodraw brushes for lighting. Use
+			// visibility rules for those brushes but still trace the door leaf.
 			CTraceFilterSkipTwoEntities filter( spotter, m_targetEntity, COLLISION_GROUP_DEBRIS );
 			UTIL_TraceLine( eye, m_target,
-				(CONTENTS_OPAQUE|CONTENTS_SOLID|CONTENTS_MOVEABLE|CONTENTS_DEBRIS|MASK_OPAQUE_AND_NPCS), &filter, &tr );
+				MASK_VISIBLE_AND_NPCS | CONTENTS_DEBRIS, &filter, &tr );
 
 			if ( tr.fraction == 1.0f && TheCSBots()->IsLineBlockedBySmoke( eye, m_target, 1.0f ) == false )
 			{
