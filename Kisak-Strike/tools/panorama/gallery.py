@@ -25,6 +25,10 @@ SCREENS = (
     ("source_rifles.png", "步枪", "CT 步枪分类和价格"),
     ("source_details.png", "武器预览", "选中 AUG，查看弹药和武器数据"),
     ("legacy_purchase.jpg", "购买后", "第一人称视角和顶部计分板"),
+    ("legacy_pause.jpg", "暂停菜单", "打开离线对局的暂停菜单"),
+    ("legacy_controls.jpg", "局内设置", "视频、雷达、HUD 和帧率选项"),
+    ("legacy_pause_return.jpg", "返回暂停菜单", "关闭设置后只有暂停菜单接收输入"),
+    ("legacy_console.jpg", "开发者控制台", "退出暂停菜单后在游戏内打开控制台"),
     ("legacy_compact.jpg", "紧凑 HUD", "缩放到 0.70，队伍人数移到底部"),
     ("source_return.png", "回到主菜单", "断开本地对局后重新加载首页"),
 )
@@ -32,7 +36,8 @@ SCREENS = (
 
 def collect(source, output, before=None):
     optional = {"source_news.png", "source_welcome.png", "source_watch.png", "source_video.png",
-                "source_controller.png", "source_wingman.png", "source_desktop.png"}
+                "source_controller.png", "source_wingman.png", "source_desktop.png",
+                "legacy_pause.jpg", "legacy_controls.jpg", "legacy_pause_return.jpg", "legacy_console.jpg"}
     screens = [screen for screen in SCREENS if screen[0] not in optional
                or (source / screen[0]).is_file()]
     for filename, _, _ in screens:
