@@ -1499,8 +1499,8 @@ void BotChatterInterface::Reset( void )
  */
 void BotChatterInterface::AddStatement( BotStatement *statement, bool mustAdd )
 {
-	// don't add statements if bot chatter is shut off
-	if (GetVerbosity() == OFF)
+	// Do not queue warmup callouts for playback after the first freeze time.
+	if ( GetVerbosity() == OFF || ( CSGameRules() && CSGameRules()->IsWarmupPeriod() ) )
 	{
 		delete statement;
 		return;	
