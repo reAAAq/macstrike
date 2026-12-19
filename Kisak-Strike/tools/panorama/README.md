@@ -20,6 +20,8 @@ tools/panorama/play.command
 
 `play.command` 以简体中文、Metal 异步呈现和 1280×800 窗口启动离线主菜单。也可以用 `../scripts/play_csgo.sh de_dust2 10` 直接进图，控制台执行 `disconnect` 返回主菜单。替换动态库后需重启客户端。
 
+内屏高刷新率测试可双击 [play_promotion.command](play_promotion.command)。它选择无边框桌面全屏，按 1280×800 渲染并请求 120 Hz，不修改系统刷新率。使用前确认游戏内垂直同步已关、SDL 选择内屏。需要 macOS 14 或更高版本才能启用独立显示线程，低版本使用原来的异步预取。详见 [Metal 实测与复验步骤](../../tometal/README.md#display-linked-presentation-on-macos-14-and-later)。
+
 `build_runtime.py` 将本地资源写到 `../game/csgo/rocketui/legacy/`。本机缓存约 282 MiB。更新资源包或安装地图后重新运行构建。只改运行环境脚本时可加 `--host-only`。构建过程不联网。可另行执行以下命令，从 Steam 公开接口缓存 2023 年 8 月两条新闻，供首页原脚本读取。
 
 ```sh

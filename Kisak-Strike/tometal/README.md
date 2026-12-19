@@ -18,6 +18,85 @@ The standalone test checks matrix register indices for relative addressing and a
 
 The benchmark enters a local match, waits for nine bots, checks each camera position and samples three views for four seconds each. Bot spawn positions can vary between launches. Screenshots are taken before the timed section.
 
+## Display-linked presentation on macOS 14 and later
+
+With VSync off, `-metal_display_link` runs a dedicated Core Animation display link
+on a worker thread and requests 120 Hz. Set `-metal_display_hz N` to choose another
+target. Core Animation decides the actual cadence. Older systems or failed link
+initialization use drawable prefetch. The ordinary VSync path is unchanged.
+
+The scene queue copies its result into a private BGRA texture before it can reuse
+the D3D back buffer. The pool contains five slots. Only successful GPU completions
+publish a snapshot. Each display callback takes at most one previously unseen
+frame and scales it onto the supplied drawable using a second command queue.
+A texture stays reserved through the end of that GPU copy. The renderer skips a
+snapshot if every slot is busy. It never waits for a display callback.
+
+For the built-in ProMotion panel, open `Kisak-Strike/tools/panorama/play_promotion.command`.
+This selects desktop fullscreen without switching the display mode. The ordinary
+`play.command` still uses windowed drawable prefetch. The launcher uses the
+saved SDL display selection. Verify the window is on the intended screen.
+
+### Repeat the Mirage benchmark
+
+Run from the Kisak-Strike repository with the local Panorama prerequisites installed.
+Keep the game in the foreground, leave ProMotion on and use `mat_vsync 0`.
+The test uses an isolated game copy, a 1280×800 back buffer, nine bots, a
+300 FPS engine cap and two 12-second turns by default. Bots are frozen for the
+first turn and active for the second. Use `--active-seconds` for a longer
+second turn. The test disables audio and closes its own process.
+
+```sh
+b=build-client-arm64
+py="$b/pano-tools/bin/python"
+ninja -C "$b" libtogl_client engine_client tometal_mailbox_test
+"$b/togl/tometal_mailbox_test"
+"$py" tometal/tests/test_present_trace.py
+"$py" tools/panorama/test_client.py ../game "$b/link-full" --present display-link --desktop
+"$py" tometal/tests/present_trace.py "$b/link-full/client.log" --samples "$b/link-full/samples.txt" --per-second
+"$py" tools/panorama/test_client.py ../game "$b/link-long" --present display-link --desktop --active-seconds 60
+```
+
+Omit `--desktop` to measure a window or substitute `--present prefetch` to test
+the old path. Use a separate output folder for each run. For manual play,
+`-metal_present_trace` enables the same log records. The analyzer accepts lines
+of the form `label start end` in host seconds as returned by `CACurrentMediaTime()`.
+
+The render counter records scene submissions. A tick is a display callback,
+including callbacks that find no completed snapshot. Presentation attempts are
+grouped by submission time, while visible frames use unique positive Metal
+`presentedTime` timestamps within the interval. A zero timestamp marks a
+dropped submission. Interval endpoints can differ by a frame. For immediate
+presentation with sync disabled, per-drawable timestamps can arrive faster than
+a physical scanout and should not be read as a panel refresh rate.
+
+### Built-in ProMotion panel on Apple M3 Pro
+
+The internal display reported a 24–120 Hz range. The game covered the
+1512×982-point desktop in the fullscreen runs. We sampled the foreground
+application roughly four times per second and checked the window bounds.
+Each row is a separate sample with the display link enabled.
+
+| Mode | Bots | Seconds | Render FPS | Shown FPS | P99 interval | Longest interval |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Foreground fullscreen | Frozen | 12 | 278.04 | 119.98 | 8.33 ms | 8.34 ms |
+| Foreground fullscreen | Active | 12 | 278.05 | 119.98 | 8.33 ms | 8.34 ms |
+| Foreground fullscreen | Active | 60 | 276.60 | 117.34 | 16.67 ms | 158.33 ms |
+| Unfocused fullscreen | Active | 60 | 276.28 | 94.33 | 16.67 ms | 275.00 ms |
+| Foreground window | Active | 12 | 272.97 | 86.46 | 16.67 ms | 150.00 ms |
+
+In the 60-second foreground turn, 36 of 60 one-second windows reached 120
+distinct frames. The slowest had 98. There were 7,183 display callbacks,
+39 without a fresh image. Of 7,144 submitted drawables, 103 returned zero
+presentation times. The other 7,041 had distinct, increasing source frame IDs.
+At 46.335 s, scene submissions paused for 158.07 ms. During that gap the
+display link still fired 19 times, 17 without a new image. The trace does
+not identify the cause of the scene stall.
+
+The median delay from registration just before the display command buffer
+commit to Metal's reported presentation time was 41.55 ms in that run.
+This excludes input sampling, simulation and scene rendering.
+
 ## Dust II measurements
 
 One 1280×800 windowed run per backend on an Apple M3 Pro with `fps_max 0` and `mat_vsync 0` gave the following results.
