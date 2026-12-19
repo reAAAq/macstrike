@@ -43,6 +43,7 @@ static const SettingRange options[] = {
     { "hud_scaling", .5f, .95f }, { "cl_hud_background_alpha", 0, 1 },
     { "cl_hud_healthammo_style", 0, 1 }, { "cl_hud_bomb_under_radar", 0, 1 },
     { "cl_hud_playercount_pos", 0, 1 }, { "cl_hud_playercount_showcount", 0, 1 },
+    { "cl_radar_square_with_scoreboard", 0, 1 },
     { "cl_radar_scale", .4f, 1 }, { "cl_hud_radar_scale", .8f, 1.3f },
     { "cl_radar_rotate", 0, 1 }, { "cl_radar_always_centered", 0, 1 },
     { "cl_crosshaircolor", 0, 5 },

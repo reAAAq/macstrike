@@ -1,4 +1,5 @@
 #include "rkhud_radar.h"
+#include "rkhud_scoreboard.h"
 #include "cbase.h"
 #include "c_cs_player.h"
 #include "c_playerresource.h"
@@ -11,6 +12,7 @@
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core/Texture.h"
 
 extern ConVar cl_hud_radar_scale;
+extern ConVar cl_radar_square_with_scoreboard;
 extern ConVar rocket_hud_radar_info_linger_time;
 
 // The original convars live in Scaleform, which is excluded from this client.
@@ -108,10 +110,13 @@ private:
         const Point offset = parent->GetAbsoluteOffset().Round(), mid( r, r );
         const Vector pos = player->GetAbsOrigin();
         const float yaw = DEG2RAD( player->EyeAngles().y - 90.f );
-        const float angle = rotateMap.GetBool() ? yaw : 0;
-        const float span = .25f / mapScale.GetFloat();
+        const bool square = parent->GetParentNode()->IsClassSet( "square" );
+        const float angle = !square && rotateMap.GetBool() ? yaw : 0;
+        const float span = square ? 1.f : .25f / mapScale.GetFloat();
         Point self = UV( pos.x, pos.y ), center = self;
-        if( !centered.GetBool() )
+        if( square )
+            center = Point( .5f, .5f );
+        else if( !centered.GetBool() )
         {
             const float limit = span * .3f;
             center.x = clamp( self.x, limit, 1.f - limit );
@@ -128,15 +133,19 @@ private:
             label->SetText( localized ? text : place );
         }
 
-        // Inverse rotation for the circular map's UVs. Markers use the forward transform.
+        // Square mode shows the entire north-up map. Both shapes share the
+        // same inverse transform for UVs and forward transform for markers.
         floorMesh.Release( true );
         floorMesh.SetTexture( pos.z < split ? &lower : &map );
         auto &vertices = floorMesh.GetVertices();
         auto &indices = floorMesh.GetIndices();
-        const int segments = 72;
+        const Point corners[] = { { -1,-1 }, { 1,-1 }, { 1,1 }, { -1,1 } };
+        const int segments = square ? 4 : 72;
         for( int j = 0; j <= segments; ++j )
         {
-            Point delta = j ? Rotate( Point( 1, 0 ), (j-1) * (2.f*M_PI / segments) ) : Point( 0, 0 );
+            Point delta( 0, 0 );
+            if( j )
+                delta = square ? corners[j-1] : Rotate( Point( 1, 0 ), (j-1) * (2.f*M_PI / segments) );
             Rml::Vertex v;
             v.position = mid + delta*r;
             v.tex_coord = center + Rotate( delta, -angle ) * (span*.5f);
@@ -151,11 +160,14 @@ private:
         }
         floorMesh.Render( offset );
 
+        auto distanceToCenter = [square]( Point d ) {
+            return square ? MAX( fabsf( d.x ), fabsf( d.y ) ) : d.Magnitude();
+        };
         markers.Release( true );
         for( int i = 0; i < 2; ++i )
         {
             Point delta = screen( sites[i] );
-            if( sites[i].x > 0 && delta.Magnitude() < r*.91f )
+            if( sites[i].x > 0 && distanceToCenter( delta ) < r*.91f )
                 Icon( 4+i, mid + delta, r*.22f, Tint( 255, 220, 100, 240 ) );
         }
         for( int i = 1; i <= gpGlobals->maxClients && i <= MAX_PLAYERS; ++i )
@@ -179,7 +191,7 @@ private:
                 uv = UV( packet.originX, packet.originY );
             }
             Point delta = screen( uv );
-            float distance = delta.Magnitude();
+            float distance = distanceToCenter( delta );
             bool outside = distance > r*.92f;
             if( outside )
                 delta *= r*.92f / distance;
@@ -189,7 +201,8 @@ private:
         }
         const Point at = mid + screen( self );
         const float direction = angle - yaw;
-        Icon( 3, at + Rotate( Point( 0, -r*.26f ), direction ), r*1.05f, Tint(255,255,255,160), direction );
+        const float cone = square ? .42f*r : 1.05f*r;
+        Icon( 3, at + Rotate( Point( 0, -cone*.25f ), direction ), cone, Tint(255,255,255,160), direction );
         Icon( 2, at, r*.19f, Tint(255,255,255,255), direction );
         markers.Render( offset );
     }
@@ -205,20 +218,21 @@ private:
 
 LegacyUI::Overlay radar;
 bool loaded;
-float lastSize;
+bool wasSquare;
 }
 
 void RkHudRadar::CloseOverview()
 {
     radar.Close();
     loaded = false;
-    lastSize = 0;
+    wasSquare = false;
 }
 
 bool RkHudRadar::ShowOverview( bool visible )
 {
     bool opening = radar.document == nullptr;
-    if( !radar.Sync( "hudradar", visible, false ) )
+    const float size = LegacyUI::Size() * cl_hud_radar_scale.GetFloat();
+    if( !radar.Sync( "hudradar", visible, false, size ) )
         return false;
     if( opening )
     {
@@ -229,18 +243,18 @@ bool RkHudRadar::ShowOverview( bool visible )
             parent->AppendChild( std::move( ptr ) );
         else
             radar.document->Hide();
-        lastSize = 0;
+        wasSquare = false;
     }
     if( !loaded )
     {
         radar.document->Hide();
         return false;
     }
-    const float size = LegacyUI::Size() * cl_hud_radar_scale.GetFloat();
-    if( size != lastSize )
+    const bool square = cl_radar_square_with_scoreboard.GetBool() && RkHudScoreboard::IsShowingTable();
+    if( square != wasSquare )
     {
-        lastSize = size;
-        LegacyUI::SetSize( radar.document, size );
+        radar.document->GetElementById( "hudradar" )->SetClass( "square", square );
+        wasSquare = square;
     }
     return true;
 }

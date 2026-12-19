@@ -424,6 +424,11 @@ void RkHudScoreboard::ShowPanel( bool bShow, bool force )
     }
 }
 
+bool RkHudScoreboard::IsShowingTable()
+{
+    return board.document && board.document->IsVisible() && !matchEnded;
+}
+
 void RkHudScoreboard::SetActive(bool bActive)
 {
     ShowPanel( bActive, false );

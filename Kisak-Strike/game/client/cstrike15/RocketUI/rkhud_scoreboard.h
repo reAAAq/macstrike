@@ -17,6 +17,7 @@ public:
     virtual void LevelShutdown(void);
     virtual void SetActive(bool bActive);
     virtual bool ShouldDraw(void);
+    static bool IsShowingTable();
     void ShowPanel(bool bShow, bool force);
     void FireGameEvent( IGameEvent *event ) override;
 

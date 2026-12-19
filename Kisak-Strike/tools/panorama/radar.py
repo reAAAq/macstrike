@@ -1,4 +1,6 @@
 """Use installed level overviews and batch the stock radar symbols in one atlas."""
+import xml.etree.ElementTree as ET
+
 from PIL import Image, ImageDraw, ImageOps
 
 from panel import binding, box, rem
@@ -23,8 +25,15 @@ def hudradar(p):
     stroke = int(p.px(".Radar__Round--BorderClass", "border-width"))
     ImageDraw.Draw(ring).ellipse((0, 0, outer*3-1, outer*3-1), fill="#000000a0",
                                  outline="#ffffff70", width=3*stroke)
-    box(p.root, inset, top, outer, outer, src=p.texture("radar_ring.tga", ring))
-    box(p.root, inset+margin, top+margin, d, d, id="overview")
+    box(p.root, inset, top, outer, outer, id="ring", src=p.texture("radar_ring.tga", ring))
+    square = int(p.defines["Radar_VisSize_Square"][:-2])
+    edge = (panel - square) / 2
+    p.style.text += f"""
+#overview {{ left: {rem(inset+margin)}; top: {rem(top+margin)}; width: {rem(d)}; height: {rem(d)}; }}
+.square #overview {{ left: {rem(edge)}; top: {rem(y+edge)}; width: {rem(square)}; height: {rem(square)}; background-color: black; }}
+.square #ring {{ display: none; }}
+"""
+    ET.SubElement(p.root, "div", {"id":"overview"})
     atlas = Image.new("RGBA", (8*128, 128))
     for index, key in enumerate(("CTOnMap", "EnemyOnMap", "Selected", "ViewFrustrum",
                                  "BombZoneA", "BombZoneB", "CTOffMap", "EnemyOffMap")):
