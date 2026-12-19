@@ -431,35 +431,67 @@ LINK_ENTITY_TO_CLASS_ALIASED( weapon_cs_base, WeaponCSBase );
 	ConVar cl_fixedcrosshairgap( "cl_fixedcrosshairgap", "3", FCVAR_ARCHIVE | FCVAR_SS, "Gap for the default static crosshair." );
 
 // Legacy CS:GO layout. The two signed tenths fields use the entire byte.
+struct CrosshairStyle
+{
+	float gap;
+	float outlinethickness;
+	float color_r;
+	float color_g;
+	float color_b;
+	float alpha;
+	float dynamic_splitdist;
+	float fixedGap;
+	float color;
+	float drawoutline;
+	float dynamic_splitalpha_innermod;
+	float dynamic_splitalpha_outermod;
+	float dynamic_maxdist_splitratio;
+	float thickness;
+	float pattern;
+	float dot;
+	float gap_useweaponvalue;
+	float usealpha;
+	float t;
+	float size;
+};
+
 struct CrosshairField
 {
 	ConVar *cvar;
+	float CrosshairStyle::*setting;
 	int byte, shift, upper, scale;
 	bool isSigned;
 };
 
 static const CrosshairField s_crosshairFields[] = {
-	{ &cl_crosshairgap, 2, 0, 127, 10, true },
-	{ &cl_crosshair_outlinethickness, 3, 0, 255, 2, false },
-	{ &cl_crosshaircolor_r, 4, 0, 255, 1, false },
-	{ &cl_crosshaircolor_g, 5, 0, 255, 1, false },
-	{ &cl_crosshaircolor_b, 6, 0, 255, 1, false },
-	{ &cl_crosshairalpha, 7, 0, 255, 1, false },
-	{ &cl_crosshair_dynamic_splitdist, 8, 0, 255, 1, false },
-	{ &cl_fixedcrosshairgap, 9, 0, 127, 10, true },
-	{ &cl_crosshaircolor, 10, 0, 7, 1, false },
-	{ &cl_crosshair_drawoutline, 10, 3, 1, 1, false },
-	{ &cl_crosshair_dynamic_splitalpha_innermod, 10, 4, 15, 10, false },
-	{ &cl_crosshair_dynamic_splitalpha_outermod, 11, 0, 15, 10, false },
-	{ &cl_crosshair_dynamic_maxdist_splitratio, 11, 4, 15, 10, false },
-	{ &cl_crosshairthickness, 12, 0, 255, 10, false },
-	{ &cl_crosshairstyle, 13, 1, 7, 1, false },
-	{ &cl_crosshairdot, 13, 4, 1, 1, false },
-	{ &cl_crosshairgap_useweaponvalue, 13, 5, 1, 1, false },
-	{ &cl_crosshairusealpha, 13, 6, 1, 1, false },
-	{ &cl_crosshair_t, 13, 7, 1, 1, false },
-	{ &cl_crosshairsize, 14, 0, 255, 10, false }
+	{ &cl_crosshairgap, &CrosshairStyle::gap, 2, 0, 127, 10, true },
+	{ &cl_crosshair_outlinethickness, &CrosshairStyle::outlinethickness, 3, 0, 255, 2, false },
+	{ &cl_crosshaircolor_r, &CrosshairStyle::color_r, 4, 0, 255, 1, false },
+	{ &cl_crosshaircolor_g, &CrosshairStyle::color_g, 5, 0, 255, 1, false },
+	{ &cl_crosshaircolor_b, &CrosshairStyle::color_b, 6, 0, 255, 1, false },
+	{ &cl_crosshairalpha, &CrosshairStyle::alpha, 7, 0, 255, 1, false },
+	{ &cl_crosshair_dynamic_splitdist, &CrosshairStyle::dynamic_splitdist, 8, 0, 255, 1, false },
+	{ &cl_fixedcrosshairgap, &CrosshairStyle::fixedGap, 9, 0, 127, 10, true },
+	{ &cl_crosshaircolor, &CrosshairStyle::color, 10, 0, 7, 1, false },
+	{ &cl_crosshair_drawoutline, &CrosshairStyle::drawoutline, 10, 3, 1, 1, false },
+	{ &cl_crosshair_dynamic_splitalpha_innermod, &CrosshairStyle::dynamic_splitalpha_innermod, 10, 4, 15, 10, false },
+	{ &cl_crosshair_dynamic_splitalpha_outermod, &CrosshairStyle::dynamic_splitalpha_outermod, 11, 0, 15, 10, false },
+	{ &cl_crosshair_dynamic_maxdist_splitratio, &CrosshairStyle::dynamic_maxdist_splitratio, 11, 4, 15, 10, false },
+	{ &cl_crosshairthickness, &CrosshairStyle::thickness, 12, 0, 255, 10, false },
+	{ &cl_crosshairstyle, &CrosshairStyle::pattern, 13, 1, 7, 1, false },
+	{ &cl_crosshairdot, &CrosshairStyle::dot, 13, 4, 1, 1, false },
+	{ &cl_crosshairgap_useweaponvalue, &CrosshairStyle::gap_useweaponvalue, 13, 5, 1, 1, false },
+	{ &cl_crosshairusealpha, &CrosshairStyle::usealpha, 13, 6, 1, 1, false },
+	{ &cl_crosshair_t, &CrosshairStyle::t, 13, 7, 1, 1, false },
+	{ &cl_crosshairsize, &CrosshairStyle::size, 14, 0, 255, 10, false }
 };
+
+static float ReadCrosshairField( const CrosshairField &field, const CrosshairCode::Payload &payload )
+{
+	const unsigned char raw = payload.bytes[field.byte];
+	const int value = field.isSigned ? int( (signed char)raw ) : ( raw >> field.shift ) & field.upper;
+	return float( value ) / field.scale;
+}
 
 CON_COMMAND( apply_crosshair_code, "Apply a CS:GO v1 crosshair share code." )
 {
@@ -470,11 +502,7 @@ CON_COMMAND( apply_crosshair_code, "Apply a CS:GO v1 crosshair share code." )
 		return;
 	}
 	for ( const auto &field : s_crosshairFields )
-	{
-		const unsigned char raw = payload.bytes[field.byte];
-		const int value = field.isSigned ? int( (signed char)raw ) : ( raw >> field.shift ) & field.upper;
-		field.cvar->SetValue( float( value ) / field.scale );
-	}
+		field.cvar->SetValue( ReadCrosshairField( field, payload ) );
 }
 
 static void BuildCrosshairCode( char (&code)[35] )
@@ -529,11 +557,54 @@ CON_COMMAND( macstrike_crosshair_code, "Print the local crosshair code or a play
 	Msg( "%s\n", code );
 }
 
-void DrawCrosshairRect( int r, int g, int b, int a, int x0, int y0, int x1, int y1, bool bAdditive )
+static ConVar cl_show_observer_crosshair( "cl_show_observer_crosshair", "1", FCVAR_ARCHIVE,
+	"Show the observed player's crosshair: 0 off, 1 friends, 2 everyone.", true, 0, true, 2 );
+static ConVar cl_observed_bot_crosshair( "cl_observed_bot_crosshair", "2", FCVAR_ARCHIVE,
+	"Use your crosshair on bots: 0 always, 1 when takeover is available, 2 use defaults.", true, 0, true, 2 );
+
+static CrosshairStyle GetCrosshairStyle( C_CSPlayer *local, C_CSPlayer *owner )
 {
-	if ( cl_crosshair_drawoutline.GetBool() )
+	bool defaults = false, shared = false;
+	CrosshairCode::Payload payload;
+	if ( local != owner && local->GetObserverMode() == OBS_MODE_IN_EYE && local->GetObserverTarget() == owner )
 	{
-		float flThick = cl_crosshair_outlinethickness.GetFloat();
+		if ( owner->IsBot() )
+		{
+			const int mode = cl_observed_bot_crosshair.GetInt();
+			defaults = mode == 2 || ( mode == 1 && !local->CanControlObservedBot() );
+		}
+		else
+		{
+			const int mode = cl_show_observer_crosshair.GetInt();
+			if ( mode == 2 || ( mode == 1 && local->HasPlayerAsFriend( owner ) ) )
+				shared = GetCSResources() && payload.Decode( GetCSResources()->GetCrosshairCode( owner->entindex() ) );
+		}
+	}
+
+	// Never set local ConVars when drawing another player's crosshair.
+	CrosshairStyle style = {};
+	for ( const auto &field : s_crosshairFields )
+	{
+		float value = defaults ? Q_atof( field.cvar->GetDefault() ) : field.cvar->GetFloat();
+		if ( shared )
+		{
+			value = ReadCrosshairField( field, payload );
+			float bound;
+			if ( field.cvar->GetMin( bound ) && value < bound )
+				value = bound;
+			if ( field.cvar->GetMax( bound ) && value > bound )
+				value = bound;
+		}
+		style.*field.setting = value;
+	}
+	return style;
+}
+
+static void DrawCrosshairRect( const CrosshairStyle &style, int r, int g, int b, int a, int x0, int y0, int x1, int y1, bool bAdditive )
+{
+	if ( style.drawoutline )
+	{
+		float flThick = style.outlinethickness;
 		vgui::surface()->DrawSetColor( 0, 0, 0, a );
 		vgui::surface()->DrawFilledRect( x0-flThick, y0-flThick, x1+flThick, y1+flThick );
 	}
@@ -2016,14 +2087,11 @@ void CWeaponCSBase::DrawCrosshair()
 	if ( pPlayer->GetObserverInterpState() == C_CSPlayer::OBSERVER_INTERP_TRAVELING )
 		return;
 
-	// no crosshair for sniper rifles
-
-	// localplayer must be owner if not in Spec mode
-
-
+	const CrosshairStyle style = GetCrosshairStyle( pPlayer, GetPlayerOwner() );
+	const int pattern = int( style.pattern );
 
 	int	r, g, b;
-	switch ( cl_crosshaircolor.GetInt() )
+	switch ( int( style.color ) )
 	{
 	case 0 :	r = 250;	g = 50;		b = 50;		break;
 	case 1 :	r = 50;		g = 250;	b = 50;		break;
@@ -2031,9 +2099,9 @@ void CWeaponCSBase::DrawCrosshair()
 	case 3 :	r = 50;		g = 50;		b = 250;	break;
 	case 4 :	r = 50;		g = 250;	b = 250;	break;
 	case 5 :
-		r = cl_crosshaircolor_r.GetInt();
-		g = cl_crosshaircolor_g.GetInt();
-		b = cl_crosshaircolor_b.GetInt();
+		r = int( style.color_r );
+		g = int( style.color_g );
+		b = int( style.color_b );
 		break;
 	default :	r = 50;		g = 250;	b = 50;		break;
 	}
@@ -2046,7 +2114,7 @@ void CWeaponCSBase::DrawCrosshair()
 		b = 50;
 	}
 
-	int alpha = clamp( cl_crosshairalpha.GetInt(), 0, 255 );
+	int alpha = clamp( int( style.alpha ), 0, 255 );
 
 	if ( !m_iCrosshairTextureID )
 	{
@@ -2057,7 +2125,7 @@ void CWeaponCSBase::DrawCrosshair()
 		}
 	}
 
-	bool bAdditive = !cl_crosshairusealpha.GetBool() && !pPlayer->m_bNightVisionOn;
+	bool bAdditive = !style.usealpha && !pPlayer->m_bNightVisionOn;
 	if ( bAdditive )
 	{
 		vgui::surface()->DrawSetTexture( m_iCrosshairTextureID );
@@ -2084,7 +2152,7 @@ void CWeaponCSBase::DrawCrosshair()
 //	float flCrossDistanceScale = cl_crosshair_dynamic_distancescale.GetFloat();
 	float fSpreadDistance = ((flInaccuracy + flSpread) * 320.0f / tanf(fHalfFov))/* * flCrossDistanceScale*/;
 	float flCappedSpreadDistance = fSpreadDistance;
-	float flMaxCrossDistance = cl_crosshair_dynamic_splitdist.GetFloat();
+	float flMaxCrossDistance = style.dynamic_splitdist;
  	if (fSpreadDistance > flMaxCrossDistance)
  	{
 // 		bHitMax = true;
@@ -2092,8 +2160,8 @@ void CWeaponCSBase::DrawCrosshair()
  		flCappedSpreadDistance = flMaxCrossDistance;
  	}
 
-	int iSpreadDistance = cl_crosshairstyle.GetInt() < 4 ? RoundFloatToInt( YRES( fSpreadDistance )) : 2;
-	int iCappedSpreadDistance = cl_crosshairstyle.GetInt() < 4 ? RoundFloatToInt(YRES(flCappedSpreadDistance)) : 2;
+	int iSpreadDistance = pattern < 4 ? RoundFloatToInt( YRES( fSpreadDistance )) : 2;
+	int iCappedSpreadDistance = pattern < 4 ? RoundFloatToInt(YRES(flCappedSpreadDistance)) : 2;
 
 	float flAccuracyFishtail = GetAccuracyFishtail();
 	
@@ -2108,7 +2176,7 @@ void CWeaponCSBase::DrawCrosshair()
 #endif
 
 	int iDeltaDistance = GetCSWpnData().GetCrosshairDeltaDistance( GetEconItemView() ); // Amount by which the crosshair expands when shooting ( per frame )
-	float fCrosshairDistanceGoal = cl_crosshairgap_useweaponvalue.GetBool() ? GetCSWpnData().GetCrosshairMinDistance( GetEconItemView() ) : 4; // The minimum distance the crosshair can achieve...
+	float fCrosshairDistanceGoal = ( style.gap_useweaponvalue != 0 ) ? GetCSWpnData().GetCrosshairMinDistance( GetEconItemView() ) : 4; // The minimum distance the crosshair can achieve...
 
 	//0 = default
 	//1 = default static
@@ -2116,7 +2184,7 @@ void CWeaponCSBase::DrawCrosshair()
 	//3 = classic dynamic
 	//4 = classic static
 	//if ( cl_dynamiccrosshair.GetBool() )
-	if ( cl_crosshairstyle.GetInt() != 4 && (cl_crosshairstyle.GetInt() == 2 || cl_crosshairstyle.GetInt() == 3) )
+	if ( pattern != 4 && (pattern == 2 || pattern == 3) )
 	{
 		if ( !( pPlayer->GetFlags() & FL_ONGROUND ) )
 			fCrosshairDistanceGoal *= 2.0f;
@@ -2129,9 +2197,9 @@ void CWeaponCSBase::DrawCrosshair()
 	// [jpaquin] changed to only bump up the crosshair size if the player is still shooting or is spectating someone else
 	if ( pPlayer->m_iShotsFired > m_iAmmoLastCheck && ( pPlayer->m_nButtons & ( IN_ATTACK|IN_ATTACK2 )) && m_iClip1 >= 0 )
 	{
-		if ( cl_crosshairstyle.GetInt() == 5 )
+		if ( pattern == 5 )
 			m_flCrosshairDistance += (GetRecoilMagnitude( m_weaponMode ) / 3.5);
-		else if ( cl_crosshairstyle.GetInt() != 4 )
+		else if ( pattern != 4 )
 			fCrosshairDistanceGoal += iDeltaDistance;
 	}
 
@@ -2139,7 +2207,7 @@ void CWeaponCSBase::DrawCrosshair()
 
 	if ( m_flCrosshairDistance > fCrosshairDistanceGoal )
 	{
-		if ( cl_crosshairstyle.GetInt() == 5 )
+		if ( pattern == 5 )
 		{
 			//float flPer = ( gpGlobals->frametime / 0.025f );
 			//m_flCrosshairDistance -= (0.11 + ( m_flCrosshairDistance * 0.01 )) * gpGlobals->frametime;
@@ -2154,17 +2222,17 @@ void CWeaponCSBase::DrawCrosshair()
 
 	// Base values for the default dynamic and static reticles when the
 	// Scaleform renderer is absent. Classic styles refine these below.
-	int iCrosshairDistance = ( cl_crosshairstyle.GetInt() == 0 && iSpreadDistance > 0 ?
-		iSpreadDistance : fCrosshairDistanceGoal ) + cl_crosshairgap.GetFloat();
+	int iCrosshairDistance = ( pattern == 0 && iSpreadDistance > 0 ?
+		iSpreadDistance : fCrosshairDistanceGoal ) + style.gap;
 	int iCappedCrosshairDistance = 0;
 	int iBarSize;
 	int iBarThickness;
 
-	iCrosshairDistance = RoundFloatToInt((m_flCrosshairDistance * ScreenHeight() / 1200.0f) + cl_crosshairgap.GetFloat());
-	if ( cl_crosshairstyle.GetInt() == 1 )
-		iCrosshairDistance = RoundFloatToInt( YRES( cl_fixedcrosshairgap.GetFloat() ) );
-	iBarSize = RoundFloatToInt( YRES( cl_crosshairsize.GetFloat() ));
-	iBarThickness = MAX( 1, RoundFloatToInt( YRES( cl_crosshairthickness.GetFloat() )) );
+	iCrosshairDistance = RoundFloatToInt((m_flCrosshairDistance * ScreenHeight() / 1200.0f) + style.gap);
+	if ( pattern == 1 )
+		iCrosshairDistance = RoundFloatToInt( YRES( style.fixedGap ) );
+	iBarSize = RoundFloatToInt( YRES( style.size ));
+	iBarThickness = MAX( 1, RoundFloatToInt( YRES( style.thickness )) );
 
 	//0 = default
 	//1 = default static
@@ -2172,17 +2240,17 @@ void CWeaponCSBase::DrawCrosshair()
 	//3 = classic dynamic
 	//4 = classic static
 	//if ( weapon_debug_spread_show.GetInt() == 2 )
-	if ( weapon_debug_spread_show.GetInt( ) == 2 || (iSpreadDistance > 0 && ( cl_crosshairstyle.GetInt( ) == 2 || cl_crosshairstyle.GetInt( ) == 3 ) ) )
+	if ( weapon_debug_spread_show.GetInt( ) == 2 || (iSpreadDistance > 0 && ( pattern == 2 || pattern == 3 ) ) )
 	{
-		iCrosshairDistance = iSpreadDistance + cl_crosshairgap.GetFloat();
+		iCrosshairDistance = iSpreadDistance + style.gap;
 
-		if ( cl_crosshairstyle.GetInt( ) == 2 )
-			iCappedCrosshairDistance = iCappedSpreadDistance + cl_crosshairgap.GetFloat();
+		if ( pattern == 2 )
+			iCappedCrosshairDistance = iCappedSpreadDistance + style.gap;
 	}
-	else if ( cl_crosshairstyle.GetInt( ) == 4 || ( iSpreadDistance == 0 && ( cl_crosshairstyle.GetInt( ) == 2 || cl_crosshairstyle.GetInt( ) == 3 ) ) )
+	else if ( pattern == 4 || ( iSpreadDistance == 0 && ( pattern == 2 || pattern == 3 ) ) )
 	{
-		iCrosshairDistance = fCrosshairDistanceGoal + cl_crosshairgap.GetFloat();
-		iCappedCrosshairDistance = 4 + cl_crosshairgap.GetFloat();
+		iCrosshairDistance = fCrosshairDistanceGoal + style.gap;
+		iCappedCrosshairDistance = 4 + style.gap;
 	}
 
 #ifdef SIXENSE
@@ -2276,14 +2344,14 @@ void CWeaponCSBase::DrawCrosshair()
 	//2 = classic standard
 	//3 = classic dynamic
 	//4 = classic static
-	if ( cl_crosshairstyle.GetInt() == 4 )
+	if ( pattern == 4 )
 	{
 		nFishTaleShift = 0;
 	}
 
-	float flAlphaSplitInner = cl_crosshair_dynamic_splitalpha_innermod.GetFloat();
-	float flAlphaSplitOuter = cl_crosshair_dynamic_splitalpha_outermod.GetFloat();
-	float flSplitRatio = cl_crosshair_dynamic_maxdist_splitratio.GetFloat();
+	float flAlphaSplitInner = style.dynamic_splitalpha_innermod;
+	float flAlphaSplitOuter = style.dynamic_splitalpha_outermod;
+	float flSplitRatio = style.dynamic_maxdist_splitratio;
 	int iInnerCrossDist = iCrosshairDistance;
 	float flLineAlphaInner = alpha;
 	float flLineAlphaOuter = alpha;
@@ -2291,7 +2359,7 @@ void CWeaponCSBase::DrawCrosshair()
 	int iBarSizeOuter = iBarSize;
 
 	// draw the crosshair that splits off from the main xhair
-	if (cl_crosshairstyle.GetInt() == 2 && fSpreadDistance > flMaxCrossDistance)
+	if (pattern == 2 && fSpreadDistance > flMaxCrossDistance)
 	{
 		iInnerCrossDist = iCappedCrosshairDistance;
 		flLineAlphaInner = alpha * flAlphaSplitInner;
@@ -2306,8 +2374,8 @@ void CWeaponCSBase::DrawCrosshair()
 		int iOuterRight = iInnerRight + iBarSizeOuter;
 		int y0 = iCenterY - iBarThickness / 2;
 		int y1 = y0 + iBarThickness;
-		DrawCrosshairRect(r, g, b, flLineAlphaOuter, iOuterLeft, y0, iInnerLeft, y1, bAdditive);
-		DrawCrosshairRect(r, g, b, flLineAlphaOuter, iInnerRight, y0, iOuterRight, y1, bAdditive);
+		DrawCrosshairRect( style, r, g, b, flLineAlphaOuter, iOuterLeft, y0, iInnerLeft, y1, bAdditive);
+		DrawCrosshairRect( style, r, g, b, flLineAlphaOuter, iInnerRight, y0, iOuterRight, y1, bAdditive);
 
 		// draw vertical crosshair lines
 		int iInnerTop = (iCenterY - iCrosshairDistance - iBarThickness / 2) - iBarSizeInner;
@@ -2316,9 +2384,9 @@ void CWeaponCSBase::DrawCrosshair()
 		int iOuterBottom = iInnerBottom + iBarSizeOuter;
 		int x0 = iCenterX - iBarThickness / 2;
 		int x1 = x0 + iBarThickness;
-		if ( !cl_crosshair_t.GetBool() )
-			DrawCrosshairRect(r, g, b, flLineAlphaOuter, x0, iOuterTop, x1, iInnerTop, bAdditive);
-		DrawCrosshairRect(r, g, b, flLineAlphaOuter, x0, iInnerBottom, x1, iOuterBottom, bAdditive);
+		if ( !style.t )
+			DrawCrosshairRect( style, r, g, b, flLineAlphaOuter, x0, iOuterTop, x1, iInnerTop, bAdditive);
+		DrawCrosshairRect( style, r, g, b, flLineAlphaOuter, x0, iInnerBottom, x1, iOuterBottom, bAdditive);
 	}
 
 	// draw horizontal crosshair lines
@@ -2328,8 +2396,8 @@ void CWeaponCSBase::DrawCrosshair()
 	int iOuterRight = iInnerRight + iBarSizeInner;
 	int y0 = iCenterY - iBarThickness / 2;
 	int y1 = y0 + iBarThickness;
-	DrawCrosshairRect(r, g, b, flLineAlphaInner, iOuterLeft, y0, iInnerLeft, y1, bAdditive);
-	DrawCrosshairRect(r, g, b, flLineAlphaInner, iInnerRight, y0, iOuterRight, y1, bAdditive);
+	DrawCrosshairRect( style, r, g, b, flLineAlphaInner, iOuterLeft, y0, iInnerLeft, y1, bAdditive);
+	DrawCrosshairRect( style, r, g, b, flLineAlphaInner, iInnerRight, y0, iOuterRight, y1, bAdditive);
 
 	// draw vertical crosshair lines
 	int iInnerTop = iCenterY - iInnerCrossDist - iBarThickness / 2;
@@ -2338,22 +2406,22 @@ void CWeaponCSBase::DrawCrosshair()
 	int iOuterBottom = iInnerBottom + iBarSizeInner;
 	int x0 = iCenterX - iBarThickness / 2;
 	int x1 = x0 + iBarThickness;
-	if ( !cl_crosshair_t.GetBool() )
-		DrawCrosshairRect(r, g, b, flLineAlphaInner, x0, iOuterTop, x1, iInnerTop, bAdditive);
-	DrawCrosshairRect(r, g, b, flLineAlphaInner, x0, iInnerBottom, x1, iOuterBottom, bAdditive);
+	if ( !style.t )
+		DrawCrosshairRect( style, r, g, b, flLineAlphaInner, x0, iOuterTop, x1, iInnerTop, bAdditive);
+	DrawCrosshairRect( style, r, g, b, flLineAlphaInner, x0, iInnerBottom, x1, iOuterBottom, bAdditive);
 
 	// draw dot
-	if ( cl_crosshairdot.GetBool() )
+	if ( style.dot )
 	{
 		int x0 = iCenterX - iBarThickness / 2;
 		int x1 = x0 + iBarThickness;
 		int y0 = iCenterY - iBarThickness / 2;
 		int y1 = y0 + iBarThickness;
-		DrawCrosshairRect( r, g, b, alpha, x0, y0, x1, y1, bAdditive );
+		DrawCrosshairRect( style, r, g, b, alpha, x0, y0, x1, y1, bAdditive );
 	}
 
 	const int warning = cl_crosshair_friendly_warning.GetInt();
-	if ( ( warning == 2 || ( warning == 1 && cl_crosshairstyle.GetInt() <= 1 ) ) &&
+	if ( ( warning == 2 || ( warning == 1 && pattern <= 1 ) ) &&
 		pPlayer == GetPlayerOwner() && pPlayer->IsAlive() && !pPlayer->IsBlinded() )
 	{
 		const int index = pPlayer->GetCurrentIDTarget();
@@ -2380,7 +2448,7 @@ void CWeaponCSBase::DrawCrosshair()
 		b = 50;
 		//vgui::surface()->DrawSetColor( r, g, b, alpha );
 
-		int iBarThickness = MAX( 1, RoundFloatToInt( YRES( cl_crosshairthickness.GetFloat() )) );
+		int iBarThickness = MAX( 1, RoundFloatToInt( YRES( style.thickness )) );
 
 		// draw vertical spread lines
 		int iInnerLeft	= iCenterX - iSpreadDistance;
@@ -2395,16 +2463,16 @@ void CWeaponCSBase::DrawCrosshair()
 		int iGap = RoundFloatToInt( weapon_debug_spread_gap.GetFloat() * iSpreadDistance );
 
 		// draw horizontal lines
-		DrawCrosshairRect( r, g, b, alpha, iOuterLeft, iOuterTop, iCenterX - iGap, iInnerTop, bAdditive );
-		DrawCrosshairRect( r, g, b, alpha, iCenterX + iGap, iOuterTop, iOuterRight, iInnerTop, bAdditive );
-		DrawCrosshairRect( r, g, b, alpha, iOuterLeft, iInnerBottom, iCenterX - iGap, iOuterBottom, bAdditive );
-		DrawCrosshairRect( r, g, b, alpha, iCenterX + iGap, iInnerBottom, iOuterRight, iOuterBottom, bAdditive );
+		DrawCrosshairRect( style, r, g, b, alpha, iOuterLeft, iOuterTop, iCenterX - iGap, iInnerTop, bAdditive );
+		DrawCrosshairRect( style, r, g, b, alpha, iCenterX + iGap, iOuterTop, iOuterRight, iInnerTop, bAdditive );
+		DrawCrosshairRect( style, r, g, b, alpha, iOuterLeft, iInnerBottom, iCenterX - iGap, iOuterBottom, bAdditive );
+		DrawCrosshairRect( style, r, g, b, alpha, iCenterX + iGap, iInnerBottom, iOuterRight, iOuterBottom, bAdditive );
 
 		// draw vertical lines
-		DrawCrosshairRect( r, g, b, alpha, iOuterLeft, iOuterTop, iInnerLeft, iCenterY - iGap, bAdditive );
-		DrawCrosshairRect( r, g, b, alpha, iOuterLeft, iCenterY + iGap, iInnerLeft, iOuterBottom, bAdditive );
-		DrawCrosshairRect( r, g, b, alpha, iInnerRight, iOuterTop, iOuterRight, iCenterY - iGap, bAdditive );
-		DrawCrosshairRect( r, g, b, alpha, iInnerRight, iCenterY + iGap, iOuterRight, iOuterBottom, bAdditive );
+		DrawCrosshairRect( style, r, g, b, alpha, iOuterLeft, iOuterTop, iInnerLeft, iCenterY - iGap, bAdditive );
+		DrawCrosshairRect( style, r, g, b, alpha, iOuterLeft, iCenterY + iGap, iInnerLeft, iOuterBottom, bAdditive );
+		DrawCrosshairRect( style, r, g, b, alpha, iInnerRight, iOuterTop, iOuterRight, iCenterY - iGap, bAdditive );
+		DrawCrosshairRect( style, r, g, b, alpha, iInnerRight, iCenterY + iGap, iOuterRight, iOuterBottom, bAdditive );
 	}
 
 }
