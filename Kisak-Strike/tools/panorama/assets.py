@@ -42,18 +42,17 @@ class Panorama:
                 self.files[key] = z.read(entry).decode("utf-8-sig")
 
 
-class Images:
-    """Index only materials/panorama/images in pak01. Validate the full entry CRC."""
+class Archive:
+    """Index pak01 including inline payloads. Validate CRC on each read."""
 
-    prefix = "materials/panorama/images/"
+    prefix = ""
+    extensions = None
     entry = struct.Struct("<IHHIIH")
 
     def __init__(self, game):
         self.game = game
         self.index = {}
-        root = game / self.prefix
-        self.loose = {p.relative_to(root).as_posix(): p for p in root.rglob("*")
-                      if p.is_file() and p.suffix.lower() in (".jpg", ".png", ".svg", ".jpeg")}
+        self.loose = {}
         with (game / "pak01_dir.vpk").open("rb") as directory:
             magic, version, length = struct.unpack("<III", directory.read(12))
             if magic != 0x55AA1234 or version not in (1, 2):
@@ -74,7 +73,7 @@ class Images:
 
         while ext := field():
             while folder := field():
-                keep = folder.startswith(self.prefix.encode()) and ext in (b"svg", b"png", b"jpg")
+                keep = folder.startswith(self.prefix.encode()) and (not self.extensions or ext in self.extensions)
                 while stem := field():
                     crc, size, archive, offset, count, end = self.entry.unpack_from(tree, pos)
                     pos += self.entry.size
@@ -100,11 +99,22 @@ class Images:
                 chunk.seek(offset)
                 block = chunk.read(count)
                 if len(block) != count:
-                    raise ValueError(f"Incomplete image: {key}")
+                    raise ValueError(f"Incomplete VPK entry: {key}")
                 data += block
         if zlib.crc32(data) != crc:
             raise ValueError(f"VPK CRC mismatch: {key}")
         return data
+
+
+class Images(Archive):
+    prefix = "materials/panorama/images/"
+    extensions = (b"svg", b"png", b"jpg")
+
+    def __init__(self, game):
+        super().__init__(game)
+        root = game / self.prefix
+        self.loose = {p.relative_to(root).as_posix(): p for p in root.rglob("*")
+                      if p.is_file() and p.suffix.lower() in (".jpg", ".png", ".svg", ".jpeg")}
 
     def raster(self, url, size=128):
         prefix = "file://{images}/"
