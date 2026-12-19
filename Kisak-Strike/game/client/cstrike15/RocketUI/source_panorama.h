@@ -17,8 +17,6 @@ namespace SourcePanorama
         char autobuy[32], rebuy[32], cancel[32], donate[32];
         int numSettings;
         Setting settings[64];
-        int numKeys;
-        KeyBinding keys[64];
         Player players[128];
         Item items[64];
     };
@@ -32,6 +30,7 @@ namespace SourcePanorama
     bool Present( const State &state );
     void Dismiss( Page page );
     Page Current();
+    void UpdateBindings( const KeyBinding *keys, int count );
     void Update( int seconds, int cash );
     bool Poll( Action &action );
     void Snapshot( const char *directory );

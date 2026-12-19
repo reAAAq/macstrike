@@ -45,6 +45,12 @@ const Controls = {
             if(event.key==='Enter' && !event.isComposing)results.querySelector('.setting-search-result')?.click();
         });
     },
+    updateBindings(keys) {
+        Host.state.keyBindings=keys;
+        const rows=document.querySelectorAll('p-csgosettingskeybinder');
+        for(const row of rows)row.OnShow();
+        Host.log('keyboard',Array.from(rows).filter(p=>p.FindChildTraverse('value').text!=='—').length,'of',rows.length);
+    },
     keyBinder(p,attrs) {
         p.BLoadLayout('layout/settings/settings_keybinder.xml');
         p.FindChildTraverse('title').text=attrs.text||'';

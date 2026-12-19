@@ -301,6 +301,8 @@ const Host = (() => {
             files.forEach(script);
             if(node.hasAttribute('onload'))new Function(node.getAttribute('onload'))();
         });
+        // The home view can be created before engine key bindings are loaded.
+        if(p.id==='KeybdMouseSettings')send('bindings','');
         if(p.id==='JsSettings'){
             const current=p.querySelector('.SettingsMenuTab.Active');
             if(current?.id==='GameSettings')p.FindChildTraverse('GameRadio').checked=true;

@@ -51,7 +51,7 @@ static void Binding( const char *command, char (&out)[32] )
 
 // Query only the actions shown in the keyboard settings. Never send the
 // contents of a config file or arbitrary command bindings to the view.
-static void ReadKeyboardSettings( State &state )
+static void ReadKeyboardSettings()
 {
     static const char *const actions[] = {
         "show_loadout_toggle", "+forward", "+back", "+moveleft", "+moveright",
@@ -64,13 +64,15 @@ static void ReadKeyboardSettings( State &state )
         "radio2", "radio3", "messagemode2", "messagemode", "+voicerecord",
         "clutch_mode_toggle", "+radialradio", "+radialradio2", "+radialradio3"
     };
-    static_assert( ARRAYSIZE( actions ) <= ARRAYSIZE( state.keys ), "Too many key bindings" );
+    KeyBinding keys[ARRAYSIZE( actions )];
+    int count = 0;
     for( const char *action : actions )
     {
-        auto &entry = state.keys[state.numKeys++];
+        auto &entry = keys[count++];
         entry.action = action;
         Binding( action, entry.key );
     }
+    UpdateBindings( keys, count );
 }
 
 static int Cvar( const char *name )
@@ -93,7 +95,6 @@ bool Show( Page page, const char *level )
     V_strncpy( state.game, engine->GetGameDirectory(), sizeof( state.game ) );
     if( page == Home )
     {
-        ReadKeyboardSettings( state );
         static_assert( ARRAYSIZE( options ) <= ARRAYSIZE( state.settings ), "Too many menu settings" );
         for( const auto &opt : options )
         {
@@ -192,7 +193,9 @@ void Frame()
     }
     else if( a.page == Home )
     {
-        if( !V_strcmp( a.type, "setting" ) )
+        if( !V_strcmp( a.type, "bindings" ) )
+            ReadKeyboardSettings();
+        else if( !V_strcmp( a.type, "setting" ) )
         {
             for( const auto &opt : options )
             {

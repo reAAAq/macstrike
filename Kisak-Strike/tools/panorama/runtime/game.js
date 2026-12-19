@@ -91,7 +91,7 @@ const Game = (()=>{
         GetMyClanCount:()=>0,RequestAccountPrivacySettings(){},GetMyOfficialTeamName:()=>'',GetMyOfficialTournamentName:()=>'',GetMyOfficialTeamTag:()=>'',
         GetLicenseType:()=>'unsupported',GetSteamType:()=>'Steam',GetAntiAddictionTimeRemaining:()=>0,GetMyBetaEnrollmentStatus:()=>'',GetLauncherType:()=>"steam",IsInventoryValid:()=>true,GetXuid:local,GetName:()=>name(local())||state.name,IsConnectedToGC:()=>false};
     window.GameInterfaceAPI={
-        GetEngineSoundSystemsRunning:()=>false,GetSettingString:key=>settings[key]||'',GetSettingStringDefault:key=>settings[key]||'',
+        GetEngineSoundSystemsRunning:()=>false,GetSettingString:key=>settings[key]||'',GetSettingStringDefault:key=>state.settingDefaults?.[key]??settings[key]??'',
         SetSettingString:(k,v)=>settings[k]=v,
         GetSettingInt:key=>Number(settings[key])||0,GetSettingFloat:key=>Number(settings[key])||0,
         ConsoleCommand(command) {

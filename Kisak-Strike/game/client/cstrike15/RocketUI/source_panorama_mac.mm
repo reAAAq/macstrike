@@ -32,7 +32,7 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         return;
     }
     // Restoring a settings tab can update every numeric control at once.
-    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"map",@"exit",@"setting"] containsObject:type])
+    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"map",@"exit",@"setting",@"bindings"] containsObject:type])
         [pending addObject:body];
 }
 - (void)webView:(WKWebView *)view decidePolicyForNavigationAction:(WKNavigationAction *)action
@@ -68,15 +68,12 @@ static NSString *StateJSON(const State &s)
     }
     NSMutableDictionary *settings = [NSMutableDictionary dictionary];
     NSMutableDictionary *defaults = [NSMutableDictionary dictionary];
-    NSMutableDictionary *keys = [NSMutableDictionary dictionary];
-    for (int i=0; i<s.numKeys; ++i)
-        keys[String(s.keys[i].action)] = String(s.keys[i].key);
     for (int i=0; i<s.numSettings; ++i) {
         settings[String(s.settings[i].name)] = @(s.settings[i].value).stringValue;
         defaults[String(s.settings[i].name)] = @(s.settings[i].defaultValue).stringValue;
     }
     NSDictionary *data = @{@"settings":settings,@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
-        @"settingDefaults":defaults,@"keyBindings":keys,
+        @"settingDefaults":defaults,
         @"local":@(s.local),@"players":players,@"map":String(s.map),@"items":items,
         @"cash":@(s.cash),@"seconds":@(s.seconds),
         @"bindings":@{@"bind_cancelselect":String(s.cancel),@"bind_rebuy":String(s.rebuy),
@@ -170,6 +167,20 @@ void SourcePanorama::Progress(float fraction, bool ready)
 }
 
 Page SourcePanorama::Current() { return active; }
+
+void SourcePanorama::UpdateBindings(const KeyBinding *bindings, int count)
+{
+    if (!surface || active != Home) return;
+    @autoreleasepool {
+        NSMutableDictionary *keys = [NSMutableDictionary dictionary];
+        for (int i=0; i<count; ++i)
+            keys[String(bindings[i].action)] = String(bindings[i].key);
+        NSData *payload = [NSJSONSerialization dataWithJSONObject:keys options:0 error:nil];
+        NSString *json = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
+        [surface evaluateJavaScript:[NSString stringWithFormat:@"Controls.updateBindings(%@)",json]
+            completionHandler:nil];
+    }
+}
 
 void SourcePanorama::Update(int seconds, int cash)
 {
