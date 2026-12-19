@@ -26,7 +26,7 @@ def health_armor(panel):
     height = px(".hud-HA", "height")
     width = px(".hud-HA-bg-h", "width")
     compact = px(".hud-HA--small .hud-HA-bg-h", "width")
-    panel.root.set("style", f"left: {rem(px('.hud-HA', 'margin-left'))}; bottom: 0.08rem; "
+    panel.root.set("style", f"left: {rem(px('.hud-HA', 'margin-left'))}; bottom: 0; "
                             f"width: {rem(2 * width)}; height: {rem(height)};")
     panel.root.set("data-class-critical", "critical")
     panel.root.set("data-class-compact", "simple_hud")
@@ -92,7 +92,7 @@ def weapon_panel(panel):
     text_w = px(".Ammo", "width")
     bullets_w = px(".AmmoAnim", "width")
     width = text_w + bullets_w
-    panel.root.set("style", f"right: 0.08rem; bottom: 0.08rem; width: {rem(width)}; height: {rem(height)};")
+    panel.root.set("style", f"right: 0.08rem; bottom: 0; width: {rem(width)}; height: {rem(height)};")
     panel.root.set("data-class-compact", "simple_hud")
     panel.style.text += f"""
 .ammo {{ top: 0; left: 0; width: {rem(width)}; height: {rem(height)}; }}

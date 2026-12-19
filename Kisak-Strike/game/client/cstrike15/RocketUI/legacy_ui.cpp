@@ -23,8 +23,8 @@ float Size()
 {
     float scale = rocket_hud_panorama_scale.GetFloat();
 #ifndef INCLUDE_SCALEFORM
-    // The converted panels already use the default HUD size.
-    scale *= hud_scaling.GetFloat() / 0.85f;
+    // The package specifies unscaled design pixels, including its 300px radar.
+    scale *= hud_scaling.GetFloat();
 #endif
     return RocketUI()->AccessHudContext()->GetDimensions().y * scale * (100.0f / 1080);
 }
