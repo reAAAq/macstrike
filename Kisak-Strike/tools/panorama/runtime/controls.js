@@ -243,6 +243,11 @@ const Controls = {
                 input.disabled=edit.disabled=!box.checked;
             }
         };
+        if(key==='safezonex'||key==='safezoney'){
+            p.OnShow=p.readSetting;
+            p.ActualValue=()=>input.valueAsNumber;
+            input.setAttribute('aria-label',$.Localize('#settings_video_hud_edge_'+key.slice(-1)));
+        }
         const color=/^cl_crosshaircolor_[rgb]$/.test(key);
         const apply=(reset=false)=>{
             refresh();

@@ -140,6 +140,14 @@ p-panel[tabindex="-1"]:focus { outline:none; }
    bringing a tab into view must not scroll the whole scaled menu. */
 body > p-csgomainmenu { overflow:clip!important; }
 
+/* Honor the edge editor's popupbackground="blur" on the entire match. */
+p-popupcustomlayout.hud_edge {
+    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+    pointer-events:auto;
+}
+.hud_edge #HudEdgeDone { align-self:center; min-height:42px; padding:6px 18px; }
+.hud_edge #HudEdgeDone:hover { background:#ffffff26; }
+
 /* The in-game menu reuses the home document after its initial fade. */
 .MainMenuRootPanel--PauseMenuMode .MainMenuContainer { transition:none!important; }
 p-csgobackbufferimagepanel { background:#15212c center / 100% 100% no-repeat; }

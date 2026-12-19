@@ -113,6 +113,11 @@ const Host = (() => {
             Controls.search(this,()=>inContext(this.scope,fn));
             return;
         }
+        if(name==='onvaluechanged' && this.closest('.hud_edge')){
+            const owner=this.scope;
+            this.addEventListener('input',()=>inContext(owner,fn));
+            return;
+        }
         if(!bindings[name])return;
         this.dataset.interactive='';
         const panel=this.scope||root;
@@ -336,7 +341,12 @@ const Host = (() => {
         if(file==='layout/settings/settings_steaminput.xml')file='layout/settings/settings_controller.xml';
         const xml=new DOMParser().parseFromString(PanoramaSource[file],'application/xml');
         if(xml.querySelector('parsererror'))throw Error(file+' '+xml.querySelector('parsererror').textContent);
-        if(file==='layout/settings/settings_video.xml' && state.video)VideoOptions.extend(xml);
+        if(file==='layout/settings/settings_video.xml'){
+            if(state.video)VideoOptions.extend(xml);
+            const edge=xml.querySelector('[onactivate*="ShowHudEdgePositions"]');
+            edge.setAttribute('id','ShowHudEdge');
+            if(state.settings?.safezonex==null)edge.setAttribute('enabled','false');
+        }
         for(const style of xml.querySelectorAll('styles > include'))Styles.include(relative(style.getAttribute('src')));
         for(const s of xml.querySelectorAll('snippets > snippet'))snippets.set(s.getAttribute('name'),s);
         const node=xml.documentElement.lastElementChild;
@@ -353,6 +363,9 @@ const Host = (() => {
             const files=[...xml.querySelectorAll('scripts > include')].map(js=>relative(js.getAttribute('src')));
             files.filter(path=>path.startsWith('scripts/common/')).forEach(script);
             files.forEach(script);
+            // The popup script is shared across visits. Repeat its size
+            // calculation in the new popup's scope after recreating the sliders.
+            if(p.BHasClass('hud_edge'))HudEdgePositions.OnSliderValueChanged();
             if(node.hasAttribute('onload'))new Function(node.getAttribute('onload'))();
             if(p.id==='GameSettings')
                 p.styleChanged=()=>inContext(p,SettingsMenuGameSettings.OnCrosshairStyleChange);

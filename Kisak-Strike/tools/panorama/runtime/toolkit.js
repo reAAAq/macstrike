@@ -38,9 +38,7 @@ const Toolkit=(()=>{
         callback?.();
         return true;
     }
-    function show(title,message,style,...args) {
-        const welcome=title==='#legacy_support_text_title';
-        if(welcome && !Host.state.showLegacyNotice)return;
+    function openLayout(file) {
         hideText();
         dismiss();
         const layer=document.getElementById('PopupManager');
@@ -48,7 +46,14 @@ const Toolkit=(()=>{
         const menu=document.getElementById('MainMenuContainerPanel');
         if(menu)menu.inert=true;
         layer.style.pointerEvents='auto';
-        popup=Host.load('layout/popups/popup_generic.xml',layer);
+        popup=Host.load(file,layer);
+        return layer;
+    }
+    function show(title,message,style,...args) {
+        const welcome=title==='#legacy_support_text_title';
+        if(welcome && !Host.state.showLegacyNotice)return;
+        const layer=openLayout('layout/popups/popup_generic.xml');
+        if(!layer)return;
         popup.FindChildTraverse('TitleLabel').text=title;
         popup.FindChildTraverse('MessageLabel').text=message;
         const row=popup.FindChildTraverse('ButtonContainer');
@@ -65,7 +70,18 @@ const Toolkit=(()=>{
         popup.RemoveClass('Hidden');
         if(args.at(-1)==='dim')layer.closest('p-csgomainmenu')?.AddClass('PopupBackgroundBlur');
     }
+    window.UIPopupButtonClicked=dismiss;
     Object.assign(UiToolkitAPI,{
+        ShowCustomLayoutPopup(title,file){
+            if(file!=='file://{resources}/layout/popups/popup_hud_edge_positions.xml')return;
+            if(!openLayout(file))return;
+            popup.querySelector('.hud_edge_button_title').text='#settings_video_hud_edge_positions';
+            accept=popup.querySelector('p-button');
+            accept.id='HudEdgeDone';
+            popup.RemoveClass('Hidden');
+            onDismiss=()=>Host.send('save','');
+            return popup;
+        },
         ShowCustomLayoutContextMenuParametersDismissEvent(anchor,title,layout,params,done){
             // No Steam persona or actions are available for the offline
             // avatar. Release the sidebar on both click and Escape.
