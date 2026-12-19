@@ -209,8 +209,12 @@ void CWeaponBaseItem::ItemPostFrame( void )
 #endif
 		m_UseTimer.Invalidate();
 
-		// remove the ammo
-		pPlayer->RemoveAmmo( 1, m_iPrimaryAmmoType );
+		// Deathmatch grants infinite reserve magazines. A healthshot is a
+		// consumable even under sv_infinite_ammo 2.
+		if ( GetCSWeaponID() == WEAPON_HEALTHSHOT && m_iPrimaryAmmoType >= 0 )
+			pPlayer->SetAmmoCount( MAX( 0, pPlayer->GetAmmoCount( m_iPrimaryAmmoType ) - 1 ), m_iPrimaryAmmoType );
+		else
+			pPlayer->RemoveAmmo( 1, m_iPrimaryAmmoType );
 
 		if ( pPlayer->GetAmmoCount(m_iPrimaryAmmoType) <= 0 )
 		{
