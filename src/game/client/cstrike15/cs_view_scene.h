@@ -12,6 +12,9 @@
 #endif
 
 #include "viewrender.h"
+#ifdef __APPLE__
+#include "materialsystem/MaterialSystemUtil.h"
+#endif
 
 //-----------------------------------------------------------------------------
 // Purpose: Implements the interview to view rendering for the client .dll
@@ -22,6 +25,10 @@ public:
 	CCSViewRender();
 
 	virtual void Init( void );
+#ifdef __APPLE__
+	void Shutdown() OVERRIDE;
+	void PostViewDrawScene( const CViewSetup &view ) OVERRIDE;
+#endif
 
 	virtual void Render2DEffectsPreHUD( const CViewSetup &view );
 	virtual void Render2DEffectsPostHUD( const CViewSetup &view );
@@ -34,6 +41,9 @@ private:
 	void PerformNightVisionEffect( const CViewSetup &view );
 	
 	ITexture *m_pFlashTexture;
+#ifdef __APPLE__
+	CMaterialReference m_playerMask;
+#endif
 };
 
 #endif //CS_VIEW_SCENE_H
