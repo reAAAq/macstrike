@@ -5804,6 +5804,8 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
             event->SetInt("userid", pVictim->GetUserID() );
             event->SetInt( "assister", pAssister ? pAssister->GetUserID() : 0 );
             event->SetBool( "assistedflash", bAssistedFlash );
+            const float distance = pCSScorer ? pCSVictim->GetAbsOrigin().DistTo( pCSScorer->GetAbsOrigin() ) : 0.0f;
+            event->SetFloat( "distance", distance * 0.0254f ); // Source inches to metres
 			if( !OnReplayPrompt( pVictim, pScorer ) )
 				event->SetBool( "noreplay", true ); // prevent UI display of "press to replay" message if HLTV data is unavailable
 
