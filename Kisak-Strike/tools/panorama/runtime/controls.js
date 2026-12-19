@@ -12,8 +12,8 @@ const Controls = {
     },
     readSettings(snapshot,revision) {
         if(revision!==this.revision)return;
-        const {settings,settingDefaults,background,display}=snapshot;
-        Object.assign(Host.state,{settings,settingDefaults,background,display});
+        const {settings,settingDefaults,background,display,video}=snapshot;
+        Object.assign(Host.state,{settings,settingDefaults,background,display,video});
         for(const [key,value] of Object.entries(settings))GameInterfaceAPI.SetSettingString(key,value);
         const scene=Game.resolveBackground(background);
         if(scene!==GameInterfaceAPI.GetSettingString('ui_mainmenu_bkgnd_movie')){
@@ -148,6 +148,8 @@ const Controls = {
         const value=Host.state.settings?.[key];
         // The settings script visits every row, including unsupported cvars.
         p.RestoreCVarDefault=()=>{};
+        const videoKey=VideoOptions.names[p.id];
+        if(videoKey && Host.state.video?.[videoKey]!=null)return VideoOptions.install(p,attrs,videoKey);
         const commit=(number,setting=key)=>{
             if(Host.state.settings?.[setting]==null || !Number.isFinite(number))return;
             ++this.revision;
@@ -357,6 +359,7 @@ const Controls = {
     open(p) {
         if(Host.state.page==='loadingscreen')this.loading();
         if(p.paneltype==='CSGOMainMenu') {
+            VideoOptions.open();
             $('#MainMenuFullScreenBlackCoverPlaque').visible=false;
             if(Host.state.page==='pausemenu'){
                 const leave=action=>{Host.send('save','');Host.send('pause',action);};

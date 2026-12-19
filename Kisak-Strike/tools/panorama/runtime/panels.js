@@ -336,6 +336,7 @@ const Host = (() => {
         if(file==='layout/settings/settings_steaminput.xml')file='layout/settings/settings_controller.xml';
         const xml=new DOMParser().parseFromString(PanoramaSource[file],'application/xml');
         if(xml.querySelector('parsererror'))throw Error(file+' '+xml.querySelector('parsererror').textContent);
+        if(file==='layout/settings/settings_video.xml' && state.video)VideoOptions.extend(xml);
         for(const style of xml.querySelectorAll('styles > include'))Styles.include(relative(style.getAttribute('src')));
         for(const s of xml.querySelectorAll('snippets > snippet'))snippets.set(s.getAttribute('name'),s);
         const node=xml.documentElement.lastElementChild;
