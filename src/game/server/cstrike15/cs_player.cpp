@@ -44,6 +44,7 @@
 #include "bot.h"
 #include "studio.h"
 #include <coordsize.h>
+#include <econ/econ_entity.h>
 #include <econ/econ_entity_creation.h>
 #include "predicted_viewmodel.h"
 #include "props_shared.h"
@@ -2363,6 +2364,19 @@ void CCSPlayer::GiveDefaultItems()
 	}
 }
 
+// The original CS recordings carry just one wearable, attached to the
+// player and inheriting DT_EconEntity without any additional properties.
+class CEconWearable : public CEconEntity
+{
+public:
+	DECLARE_CLASS( CEconWearable, CEconEntity );
+	DECLARE_SERVERCLASS();
+};
+
+LINK_ENTITY_TO_CLASS( wearable_item, CEconWearable );
+IMPLEMENT_SERVERCLASS_ST( CEconWearable, DT_WearableItem )
+END_SEND_TABLE()
+
 bool IsWearableEnabled( loadout_positions_t iSlot )
 {
 	return iSlot == LOADOUT_POSITION_CLOTHING_HANDS;
@@ -2398,7 +2412,42 @@ void CCSPlayer::GiveDefaultWearables( void )
 
 void CCSPlayer::GiveWearableFromSlot( loadout_positions_t position )
 {
-	/** Removed for partner depot **/
+	if ( !IsWearableEnabled( position ) || IsBot() || IsControllingBot() ||
+		( GetTeamNumber() != TEAM_CT && GetTeamNumber() != TEAM_TERRORIST ) )
+		return;
+
+	// Use the server's slot-validated inventory. Base gloves are already
+	// supplied by the player model and need no additional entity.
+	CEconItemView *item = Inventory()->GetItemInLoadout( GetTeamNumber(), position );
+	if ( !item || !item->IsValid() || !item->GetStaticData() || !item->GetItemID() ||
+		item->GetItemID() == INVALID_ITEM_ID || item->GetStaticData()->IsDefaultSlotItem() )
+		return;
+
+	if ( m_hMyWearables[0].Get() )
+	{
+		m_EquippedLoadoutItemIndices[position] = item->GetItemID();
+		return;
+	}
+	const char *model = item->GetPlayerDisplayModel();
+	if ( !model || !*model || !engine->IsModelPrecached( model ) )
+		return;
+	auto *wearable = static_cast<CEconWearable *>( CreateEntityByName( "wearable_item" ) );
+	if ( !wearable )
+		return;
+	wearable->GetAttributeContainer()->SetItem( item );
+	wearable->InitializeAttributes();
+	wearable->SetAbsOrigin( GetAbsOrigin() );
+	if ( DispatchSpawn( wearable ) < 0 )
+		return;
+
+	wearable->SetModel( model );
+	wearable->ChangeTeam( GetTeamNumber() );
+	wearable->FollowEntity( this, true );
+	wearable->SetOwnerEntity( this );
+	wearable->AddEffects( EF_BONEMERGE_FASTCULL | EF_SHADOWDEPTH_NOCACHE );
+	wearable->Activate();
+	m_hMyWearables.Set( 0, wearable );
+	m_EquippedLoadoutItemIndices[position] = item->GetItemID();
 }
 
 
@@ -6642,7 +6691,16 @@ void CCSPlayer::RemoveAllItems( bool removeSuit )
 
 void CCSPlayer::ValidateWearables( void )
 {
-	/** Removed for partner depot **/
+	CBaseEntity *current = m_hMyWearables[0].Get();
+	if ( !current )
+		return;
+	CEconItemView *equipped = !IsBot() && !IsControllingBot()
+		? Inventory()->GetItemInLoadout( GetTeamNumber(), LOADOUT_POSITION_CLOTHING_HANDS ) : NULL;
+	auto *wearable = dynamic_cast<CEconWearable *>( current );
+	const CEconItemView *item = wearable ? wearable->GetEconItemView() : NULL;
+	if ( !equipped || !equipped->IsValid() || !item || item->GetItemID() != equipped->GetItemID() ||
+		current->GetTeamNumber() != GetTeamNumber() || current->GetOwnerEntity() != this )
+		RemoveAllWearables();
 }
 
 void CCSPlayer::ObserverRoundRespawn()
@@ -13628,7 +13686,7 @@ void CCSPlayer::SwitchTeam( int iTeamNum )
 
 	// [wills] Trying to squash T-pose orphaned wearables. Note: it isn't great to remove wearables all over the place, 
 	// since it may trigger an unnecessary texture re-composite, which is potentially costly.
-	// RemoveAllWearables();
+	RemoveAllWearables();
 
 	// set the play time for the round since we won't be logging it after changing teams
 	CCS_GameStats.IncrementStat( this, CSSTAT_PLAYTIME, (int )CSGameRules()->GetRoundElapsedTime(), true );
@@ -15978,7 +16036,7 @@ bool CCSPlayer::TakeControlOfBot( CCSBot *pBot, bool bSkipTeamCheck )
 
 	// [wills] Trying to squash T-pose orphaned wearables. Note: it isn't great to remove wearables all over the place, 
 	// since it may trigger an unnecessary texture re-composite, which is potentially costly.
-	// RemoveAllWearables();
+	RemoveAllWearables();
 
 	// If we have a ragdoll, cut it loose now
 	if ( CCSRagdoll *pRagdoll = dynamic_cast< CCSRagdoll* >( m_hRagdoll.Get() ) )

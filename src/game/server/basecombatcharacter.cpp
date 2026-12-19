@@ -2353,6 +2353,13 @@ void CBaseCombatCharacter::RemoveAllWeapons()
 
 void CBaseCombatCharacter::RemoveAllWearables( void )
 {
+	for ( int i = 0; i < m_hMyWearables.Count(); ++i )
+	{
+		CBaseEntity *item = m_hMyWearables[i].Get();
+		m_hMyWearables.Set( i, INVALID_EHANDLE );
+		if ( item && item->GetOwnerEntity() == this )
+			UTIL_Remove( item );
+	}
 }
 
 void CBaseCombatCharacter::RemoveWeaponOnPlayer( CBaseCombatWeapon *pWeapon )
