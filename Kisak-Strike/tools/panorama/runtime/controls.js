@@ -403,7 +403,7 @@ const Controls = {
             if(this.canJoin && (name==='key_enter'||name==='key_space'))Host.send('close','loadingscreen');
             return;
         }
-        if(Host.state.page==='pausemenu' && name==='key_settings'){
+        if(['mainmenu','pausemenu'].includes(Host.state.page) && name==='key_settings'){
             const settings=document.getElementById('MainMenuNavBarSettings');
             if(settings.checked)MainMenu.OnHomeButtonPressed();
             else settings.click();

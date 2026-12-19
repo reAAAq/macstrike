@@ -120,7 +120,9 @@ def session(game, output, phase, previous):
                 send('PASS '+password)
                 wait('[Panorama] log model JsMainmenu_Vanity')
                 send('pano_key key_enter')
-                send('pano_activate MainMenuNavBarSettings', 1)
+                # Both the console shortcut and the navigation button used in
+                # the binding test must reach this same Panorama document.
+                send('rocket_settings', 1)
                 wait('[Panorama] log keyboard ')
                 send('pano_key key_read')
                 opened = json.loads(wait('[Panorama] log SETTINGS '))

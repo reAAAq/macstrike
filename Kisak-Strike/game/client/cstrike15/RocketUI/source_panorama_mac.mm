@@ -29,9 +29,9 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         if ([type isEqual:@"ready"]) {
             documentReady = true;
             if (active == Home) homeShown = true;
-            if (active == PauseMenu && openSettings) {
+            if ((active == PauseMenu || active == Home) && openSettings) {
                 openSettings = false;
-                Key(PauseMenu, "key_settings");
+                Key(active, "key_settings");
             }
             if (active == Loading) Progress(percent * .01f, levelReady);
         }
@@ -290,7 +290,7 @@ void SourcePanorama::Update(int seconds, int cash)
 bool SourcePanorama::Key(Page page, const char *key, bool activate)
 {
     if (!surface || (page != None && active != page)) return false;
-    if (active == PauseMenu && !documentReady && !strcmp(key, "key_settings")) {
+    if ((active == PauseMenu || active == Home) && !documentReady && !strcmp(key, "key_settings")) {
         openSettings = true;
         return true;
     }

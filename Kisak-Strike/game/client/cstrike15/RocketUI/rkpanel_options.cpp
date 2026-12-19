@@ -1,5 +1,6 @@
 #include "rkpanel_options.h"
 #include "rkhud_pausemenu.h"
+#include "rkmenu_main.h"
 #include "legacy_ui.h"
 #include "source_panorama.h"
 
@@ -106,14 +107,20 @@ void RocketOptionsDocument::ShowPanel(bool bShow, bool immediate)
 CON_COMMAND( rocket_settings, "Toggle the local RocketUI settings panel" )
 {
 #ifdef __APPLE__
-    if( engine->IsInGame() && SourcePanorama::Enabled() && !RocketOptionsDocument::IsVisible() )
+    if( SourcePanorama::Enabled() && !RocketOptionsDocument::IsVisible() )
     {
         if( SourcePanorama::Current() == SourcePanorama::None )
-            RocketPauseMenuDocument::ShowPanel( true );
-        else if( SourcePanorama::Current() != SourcePanorama::PauseMenu )
-            return;
-        if( SourcePanorama::Key( SourcePanorama::PauseMenu, "key_settings" ) )
-            return;
+        {
+            if( engine->IsInGame() )
+                RocketPauseMenuDocument::ShowPanel( true );
+            else
+                RocketMainMenuDocument::ShowPanel( true );
+        }
+        const auto page = SourcePanorama::Current();
+        if( page == SourcePanorama::Home || page == SourcePanorama::PauseMenu )
+            SourcePanorama::Key( page, "key_settings" );
+        // Never put a second options document above the active source menu.
+        return;
     }
 #endif
     RocketOptionsDocument::ShowPanel( !RocketOptionsDocument::IsVisible() );
