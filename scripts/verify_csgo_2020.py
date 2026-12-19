@@ -68,10 +68,23 @@ def revisions(repo):
     return rows
 
 
+def export_cfg(repo, dest):
+    paths = [GROUPS[mode][0] for mode in ("competitive", "deathmatch")]
+    entries = git(repo, "ls-tree", TIP, *paths).decode().splitlines()
+    names = {line.split()[2]: Path(line.split()[3]).name for line in entries}
+    if len(names) != 2:
+        raise ValueError("Missing year-end mode configurations")
+    configs = {names[oid]: data for oid, data in objects(repo, names)}
+    dest.mkdir(parents=True, exist_ok=False)
+    for name, data in configs.items():
+        (dest / name).write_bytes(data)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, help="Existing GameTracking-CS2 repository with the pinned commits")
     parser.add_argument("--write", action="store_true", help="Regenerate the tracked ledger after validation")
+    parser.add_argument("--cfg-dir", type=Path, help="Export the two year-end configs to a new test directory")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         repo = args.repo or Path(tmp)
@@ -80,6 +93,8 @@ def main():
             git(repo, "remote", "add", "origin", REPO + ".git")
             git(repo, "fetch", "-q", "--no-tags", "--filter=blob:none", "origin", TIP)
         rows = revisions(repo)
+        if args.cfg_dir:
+            export_cfg(repo, args.cfg_dir)
     stream = io.StringIO()
     writer = csv.DictWriter(stream, rows[0].keys(), lineterminator="\n")
     writer.writeheader()
