@@ -76,7 +76,7 @@ const Styles = (() => {
         case 'font-weight':if(v==='medium')return 'font-weight:500';break;
         case 'text-overflow':if(v==='shrink')return '--shrink:1';break;
         case 'white-space':if(v==='normal')return 'white-space:normal;overflow-wrap:break-word';break;
-        case 'overflow':v=v.replace(/noclip/g,'visible').replace(/\bclip\b/g,'hidden').replace(/\bscroll\b/g,'auto');break;
+        case 'overflow':v=v.replace(/noclip/g,'visible').replace(/\b(clip|squish)\b/g,'hidden').replace(/\bscroll\b/g,'auto');break;
         case 'transition-property':v=v.replace(/\bposition\b/g,'left, top').replace(/ui-scale/g,'scale').replace(/brightness|wash-color/g,'filter');break;
         case 'transform':v=v.replace(/rotateZ?\(\s*(-?[\d.]+)(?![a-z.\d])\s*\)/g,'rotate($1deg)');break;
         }

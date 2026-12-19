@@ -87,3 +87,12 @@ p-csgosettingsslider[disabled], p-csgosettingsenumdropdown[disabled] { opacity:.
 p-csgosettingsenumdropdown:not([disabled]):has(> select)::after,
 p-dropdown:has(> select)::after { content:""; width:8px; height:8px; position:absolute; right:12px;
     align-self:center; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+
+.SettingsMenuTab:not(.Active) { visibility:hidden; }
+.SettingsMenuTab:not(.Active) * { pointer-events:none!important; }
+.SettingsMenuTab .vscroll { pointer-events:auto; overscroll-behavior:contain; }
+#SettingsSearchTextEntry > input { width:100%; height:100%; pointer-events:auto; user-select:text;
+    font:inherit; color:inherit; border:none; background:transparent; padding:0 12px; }
+#SettingsSearchTextEntry > input::placeholder { color:#dee5eb; }
+#SearchResultsContainer { width:100%; flex:1; padding:18px; background:#14141466; }
+#SearchResultsContainer > p-label { justify-self:center; align-self:center; }

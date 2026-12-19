@@ -96,6 +96,10 @@ const Host = (() => {
         this.img.src=url;
     }
     function bind(name,fn) {
+        if(name==='ontextentrychange' && this.id==='SettingsSearchTextEntry'){
+            Controls.search(this,()=>inContext(this.scope,fn));
+            return;
+        }
         if(!bindings[name])return;
         this.dataset.interactive='';
         const panel=this.scope||root;
@@ -147,7 +151,16 @@ const Host = (() => {
             SetHasClass:(c,on)=>p.classList.toggle(c,!!on),
             TriggerClass(c){p.RemoveClass(c);void p.offsetHeight;p.AddClass(c);},
             SwitchClass(group,c){if(data[group])p.RemoveClass(data[group]);data[group]=c;if(c)p.AddClass(c);},
-            SetFocus(){p.tabIndex=-1;p.focus({preventScroll:true});},
+            SetFocus(){p.tabIndex=-1;(p.editor||p).focus({preventScroll:true});},
+            ScrollParentToMakePanelFit(){
+                // Offscreen tabs finish layout after their Active class changes.
+                requestAnimationFrame(()=>{
+                    const list=p.closest('.vscroll');
+                    if(!list||!list.clientHeight)return;
+                    const delta=p.getBoundingClientRect().top-list.getBoundingClientRect().top;
+                    list.scrollTop+=delta/p.actualuiscale_y;
+                });
+            },
             SetSelected(v){p.checked=!!v;p.SetHasClass('Selected',v);},
             SetLocalizationString:s=>p.text=s,SetProceduralTextThatIPromiseIsLocalizedAndEscaped:s=>p.text=s,
             SetPanelEvent:bind,SetImage:setImage,SetDefaultImage(src){p.setAttribute('defaultsrc',src);p.SetImage(src);},
@@ -183,7 +196,10 @@ const Host = (() => {
             }},
             visible:{get:()=>!p.hidden && getComputedStyle(p).display!=='none',set:v=>{p.hidden=!v;}},
             enabled:{get:()=>!p.hasAttribute('disabled'),set:v=>p.toggleAttribute('disabled',!v)},
-            text:{get:()=>p.textContent,set:v=>{p.token=String(v);label(p);}},
+            text:{get:()=>p.editor?.value??p.textContent,set:v=>{
+                if(p.editor)p.editor.value=v;
+                else {p.token=String(v);label(p);}
+            }},
             actualuiscale_x:{get:()=>innerHeight/1080},actualuiscale_y:{get:()=>innerHeight/1080},
             actuallayoutwidth:{get:()=>p.offsetWidth},actuallayoutheight:{get:()=>p.offsetHeight}
         });
@@ -278,6 +294,10 @@ const Host = (() => {
             files.forEach(script);
             if(node.hasAttribute('onload'))new Function(node.getAttribute('onload'))();
         });
+        if(p.id==='JsSettings'){
+            const current=p.querySelector('.SettingsMenuTab.Active');
+            if(current?.id==='GameSettings')p.FindChildTraverse('GameRadio').checked=true;
+        }
         log('layout',file,'scripts',included.size);
         return p;
     }

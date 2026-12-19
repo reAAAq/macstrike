@@ -5,6 +5,46 @@ function countdown(p,seconds) {
 }
 
 const Controls = {
+    search(panel,showRecent) {
+        const input=document.createElement('input');
+        input.type='search';
+        input.placeholder=$.Localize(panel.getAttribute('placeholder'));
+        input.setAttribute('aria-label',input.placeholder);
+        panel.editor=input;
+        panel.append(input);
+        const results=panel.scope.FindChildTraverse('SearchResultsContainer');
+        // The packaged matcher discards non-ASCII words. Match literal terms
+        // against localized row titles, never hidden dropdown options.
+        const update=()=>{
+            const query=input.value.trim().toLowerCase();
+            if(!query)return showRecent();
+            const terms=query.split(/\s+/);
+            results.RemoveAndDeleteChildren();
+            results.scrollTop=0;
+            const tabs=panel.scope.GetParent().Children();
+            for(const tab of tabs){
+                if(tab===panel.scope)continue;
+                for(const row of tab.querySelectorAll('.SettingsMenuDropdownContainer,.BindingRow')){
+                    const title=row.querySelector('p-label')?.text;
+                    if(!title || !terms.every(term=>title.toLowerCase().includes(term)))continue;
+                    const result=$.CreatePanel('Panel',results,'');
+                    result.BLoadLayoutSnippet('SearchResult');
+                    result.FindChild('ResultString').text=title;
+                    result.SetPanelEvent('onactivate',()=>{
+                        input.blur();
+                        $.DispatchEvent('SettingsMenu_NavigateToSettingPanel',tab.id,row);
+                    });
+                }
+            }
+            if(!results.GetChildCount())$.CreatePanel('Label',results,'',{text:'#SFUI_LB_NoResults'});
+        };
+        input.addEventListener('input',event=>{if(!event.isComposing)update();});
+        input.addEventListener('keydown',event=>{
+            if(event.key==='Escape' && !input.value)return;
+            event.stopPropagation();
+            if(event.key==='Enter' && !event.isComposing)results.querySelector('.setting-search-result')?.click();
+        });
+    },
     setting(p,attrs) {
         const key=attrs.convar;
         const value=Host.state.settings?.[key];
