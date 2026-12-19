@@ -1,0 +1,171 @@
+// Verify the observed state of real Dust II recordings, independently of the
+// server code that granted cash, ammunition and health.
+package main
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+
+	demo "github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs"
+	"github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs/common"
+	"github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs/events"
+)
+
+func require(ok bool, format string, args ...any) {
+	if !ok {
+		fmt.Fprintf(os.Stderr, format+"\n", args...)
+		os.Exit(1)
+	}
+}
+
+func main() {
+	require(len(os.Args) == 3, "usage: year2019 economy|grenades|rethrow|nova|healthshot|bot recording.dem")
+	mode, path := os.Args[1], os.Args[2]
+	f, err := os.Open(path)
+	require(err == nil, "open demo: %v", err)
+	defer f.Close()
+	p := demo.NewParser(f)
+	defer p.Close()
+	header, err := p.ParseHeader()
+	require(err == nil && header.MapName == "de_dust2", "expected Dust II, got %q (%v)", header.MapName, err)
+
+	tick := func() int { return p.GameState().IngameTick() }
+	var smoke []events.SmokeStart
+	starts := map[int]int{}
+	smokeSeconds := 0.0
+	p.RegisterEventHandler(func(e events.SmokeStart) {
+		smoke = append(smoke, e)
+		starts[e.GrenadeEntityID] = tick()
+	})
+	p.RegisterEventHandler(func(e events.SmokeExpired) {
+		if t, ok := starts[e.GrenadeEntityID]; ok {
+			smokeSeconds = float64(tick()-t) / p.TickRate()
+		}
+	})
+	kills, firstDose, maxDose := 0, 0, 0
+	p.RegisterEventHandler(func(e events.Kill) {
+		if e.Killer != nil && !e.Killer.IsBot && e.Victim != nil && e.Victim.Team != e.Killer.Team {
+			kills++
+		}
+	})
+	var cash, clips []int
+	var teamMoney []int
+	playerID := -1
+	consumed, healed, prevHP, botHeals := 0, 0, 0, 0
+	doses := map[int]int{}
+	botStarted := map[int]bool{}
+	switchTick, returnTick, manualTick := 0, 0, 0
+	var lastWeapon common.EquipmentType
+	seenFull, empty := false, false
+	p.RegisterEventHandler(func(events.FrameDone) {
+		for _, pl := range p.GameState().Participants().Playing() {
+			// The mounted Legacy schema stores the medishot stack in slot 21.
+			dose := pl.AmmoLeft[21]
+			before := doses[pl.UserID]
+			doses[pl.UserID] = dose
+			if pl.IsBot {
+				if mode == "economy" && pl.Team == common.TeamTerrorists {
+					if playerID < 0 && pl.Money() == 800 {
+						playerID = pl.UserID
+					}
+					if playerID == pl.UserID && (len(teamMoney) == 0 || pl.Money() != teamMoney[len(teamMoney)-1]) {
+						teamMoney = append(teamMoney, pl.Money())
+					}
+				}
+				if before > 0 && dose == 0 && pl.Health() == 40 {
+					botStarted[pl.UserID] = true
+				}
+				if botStarted[pl.UserID] && pl.Health() == 90 {
+					botHeals++
+					delete(botStarted, pl.UserID)
+				}
+				continue
+			}
+			if len(cash) == 0 || pl.Money() != cash[len(cash)-1] {
+				cash = append(cash, pl.Money())
+			}
+			ammo := pl.AmmoLeft
+			if ammo[14] == 1 && ammo[15] == 2 && ammo[16] == 1 {
+				seenFull = true
+			}
+			empty = ammo[14]+ammo[15]+ammo[16] == 0
+			if dose > 0 && before == 0 && firstDose == 0 {
+				firstDose = kills
+			}
+			if dose > maxDose {
+				maxDose = dose
+			}
+			if before == 1 && dose == 0 && pl.Health() == 36 {
+				consumed = tick()
+			}
+			if consumed > 0 && healed == 0 {
+				if mode == "healthshot" {
+					require(pl.Health() >= prevHP && pl.Health() <= 86, "unexpected heal %d -> %d", prevHP, pl.Health())
+				}
+				if pl.Health() == 86 {
+					healed = tick()
+				}
+			}
+			prevHP = pl.Health()
+			w := pl.ActiveWeapon()
+			if w == nil {
+				continue
+			}
+			if w.Type == common.EqNova {
+				clip := w.AmmoInMagazine()
+				if len(clips) == 0 || clips[len(clips)-1] != clip {
+					clips = append(clips, clip)
+				}
+				if switchTick > 0 && returnTick == 0 && clip == 5 {
+					returnTick = tick()
+				}
+				if returnTick > 0 && manualTick == 0 && clip > 5 {
+					manualTick = tick()
+				}
+			} else if lastWeapon == common.EqNova && len(clips) > 0 && clips[len(clips)-1] == 5 {
+				switchTick = tick()
+			}
+			lastWeapon = w.Type
+		}
+	})
+	require(p.ParseToEnd() == nil, "incomplete demo")
+	switch mode {
+	case "economy":
+		want := []int{800, 2700, 5100, 8350, 10750, 13650, 17050, 20450, 23850, 27250, 30500, 33400}
+		require(fmt.Sprint(teamMoney) == fmt.Sprint(want), "T balances %v, expected %v", teamMoney, want)
+		fmt.Println("T balances", teamMoney)
+	case "grenades":
+		require(fmt.Sprint(cash) == "[16000 15350 15050 14850 14650 14350]" && seenFull && empty, "cash %v, full %v, empty %v", cash, seenFull, empty)
+		require(len(smoke) == 1 && math.Abs(smokeSeconds-17.46875) <= 3/p.TickRate(), "smoke duration %.5f", smokeSeconds)
+		fmt.Printf("cash %v, smoke %.5f s\n", cash, smokeSeconds)
+	case "rethrow":
+		require(len(smoke) == 2 && empty && fmt.Sprint(cash) == "[16000 15700]", "throws %d cash %v empty %v", len(smoke), cash, empty)
+		log, err := os.ReadFile(filepath.Join(filepath.Dir(path), "console.log"))
+		require(err == nil, "console: %v", err)
+		m := regexp.MustCompile(`Grenade preview endpoint ([-.0-9]+) ([-.0-9]+) ([-.0-9]+)`).FindSubmatch(log)
+		require(len(m) == 4, "missing preview coordinates")
+		for _, s := range smoke {
+			for i, v := range []float64{s.Position.X, s.Position.Y, s.Position.Z} {
+				exp, err := strconv.ParseFloat(string(m[i+1]), 64)
+				require(err == nil && math.Abs(v-exp) < 0.2, "endpoint %v, preview %s", s.Position, m[0])
+			}
+		}
+		fmt.Println(string(m[0]), "matched both throws")
+	case "nova":
+		require(fmt.Sprint(clips) == "[8 7 6 5 6 7 8]" && switchTick > 0 && returnTick > switchTick && float64(manualTick-returnTick) > 3*p.TickRate(), "clips %v, switch/return/manual %d %d %d", clips, switchTick, returnTick, manualTick)
+		fmt.Println("Nova", clips, "held after switch", returnTick, manualTick)
+	case "healthshot":
+		seconds := float64(healed-consumed) / p.TickRate()
+		require(kills >= 6 && firstDose == 3 && maxDose == 1 && consumed > 0 && math.Abs(seconds-2.5) <= 3/p.TickRate(), "kills %d grant %d max %d use %d heal %.3f", kills, firstDose, maxDose, consumed, seconds)
+		fmt.Printf("%d kills, grant %d, max %d, 36 to 86 HP in %.3f s\n", kills, firstDose, maxDose, seconds)
+	case "bot":
+		require(botHeals > 0, "no bot consumed a dose at 40 HP and reached 90 HP")
+		fmt.Println("bot heals", botHeals)
+	default:
+		require(false, "unknown recording kind %q", mode)
+	}
+}
