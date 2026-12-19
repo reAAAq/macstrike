@@ -511,11 +511,12 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
             port = probe.getsockname()[1]
         env = dict(os.environ, DYLD_LIBRARY_PATH=f"{game}/bin/osx64:{game}/csgo/bin/osx64:/opt/homebrew/lib")
         password = secrets.token_hex(16)
+        game_port = getattr(scenario, "game_port", 27851)
         cmd = ["./csgo_osx64", "-game", str(game / "csgo"), "-metal", "-metal_async_present",
                "-insecure", "-novid", "-nojoy", "-nobreakpad", "-nosound", "-windowed",
                "-w", "1280", "-h", "800", "-netconport", str(port),
-               "-netconpassword", password, "-language", "schinese", "-port", "27851",
-               "-clientport", "27852", "+con_enable", "1", "+sv_lan", "1",
+               "-netconpassword", password, "-language", "schinese", "-port", str(game_port),
+               "-clientport", str(game_port + 1), "+con_enable", "1", "+sv_lan", "1",
                "+bot_join_after_player", "0", "+cl_panorama_source", "1" if source_ui else "0"]
         if getattr(scenario, "movie_audio", False):
             # Exercise real mixing without playing test sounds on the user's device.
