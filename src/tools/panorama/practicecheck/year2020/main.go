@@ -15,7 +15,7 @@ import (
 
 func main() {
 	if len(os.Args) != 3 {
-		panic("usage: year2020 competitive[-plain]|deathmatch[-plain]|entities|feet|lan|decoy|notices|bots|wheel trace.dem")
+		panic("usage: year2020 competitive[-plain]|deathmatch[-plain]|entities|feet|lan|decoy|notices|bots|wheel|peers trace.dem")
 	}
 	f, err := os.Open(os.Args[2])
 	if err != nil {
@@ -36,6 +36,9 @@ func main() {
 	switch mode {
 	case "bots":
 		verifyBots(p)
+		return
+	case "peers":
+		verifyPeers(p)
 		return
 	case "wheel":
 		verifyWheel(p)
