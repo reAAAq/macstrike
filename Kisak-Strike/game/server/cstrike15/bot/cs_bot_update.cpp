@@ -12,11 +12,40 @@
 #include "cs_bot.h"
 #include "fmtstr.h"
 #include "cs_simple_hostage.h"
+#include "cs_bot_deathmatch.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
 //-----------------------------------------------------------------------------------------------------------
+static ConVar mp_bot_ai_bt( "mp_bot_ai_bt", "", FCVAR_RELEASE,
+	"Bot behavior tree path. Deathmatch supports the HealIfNeeded sequence." );
+
+static class CDeathmatchBotRules : public CAutoGameSystem
+{
+public:
+	CDeathmatchBotRules() : CAutoGameSystem( "DeathmatchBotRules" ), m_enabled( false ) {}
+	void LevelShutdownPreEntity() OVERRIDE { m_path.Clear(); m_enabled = false; }
+	const DeathmatchAI::HealingSequence *Healing()
+	{
+		if ( V_strcmp( m_path.Get(), mp_bot_ai_bt.GetString() ) )
+		{
+			m_path = mp_bot_ai_bt.GetString();
+			m_enabled = !m_path.IsEmpty() && m_sequence.Load( m_path.Get() );
+			if ( m_enabled )
+				Msg( "Deathmatch HealIfNeeded: threshold %d, wait %.2f-%.2f s\n",
+					m_sequence.threshold, m_sequence.minWait, m_sequence.maxWait );
+			else if ( !m_path.IsEmpty() )
+				Warning( "No supported HealIfNeeded sequence in %s, using native bot states.\n", m_path.Get() );
+		}
+		return m_enabled ? &m_sequence : NULL;
+	}
+private:
+	CUtlString m_path;
+	bool m_enabled;
+	DeathmatchAI::HealingSequence m_sequence;
+} s_DeathmatchRules;
+
 float CCSBot::GetMoveSpeed( void )
 {
 	return 250.0f;
@@ -594,6 +623,34 @@ void CCSBot::Update( void )
 
 	// avoid enemy grenades
 	AvoidEnemyGrenades();
+
+	if ( CSGameRules()->IsPlayingGunGameDeathmatch() )
+	{
+		const DeathmatchAI::HealingSequence *heal = s_DeathmatchRules.Healing();
+		if ( heal && GetHealth() < heal->threshold && !IsAttacking() && !IsEnemyVisible()
+			&& !IsUsingGrenade() && !IsReloading() )
+		{
+			CWeaponCSBase *shot = dynamic_cast< CWeaponCSBase * >( Weapon_OwnsThisType( "weapon_healthshot" ) );
+			if ( shot && shot->HasAnyAmmo() )
+			{
+				if ( GetActiveCSWeapon() != shot )
+				{
+					if ( DoEquip( shot ) )
+					{
+						m_healthshotTimer.Start( RandomFloat( heal->minWait, heal->maxWait ) );
+						return;
+					}
+				}
+				else
+				{
+					if ( m_healthshotTimer.IsElapsed() )
+						PrimaryAttack();
+					return;
+				}
+			}
+		}
+		m_healthshotTimer.Invalidate();
+	}
 
 	}
 

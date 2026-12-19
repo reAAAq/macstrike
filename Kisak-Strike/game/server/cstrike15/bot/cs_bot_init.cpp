@@ -378,6 +378,7 @@ void CCSBot::ResetValues( void )
 	m_enemyQueueAttendIndex = 0;
 	m_bomber = NULL;
 
+	m_healthshotTimer.Invalidate();
 	m_bIsSleeping = false;
 
 	m_isEnemySniperVisible = false;

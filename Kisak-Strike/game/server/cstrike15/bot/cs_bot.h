@@ -1295,6 +1295,7 @@ private:
 	float m_fireWeaponTimestamp;
 
 	// sleeping
+	CountdownTimer m_healthshotTimer;
 	bool m_bIsSleeping;
 
 	bool m_isEnemySniperVisible;									///< do we see an enemy sniper right now
