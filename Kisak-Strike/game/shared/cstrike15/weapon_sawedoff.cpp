@@ -34,6 +34,14 @@ public:
 
 	virtual void PrimaryAttack( void );
 	virtual bool Reload( void );
+	virtual bool Holster( CBaseCombatWeapon *pSwitchingTo ) OVERRIDE
+	{
+		if ( !BaseClass::Holster( pSwitchingTo ) )
+			return false;
+
+		m_reloadState = 0;
+		return true;
+	}
 	virtual void WeaponIdle( void );
 
 	virtual CSWeaponID GetCSWeaponID( void ) const		{ return WEAPON_SAWEDOFF; }
