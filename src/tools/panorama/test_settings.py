@@ -167,7 +167,7 @@ def session(game, output, phase, previous):
                     send('pano_key key_video', .8)
                     video = json.loads(wait('[Panorama] log VIDEO '))
                     target = video['expected']
-                    if len(target) != 10:
+                    if len(target) != 11 or 'r_player_visibility_mode' not in target:
                         failures['video coverage'] = sorted(target)
                     edges = {'safezonex': .92, 'safezoney': .88}
                     check('HUD edges', edges, engine(edges))
