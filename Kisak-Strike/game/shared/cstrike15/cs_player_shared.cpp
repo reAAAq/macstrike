@@ -2842,11 +2842,8 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 	}
 	else if ( weaponId == ITEM_KEVLAR )
 	{
-		if ( mp_free_armor.GetBool() )
-		{
-			if ( acquireMethod == AcquireMethod::Buy )
-				return AcquireResult::NotAllowedForPurchase;
-		}
+		if ( acquireMethod == AcquireMethod::Buy && mp_free_armor.GetInt() >= 1 )
+			return AcquireResult::NotAllowedForPurchase;
 
 		if ( ArmorValue() >= 100 )
 		{
@@ -2855,11 +2852,8 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 	}
 	else if ( weaponId == ITEM_ASSAULTSUIT )
 	{
-		if ( mp_free_armor.GetBool() )
-		{
-			if ( acquireMethod == AcquireMethod::Buy )
-				return AcquireResult::NotAllowedForPurchase;
-		}
+		if ( acquireMethod == AcquireMethod::Buy && mp_free_armor.GetInt() >= 2 )
+			return AcquireResult::NotAllowedForPurchase;
 
 		if ( m_bHasHelmet && !m_bHasHeavyArmor /*&& ArmorValue() >= 100*/ )
 		{

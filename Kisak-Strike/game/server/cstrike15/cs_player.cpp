@@ -135,6 +135,7 @@ const int cGunGameSelectMaxAmmoAmount = 250;
 #define CS_PUSHAWAY_THINK_CONTEXT	"CSPushawayThink"
 
 extern ConVar mp_maxrounds;
+extern ConVar mp_free_armor;
 ConVar cs_ShowStateTransitions( "cs_ShowStateTransitions", "-2", FCVAR_CHEAT, "cs_ShowStateTransitions <ent index or -1 for all>. Show player state transitions." );
 ConVar sv_max_usercmd_future_ticks( "sv_max_usercmd_future_ticks", "8", 0, "Prevents clients from running usercmds too far in the future. Prevents speed hacks." );
 ConVar mp_logmoney( "mp_logmoney", "0", FCVAR_RELEASE, "Enables money logging.  Values are: 0=off, 1=on", true, 0.0f, true, 1.0f );
@@ -1983,11 +1984,12 @@ void CCSPlayer::GiveDefaultItems()
 
 	if ( CSGameRules()->IsArmorFree() )
 	{
-		// Armor must be purchased in competitive mode
 		if ( CSGameRules()->IsPlayingCoopMission() )
 			GiveNamedItem( "item_heavyassaultsuit" );
-		else
+		else if ( mp_free_armor.GetInt() >= 2 )
 			GiveNamedItem( "item_assaultsuit" );
+		else
+			GiveNamedItem( "item_kevlar" );
 	}
 
 	const char *pchTeamKnifeName = GetTeamNumber() == TEAM_TERRORIST ? "weapon_knife_t" : "weapon_knife";
