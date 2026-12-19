@@ -31,7 +31,8 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         fprintf(stderr, "[Panorama] %s %s\n", type.UTF8String, [body[@"value"] description].UTF8String);
         return;
     }
-    if (pending.count < 16 && [@[@"join",@"close",@"buy",@"map",@"exit",@"setting"] containsObject:type])
+    // Restoring a settings tab can update every numeric control at once.
+    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"map",@"exit",@"setting"] containsObject:type])
         [pending addObject:body];
 }
 - (void)webView:(WKWebView *)view decidePolicyForNavigationAction:(WKNavigationAction *)action
@@ -66,9 +67,16 @@ static NSString *StateJSON(const State &s)
             @"price":@(item.price),@"slot":@(item.slot)}];
     }
     NSMutableDictionary *settings = [NSMutableDictionary dictionary];
-    for (int i=0; i<s.numSettings; ++i)
+    NSMutableDictionary *defaults = [NSMutableDictionary dictionary];
+    NSMutableDictionary *keys = [NSMutableDictionary dictionary];
+    for (int i=0; i<s.numKeys; ++i)
+        keys[String(s.keys[i].action)] = String(s.keys[i].key);
+    for (int i=0; i<s.numSettings; ++i) {
         settings[String(s.settings[i].name)] = @(s.settings[i].value).stringValue;
+        defaults[String(s.settings[i].name)] = @(s.settings[i].defaultValue).stringValue;
+    }
     NSDictionary *data = @{@"settings":settings,@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
+        @"settingDefaults":defaults,@"keyBindings":keys,
         @"local":@(s.local),@"players":players,@"map":String(s.map),@"items":items,
         @"cash":@(s.cash),@"seconds":@(s.seconds),
         @"bindings":@{@"bind_cancelselect":String(s.cancel),@"bind_rebuy":String(s.rebuy),

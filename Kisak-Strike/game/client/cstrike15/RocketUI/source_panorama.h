@@ -6,7 +6,8 @@ namespace SourcePanorama
 #ifdef __APPLE__
     struct Player { int id, team; bool bot; char name[128]; };
     struct Item { int category, slot, price; char gun[64], title[128]; };
-    struct Setting { const char *name; float value; };
+    struct Setting { const char *name; float value, defaultValue; };
+    struct KeyBinding { const char *action; char key[32]; };
     struct State
     {
         Page page;
@@ -16,6 +17,8 @@ namespace SourcePanorama
         char autobuy[32], rebuy[32], cancel[32], donate[32];
         int numSettings;
         Setting settings[64];
+        int numKeys;
+        KeyBinding keys[64];
         Player players[128];
         Item items[64];
     };

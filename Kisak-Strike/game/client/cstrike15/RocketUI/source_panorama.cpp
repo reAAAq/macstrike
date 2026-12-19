@@ -49,6 +49,30 @@ static void Binding( const char *command, char (&out)[32] )
     V_strncpy( out, key ? key : "-", sizeof( out ) );
 }
 
+// Query only the actions shown in the keyboard settings. Never send the
+// contents of a config file or arbitrary command bindings to the view.
+static void ReadKeyboardSettings( State &state )
+{
+    static const char *const actions[] = {
+        "show_loadout_toggle", "+forward", "+back", "+moveleft", "+moveright",
+        "+speed", "+jump", "+duck", "+use", "+attack", "+attack2", "+reload",
+        "+quickinv", "invprev", "invnext", "lastinv", "drop", "+lookatweapon",
+        "buymenu", "autobuy", "rebuy", "slot1", "slot2", "slot3", "slot4",
+        "slot5", "slot6", "slot7", "slot8", "slot9", "slot10", "slot11",
+        "slot12", "slot13", "+spray_menu", "+showscores", "+cl_show_team_equipment",
+        "callvote", "teammenu", "toggleconsole", "player_ping", "radio", "radio1",
+        "radio2", "radio3", "messagemode2", "messagemode", "+voicerecord",
+        "clutch_mode_toggle", "+radialradio", "+radialradio2", "+radialradio3"
+    };
+    static_assert( ARRAYSIZE( actions ) <= ARRAYSIZE( state.keys ), "Too many key bindings" );
+    for( const char *action : actions )
+    {
+        auto &entry = state.keys[state.numKeys++];
+        entry.action = action;
+        Binding( action, entry.key );
+    }
+}
+
 static int Cvar( const char *name )
 {
     ConVar *var = cvar->FindVar( name );
@@ -69,11 +93,13 @@ bool Show( Page page, const char *level )
     V_strncpy( state.game, engine->GetGameDirectory(), sizeof( state.game ) );
     if( page == Home )
     {
+        ReadKeyboardSettings( state );
         static_assert( ARRAYSIZE( options ) <= ARRAYSIZE( state.settings ), "Too many menu settings" );
         for( const auto &opt : options )
         {
             if( auto *v = cvar->FindVar( opt.name ) )
-                state.settings[state.numSettings++] = { opt.name, v->GetFloat() };
+                state.settings[state.numSettings++] = { opt.name, v->GetFloat(),
+                    clamp( (float)V_atof( v->GetDefault() ), opt.low, opt.high ) };
         }
     }
     else if( page == Loading )

@@ -258,6 +258,7 @@ const Host = (() => {
             });
             p.select=select;p.append(select);
         }
+        if(p.paneltype==='CSGOSettingsKeyBinder')Controls.keyBinder(p,attrs);
         if(p.paneltype==='CSGOSettingsEnumDropDown'||p.paneltype==='CSGOSettingsSlider')
             Controls.setting(p,attrs);
         return p;

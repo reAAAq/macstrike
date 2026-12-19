@@ -45,6 +45,17 @@ const Controls = {
             if(event.key==='Enter' && !event.isComposing)results.querySelector('.setting-search-result')?.click();
         });
     },
+    keyBinder(p,attrs) {
+        p.BLoadLayout('layout/settings/settings_keybinder.xml');
+        p.FindChildTraverse('title').text=attrs.text||'';
+        p.FindChildTraverse('clearkeybinding').visible=false;
+        p.AddClass('CannotEdit');
+        p.OnShow=()=>{
+            const key=Host.state.keyBindings?.[attrs.bind];
+            p.FindChildTraverse('value').text=key && key!=='-'?key.toUpperCase():'—';
+        };
+        p.OnShow();
+    },
     setting(p,attrs) {
         const key=attrs.convar;
         const value=Host.state.settings?.[key];
