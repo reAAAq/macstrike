@@ -112,6 +112,7 @@ public:
 			if ( !profiles[i] )
 				profiles[i] = config->FindKey( "default" );
 		}
+		damage = Slot( "ShortTermAreaDamageMemory" );
 		if ( Add( root->FindKey( "root" ), 0 ) != 0 )
 			return false;
 		for ( int i = 0; i < Invalid; ++i )
@@ -126,7 +127,7 @@ public:
 
 	Node nodes[MaxNodes];
 	Memory expiry[MaxMemories];
-	int count, slots, memories, types;
+	int count, slots, memories, types, damage;
 
 private:
 	int Slot( const char *name )

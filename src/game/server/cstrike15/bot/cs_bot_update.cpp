@@ -12,40 +12,86 @@
 #include "cs_bot.h"
 #include "fmtstr.h"
 #include "cs_simple_hostage.h"
-#include "cs_bot_dm_tree.h"
+#include "cs_bot_dm_runner.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
 //-----------------------------------------------------------------------------------------------------------
 static ConVar mp_bot_ai_bt( "mp_bot_ai_bt", "", FCVAR_RELEASE,
-	"Bot behavior tree path. Deathmatch supports the HealIfNeeded sequence." );
+	"Classic deathmatch behavior tree under scripts/ai. Empty uses native states." );
 
 static class CDeathmatchBotRules : public CAutoGameSystem
 {
 public:
-	CDeathmatchBotRules() : CAutoGameSystem( "DeathmatchBotRules" ), m_enabled( false ) {}
-	void ClearCache() { m_path.Clear(); m_enabled = false; }
+	CDeathmatchBotRules() : CAutoGameSystem( "DeathmatchBotRules" ), m_enabled( false )
+	{
+		Q_memset( m_lives, 0, sizeof( m_lives ) );
+		Q_memset( &m_stats, 0, sizeof( m_stats ) );
+	}
+	void ClearCache()
+	{
+		m_path.Clear();
+		m_enabled = false;
+		m_tree.Clear();
+		for ( int i = 0; i < ARRAYSIZE( m_lives ); ++i )
+		{
+			delete m_lives[i];
+			m_lives[i] = NULL;
+		}
+		Q_memset( &m_stats, 0, sizeof( m_stats ) );
+	}
 	void LevelShutdownPreEntity() OVERRIDE { ClearCache(); }
-	const DeathmatchAI::HealingSequence *Healing()
+
+	bool Tick( CCSBot &bot, DeathmatchAI::Decision &decision )
 	{
 		if ( V_strcmp( m_path.Get(), mp_bot_ai_bt.GetString() ) )
 		{
+			ClearCache();
 			m_path = mp_bot_ai_bt.GetString();
-			m_enabled = !m_path.IsEmpty() && m_sequence.Load( m_path.Get() );
+			m_enabled = !m_path.IsEmpty() && m_tree.Load( m_path.Get() );
 			if ( m_enabled )
-				Msg( "Deathmatch HealIfNeeded: threshold %d, wait %.2f-%.2f s\n",
-					m_sequence.threshold, m_sequence.minWait, m_sequence.maxWait );
+			{
+				Msg( "Deathmatch tree loaded: %d nodes, %d types\n", m_tree.count, m_tree.types );
+				for ( int i = 0; i < m_tree.count; ++i )
+					if ( m_tree.nodes[i].kind == DeathmatchAI::decorator_need_healing )
+						Msg( "Deathmatch HealIfNeeded: threshold %d\n", m_tree.nodes[i].values->GetInt( "health_threshold" ) );
+			}
 			else if ( !m_path.IsEmpty() )
-				Warning( "No supported HealIfNeeded sequence in %s, using native bot states.\n", m_path.Get() );
+				Warning( "Unsupported deathmatch tree %s, using native bot states.\n", m_path.Get() );
 		}
-		return m_enabled ? &m_sequence : NULL;
+		if ( !m_enabled )
+			return false;
+		DeathmatchAI::Life *&life = m_lives[bot.entindex()];
+		if ( !life || life->owner.Get() != &bot || life->spawn != bot.DeathmatchSpawnTick() )
+		{
+			delete life;
+			life = new DeathmatchAI::Life( bot );
+		}
+		DeathmatchAI::Runner( m_tree, *life, bot, decision, m_stats ).Tick();
+		return true;
+	}
+
+	void PrintStats() const
+	{
+		Msg( "DM tree: enabled=%d nodes=%d types=%d ticks=%d seen=%d heard=%d attack=%d ready=%d hunt=%d investigate=%d heal=%d flee=%d buy=%d\n",
+			m_enabled, m_enabled ? m_tree.count : 0, m_enabled ? m_tree.types : 0, m_stats.ticks,
+			m_stats.seen, m_stats.heard, m_stats.attack, m_stats.ready, m_stats.hunt, m_stats.investigate,
+			m_stats.heal, m_stats.flee, m_stats.buy );
 	}
 private:
 	CUtlString m_path;
 	bool m_enabled;
-	DeathmatchAI::HealingSequence m_sequence;
+	DeathmatchAI::Tree m_tree;
+	DeathmatchAI::Life *m_lives[MAX_PLAYERS + 1];
+	DeathmatchAI::Stats m_stats;
 } s_DeathmatchRules;
+
+CON_COMMAND_F( mp_bot_ai_bt_stats, "Show decisions since the last tree load.", FCVAR_GAMEDLL | FCVAR_CHEAT )
+{
+	if ( UTIL_IsCommandIssuedByServerAdmin() )
+		s_DeathmatchRules.PrintStats();
+}
 
 CON_COMMAND_F( mp_bot_ai_bt_clear_cache, "Reload the selected bot behavior tree on next use.", FCVAR_GAMEDLL | FCVAR_RELEASE )
 {
@@ -409,7 +455,10 @@ void CCSBot::Update( void )
 	UpdateReactionQueue();
 
 	// "threat" may be the same as our current enemy
-	CCSPlayer *threat = GetRecognizedEnemy();
+	DeathmatchAI::Decision decision;
+	const bool scripted = CSGameRules()->IsPlayingGunGameDeathmatch() && s_DeathmatchRules.Tick( *this, decision );
+	m_dmFireAllowed = !scripted || decision.fire;
+	CCSPlayer *threat = scripted ? decision.enemy : GetRecognizedEnemy();
 	if (threat)
 	{
 		SNPROF("(threat)");
@@ -631,32 +680,19 @@ void CCSBot::Update( void )
 	// avoid enemy grenades
 	AvoidEnemyGrenades();
 
-	if ( CSGameRules()->IsPlayingGunGameDeathmatch() )
+	if ( decision.shot && !IsAttacking() )
 	{
-		const DeathmatchAI::HealingSequence *heal = s_DeathmatchRules.Healing();
-		if ( heal && GetHealth() < heal->threshold && !IsAttacking() && !IsEnemyVisible()
-			&& !IsUsingGrenade() && !IsReloading() )
+		if ( GetActiveCSWeapon() != decision.shot )
 		{
-			CWeaponCSBase *shot = dynamic_cast< CWeaponCSBase * >( Weapon_OwnsThisType( "weapon_healthshot" ) );
-			if ( shot && shot->HasAnyAmmo() )
-			{
-				if ( GetActiveCSWeapon() != shot )
-				{
-					if ( DoEquip( shot ) )
-					{
-						m_healthshotTimer.Start( RandomFloat( heal->minWait, heal->maxWait ) );
-						return;
-					}
-				}
-				else
-				{
-					if ( m_healthshotTimer.IsElapsed() )
-						PrimaryAttack();
-					return;
-				}
-			}
+			if ( DoEquip( decision.shot ) )
+				return;
 		}
-		m_healthshotTimer.Invalidate();
+		else
+		{
+			if ( decision.trigger )
+				PrimaryAttack();
+			return;
+		}
 	}
 
 	}

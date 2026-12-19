@@ -22,7 +22,7 @@
  */
 void CCSBot::FireWeaponAtEnemy( void )
 {
-	if (cv_bot_dont_shoot.GetBool())
+	if ( !m_dmFireAllowed || cv_bot_dont_shoot.GetBool() )
 	{
 		return;
 	}

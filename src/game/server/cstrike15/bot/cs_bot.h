@@ -666,6 +666,8 @@ public:
 
 
 	//- listening for noises ----------------------------------------------------------------------------------------
+	int DeathmatchSpawnTick() const { return m_dmSpawnTick; }
+	float LastNoiseTime() const { return m_noiseTimestamp; }
 	bool IsNoiseHeard( void ) const;							///< return true if we have heard a noise
 	bool HeardInterestingNoise( void );							///< return true if we heard an enemy noise worth checking in to
 
@@ -1295,8 +1297,9 @@ private:
 	float m_fireWeaponTimestamp;
 
 	// sleeping
-	CountdownTimer m_healthshotTimer;
 	bool m_bIsSleeping;
+	int m_dmSpawnTick;
+	bool m_dmFireAllowed;
 
 	bool m_isEnemySniperVisible;									///< do we see an enemy sniper right now
 	CountdownTimer m_sawEnemySniperTimer;							///< tracking time since saw enemy sniper
