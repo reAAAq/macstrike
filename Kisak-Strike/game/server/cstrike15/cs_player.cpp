@@ -11698,9 +11698,10 @@ bool CCSPlayer::ShouldExecuteAutoBuyCommand(const AutoBuyInfoStruct *commandInfo
 		return false;
 	}
 
-	if( commandInfo->m_class & AUTOBUYCLASS_ARMOR && ArmorValue() >= 100 )
+	if ( commandInfo->m_class & AUTOBUYCLASS_ARMOR )
 	{
-		return false;
+		// A full vest can still be upgraded. Use the same rules as a manual purchase.
+		return CanAcquire( WeaponIdFromString( commandInfo->m_classname ), AcquireMethod::Buy ) == AcquireResult::Allowed;
 	}
 
 	return true;
