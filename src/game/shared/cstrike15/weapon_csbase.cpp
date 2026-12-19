@@ -96,6 +96,8 @@ ConVar weapon_accuracy_nospread( "weapon_accuracy_nospread", "0", FCVAR_RELEASE 
 ConVar weapon_recoil_cooldown( "weapon_recoil_cooldown", "0.55", FCVAR_RELEASE | FCVAR_CHEAT | FCVAR_REPLICATED, "DEPRECATED. Recoil now decays using weapon_recoil_decay_coefficient");
 ConVar weapon_recoil_scale( "weapon_recoil_scale", "2.0", FCVAR_RELEASE | FCVAR_CHEAT | FCVAR_REPLICATED, "Overall scale factor for recoil. Used to reduce recoil on specific platforms");
 ConVar weapon_recoil_scale_motion_controller( "weapon_recoil_scale_motion_controller", "1.0", FCVAR_RELEASE | FCVAR_CHEAT |FCVAR_REPLICATED, "Overall scale factor for recoil. Used to reduce recoil.  Only for motion controllers");
+static ConVar weapon_accuracy_reset_on_deploy( "weapon_accuracy_reset_on_deploy", "0", FCVAR_CHEAT | FCVAR_REPLICATED,
+	"Force a weapon accuracy reset when deploying." );
 ConVar weapon_air_spread_scale( "weapon_air_spread_scale", "1.0", FCVAR_RELEASE | FCVAR_CHEAT | FCVAR_REPLICATED, "Scale factor for jumping inaccuracy, set to 0 to make jumping accuracy equal to standing", true, 0.0f, false, 1.0f );
 
 ConVar weapon_legacy_recoiltable( "weapon_legacy_recoiltable", "0", FCVAR_REPLICATED | FCVAR_DEVELOPMENTONLY );
@@ -537,6 +539,7 @@ CWeaponCSBase::CWeaponCSBase()
 	m_bCanBePickedUp = true;
 
 	m_fAccuracyPenalty = 0.0f;
+	m_flRecoilIndex = 0.0f;
 #if defined( WEAPON_FIRE_BULLETS_ACCURACY_FISHTAIL_FEATURE )
 	m_fAccuracyFishtail = 0.0f;
 #endif
@@ -1653,12 +1656,14 @@ bool CWeaponCSBase::Deploy()
 		pPlayer->SetFOV( pPlayer, 0 );
 		pPlayer->m_bWaitForNoAttack = true;
 	}
-	m_fAccuracyPenalty = 0.0f;
+	if ( weapon_accuracy_reset_on_deploy.GetBool() )
+	{
+		m_fAccuracyPenalty = 0.0f;
 #if defined( WEAPON_FIRE_BULLETS_ACCURACY_FISHTAIL_FEATURE )
-	m_fAccuracyFishtail = 0.0f;
+		m_fAccuracyFishtail = 0.0f;
 #endif
-//	m_iRecoilIndex = 0;	DEPRECATED
-	m_flRecoilIndex = 0.0f;
+		m_flRecoilIndex = 0.0f;
+	}
 
 	ResetGunHeat();
 
