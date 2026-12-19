@@ -1,0 +1,146 @@
+// Keep Cocoa and WebKit headers isolated from the engine's platform macros.
+#import <Cocoa/Cocoa.h>
+#import <WebKit/WebKit.h>
+#include "source_panorama.h"
+
+using namespace SourcePanorama;
+static WKWebView *surface;
+static Page active;
+static NSMutableArray<NSDictionary *> *pending;
+static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymenu" };
+
+@interface SourcePanelHost : NSObject<WKScriptMessageHandler,WKNavigationDelegate>
+@end
+@implementation SourcePanelHost
+- (void)userContentController:(WKUserContentController *)sender didReceiveScriptMessage:(WKScriptMessage *)msg
+{
+    if (msg.webView != surface || !msg.frameInfo.mainFrame || ![msg.body isKindOfClass:NSDictionary.class])
+        return;
+    NSDictionary *body = msg.body;
+    NSString *type = body[@"type"];
+    if (![type isKindOfClass:NSString.class]) return;
+    if ([type isEqual:@"log"] || [type isEqual:@"ready"]) {
+        fprintf(stderr, "[Panorama] %s %s\n", type.UTF8String, [body[@"value"] description].UTF8String);
+        return;
+    }
+    if (pending.count < 16 && [@[@"join",@"close",@"buy",@"map",@"settings"] containsObject:type])
+        [pending addObject:body];
+}
+- (void)webView:(WKWebView *)view decidePolicyForNavigationAction:(WKNavigationAction *)action
+        decisionHandler:(void (^)(WKNavigationActionPolicy))decision
+{
+    // One initial local document, no external pages or user navigations.
+    decision(!view.URL && action.request.URL.isFileURL && action.targetFrame.mainFrame ?
+        WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+}
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)view
+{
+    if (view == surface) [pending addObject:@{@"type":@"close"}];
+}
+@end
+
+static NSString *String(const char *s) { return [NSString stringWithUTF8String:s] ?: @""; }
+
+static NSString *StateJSON(const State &s)
+{
+    NSMutableArray *players = [NSMutableArray array];
+    for (int i=0; i<s.count; ++i) {
+        const Player &p = s.players[i];
+        [players addObject:@{@"id":@(p.id),@"team":@(p.team),@"bot":@(p.bot),@"name":String(p.name)}];
+    }
+    NSMutableArray *items = [NSMutableArray array];
+    for (int i=0; i<6; ++i) [items addObject:[NSMutableArray array]];
+    for (int i=0; i<s.itemCount; ++i) {
+        const Item &item = s.items[i];
+        [items[item.category] addObject:@{@"title":String(item.title),@"gun":String(item.gun),
+            @"price":@(item.price),@"slot":@(item.slot)}];
+    }
+    NSDictionary *data = @{@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
+        @"local":@(s.local),@"players":players,@"map":String(s.map),@"items":items,
+        @"cash":@(s.cash),@"seconds":@(s.seconds)};
+    NSData *json = [NSJSONSerialization dataWithJSONObject:data options:0 error:nil];
+    return [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
+}
+
+void SourcePanorama::Dismiss(Page page)
+{
+    if (!surface || (page != None && page != active)) return;
+    [surface.configuration.userContentController removeScriptMessageHandlerForName:@"panorama"];
+    [surface stopLoading];
+    [surface removeFromSuperview];
+    pending = nil;
+    surface = nil;
+    active = None;
+}
+
+bool SourcePanorama::Present(const State &s)
+{
+    @autoreleasepool {
+        if (![NSThread isMainThread]) return false;
+        if (active == s.page && surface) return true;
+        NSWindow *window = NSApp.keyWindow ?: NSApp.mainWindow;
+        if (!window) for (NSWindow *candidate in NSApp.windows) {
+            if (candidate.isVisible && candidate.canBecomeKeyWindow) { window = candidate; break; }
+        }
+        NSURL *base = [NSURL fileURLWithPath:[String(s.game) stringByAppendingPathComponent:@"rocketui/legacy"] isDirectory:YES];
+        NSURL *entry = [base URLByAppendingPathComponent:@"index.html"];
+        if (!window.contentView || ![NSFileManager.defaultManager fileExistsAtPath:entry.path]) return false;
+        Dismiss(None);
+        SourcePanelHost *host = [SourcePanelHost new];
+        WKWebViewConfiguration *config = [WKWebViewConfiguration new];
+        config.websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore;
+        NSString *script = [@"window.NativeState=" stringByAppendingString:StateJSON(s)];
+        [config.userContentController addUserScript:[[WKUserScript alloc] initWithSource:script
+            injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
+        [config.userContentController addScriptMessageHandler:host name:@"panorama"];
+        pending = [NSMutableArray array];
+        active = s.page;
+        NSView *parent = window.contentView;
+        surface = [[WKWebView alloc] initWithFrame:parent.bounds configuration:config];
+        surface.navigationDelegate = host;
+        surface.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+        [parent addSubview:surface positioned:NSWindowAbove relativeTo:nil];
+        [window makeFirstResponder:surface];
+        [surface loadFileURL:entry allowingReadAccessToURL:base];
+        fprintf(stderr,"[Panorama] opening %s %.0fx%.0f\n",names[active].UTF8String,
+                parent.bounds.size.width,parent.bounds.size.height);
+        return true;
+    }
+}
+
+bool SourcePanorama::Poll(Action &out)
+{
+    if (!surface) return false;
+    @autoreleasepool {
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true);
+        NSDictionary *action = pending.firstObject;
+        if (!action) return false;
+        out.page = active;
+        strlcpy(out.type, [action[@"type"] UTF8String], sizeof(out.type));
+        strlcpy(out.value, [action[@"value"] description].UTF8String ?: "", sizeof(out.value));
+        [pending removeObjectAtIndex:0];
+        return true;
+    }
+}
+
+bool SourcePanorama::Key(Page page, const char *key)
+{
+    if (!surface || (page != None && active != page)) return false;
+    NSData *payload = [NSJSONSerialization dataWithJSONObject:@[String(key)] options:0 error:nil];
+    NSString *arg = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
+    [surface evaluateJavaScript:[NSString stringWithFormat:@"Host.key(%@[0])",arg] completionHandler:nil];
+    return true;
+}
+
+void SourcePanorama::Snapshot(const char *directory)
+{
+    if (!surface) return;
+    NSString *file = [String(directory) stringByAppendingPathComponent:
+        [NSString stringWithFormat:@"screenshots/source_%@.png",names[active]]];
+    [surface takeSnapshotWithConfiguration:nil completionHandler:^(NSImage *image, NSError *error) {
+        NSBitmapImageRep *rep = image ? [NSBitmapImageRep imageRepWithData:image.TIFFRepresentation] : nil;
+        NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+        if ([png writeToFile:file atomically:YES]) fprintf(stderr,"[Panorama] saved %s\n",file.UTF8String);
+        else fprintf(stderr,"[Panorama] snapshot failed %s\n",error.localizedDescription.UTF8String ?: "");
+    }];
+}

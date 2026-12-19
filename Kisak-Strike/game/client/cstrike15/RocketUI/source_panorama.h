@@ -1,0 +1,32 @@
+#pragma once
+
+namespace SourcePanorama
+{
+    enum Page { None, Home, Teams, Buy };
+#ifdef __APPLE__
+    struct Player { int id, team; bool bot; char name[128]; };
+    struct Item { int category, slot, price; char gun[64], title[128]; };
+    struct State
+    {
+        Page page;
+        int local, team, count, itemCount, seconds, cash;
+        char language[64], map[128], game[1024];
+        Player players[128];
+        Item items[64];
+    };
+    struct Action { Page page; char type[32], value[128]; };
+    void BuyState( State &state );
+    void BuyAction( int category, int slot );
+    bool Show( Page page );
+    void Hide( Page page );
+    void Frame();
+    bool Present( const State &state );
+    void Dismiss( Page page );
+    bool Poll( Action &action );
+    void Snapshot( const char *directory );
+    bool Key( Page page, const char *key );
+#else
+    inline bool Show( Page ) { return false; }
+    inline void Hide( Page ) {}
+#endif
+}
