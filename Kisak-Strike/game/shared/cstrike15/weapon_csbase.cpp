@@ -2037,7 +2037,10 @@ void CWeaponCSBase::DrawCrosshair()
 	// clamp max crosshair expansion
 	m_flCrosshairDistance = clamp( m_flCrosshairDistance, fCrosshairDistanceGoal, 25.0f );
 
-	int iCrosshairDistance;
+	// Base values for the default dynamic and static reticles when the
+	// Scaleform renderer is absent. Classic styles refine these below.
+	int iCrosshairDistance = ( cl_crosshairstyle.GetInt() == 0 && iSpreadDistance > 0 ?
+		iSpreadDistance : fCrosshairDistanceGoal ) + cl_crosshairgap.GetFloat();
 	int iCappedCrosshairDistance = 0;
 	int iBarSize;
 	int iBarThickness;

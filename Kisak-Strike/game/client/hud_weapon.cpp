@@ -69,13 +69,12 @@ bool CHudWeapon::ShouldDraw()
 {
 #if defined( CSTRIKE15 )
 
-	//0 = default
-	//1 = default static
-	//2 = classic standard
-	//3 = classic dynamic
-	//4 = classic static
-	if ( !crosshair.GetBool() || cl_crosshairstyle.GetInt() < 2 || IsTakingAFreezecamScreenshot() || !cl_drawhud.GetBool() )
-	//if ( !crosshair.GetBool() || sfcrosshair.GetBool() || IsTakingAFreezecamScreenshot() || !cl_drawhud.GetBool() )
+#if defined( INCLUDE_SCALEFORM )
+	// Scaleform owns styles 0 and 1. Native builds use the weapon HUD.
+	if ( cl_crosshairstyle.GetInt() < 2 )
+		return false;
+#endif
+	if ( !crosshair.GetBool() || IsTakingAFreezecamScreenshot() || !cl_drawhud.GetBool() )
 	{
 		return false;
 	}
