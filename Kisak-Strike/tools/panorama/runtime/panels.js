@@ -273,10 +273,18 @@ const Host = (() => {
         log('layout',file,'scripts',included.size);
         return p;
     }
+    const aspects=[[5,4],[4,3],[16,10],[16,9],[21,9]];
     function resize(){
-        document.body.style.width=innerWidth*1080/innerHeight+'px';
+        if(!innerHeight || !innerWidth)return;
+        const ratio=innerWidth/innerHeight;
+        const distance=([w,h])=>Math.abs(w/h-ratio);
+        const active=aspects.reduce((a,b)=>distance(a)<distance(b)?a:b);
+        for(const aspect of aspects)
+            document.body.classList.toggle('AspectRatio'+aspect.join('x'),aspect===active);
+        document.body.style.width=ratio*1080+'px';
         document.body.style.height='1080px';
         document.body.style.transform='scale('+innerHeight/1080+')';
+        if(root)Styles.layout();
     }
     function open() {
         resize();addEventListener('resize',resize);
