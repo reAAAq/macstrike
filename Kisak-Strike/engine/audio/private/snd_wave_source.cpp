@@ -2073,68 +2073,46 @@ void MaybeReportMissingWav( char const *wav )
 	}
 }
 
-static float Audio_GetADPCMWaveDuration( char const *pName )
+// Cache misses are common on the first play and with -nosound. Walk only
+// the RIFF headers, without decoding or loading the sample data.
+static float Audio_ReadWaveDuration( const char *name )
 {
-	char formatBuffer[1024];
-	WAVEFORMATEX *pfmt = (WAVEFORMATEX *)formatBuffer;
-
-	InFileRIFF riff( pName, *g_pSndIO );
-
-	if ( riff.RIFFName() != RIFF_WAVE )
-	{
-		MaybeReportMissingWav( pName );
+	InFileRIFF riff( name, *g_pSndIO );
+	if ( riff.RIFFName() != RIFF_WAVE || riff.RIFFSize() < 8 )
 		return 0.0f;
-	}
 
-	// set up the iterator for the whole file (root RIFF is a chunk)
-	IterateRIFF walk( riff, riff.RIFFSize() );
-
-	int format = 0;
-	int formatSize = 0;
-	int sampleCount = 0;
-
-	// This chunk must be first as it contains the wave's format
-	// break out when we've parsed it
-	while ( walk.ChunkAvailable() && ( format == 0 || sampleCount == 0 ) )
+	ADPCMWAVEFORMAT format = {};
+	const WAVEFORMATEX &fmt = format.wfx;
+	for ( IterateRIFF chunk( riff, riff.RIFFSize() ); chunk.ChunkAvailable(); chunk.ChunkNext() )
 	{
-		switch( walk.ChunkName() )
+		const unsigned int size = chunk.ChunkSize();
+		if ( size + riff.PositionGet() > riff.RIFFSize() + 12 )
+			return 0.0f;
+
+		if ( chunk.ChunkName() == WAVE_FMT )
 		{
-		case WAVE_FMT:
-			if ( walk.ChunkSize() <= sizeof( formatBuffer ) )
-			{
-				walk.ChunkRead( formatBuffer );
-				formatSize = walk.ChunkSize();
-				format = LittleWord( pfmt->wFormatTag );
-			}
-			break;
-		case WAVE_DATA:
-			if ( format != 0 )
-			{
-				int dataSize = walk.ChunkSize();
-				if ( format == WAVE_FORMAT_ADPCM )
-				{
-					// Dummy size for now
-					sampleCount = dataSize;
-				}
-				else
-				{
-					sampleCount = dataSize / ( LittleWord( pfmt->wBitsPerSample ) >> 3 );
-				}
-			}
-			break;
-		default:
-			ChunkError( walk.ChunkName() );
-			break;
+			// PCM omits cbSize, and can have a 16-byte fmt chunk.
+			int bytes = MIN( size, sizeof( format ) );
+			if ( bytes < 16 || chunk.ChunkReadPartial( &format, bytes ) != bytes )
+				return 0.0f;
 		}
-		walk.ChunkNext();
+		else if ( chunk.ChunkName() == WAVE_DATA )
+		{
+			const int rate = LittleDWord( fmt.nSamplesPerSec );
+			const int channels = LittleWord( fmt.nChannels );
+			const int align = LittleWord( fmt.nBlockAlign );
+			if ( rate <= 0 || channels <= 0 || align <= 0 )
+				return 0.0f;
+
+			if ( LittleWord( fmt.wFormatTag ) == WAVE_FORMAT_PCM )
+				return float( size / align ) / rate;
+			if ( LittleWord( fmt.wFormatTag ) == WAVE_FORMAT_ADPCM &&
+				channels <= 2 && LittleWord( format.wSamplesPerBlock ) >= 2 )
+				return float( ADPCMSampleCount( &format, size ) ) / rate;
+			return 0.0f;
+		}
 	}
-
-	float sampleRate = LittleDWord( pfmt->nSamplesPerSec );
-
-	// Determine actual duration
-	sampleCount = ADPCMSampleCount( (ADPCMWAVEFORMAT *)formatBuffer, sampleCount );
-	
-	return (float)sampleCount / sampleRate;
+	return 0.0f;
 }
 
 
@@ -2146,29 +2124,13 @@ static float Audio_GetWaveDuration( char const *pName )
 		return 0;
 	}
 
-	CAudioSourceCachedInfo *pInfo = audiosourcecache->GetInfoByName( CFmtStr( "sound/%s", PSkipSoundChars( pName ) ) );
+	const char *name = PSkipSoundChars( pName );
+	CAudioSourceCachedInfo *info = audiosourcecache->GetInfoByName( CFmtStr( "sound/%s", name ) );
+	if ( info && info->Format() && info->Format() != WAVE_FORMAT_ADPCM &&
+		info->SampleCount() > 0 && info->SampleRate() > 0 )
+		return float( info->SampleCount() ) / info->SampleRate();
 
-	if ( !pInfo )
-	{
-		return 0.0f;
-	}
-
-	int nFormat = pInfo->Format();
-	int nSampleCount = pInfo->SampleCount();
-	int nSampleRate = pInfo->SampleRate();
-
-	// Not really a WAVE file or no format chunk, bail
-	if ( !nFormat || !nSampleCount )
-		return 0.0f;
-
-	if ( nFormat == WAVE_FORMAT_ADPCM )
-	{
-		return Audio_GetADPCMWaveDuration( pName );
-	}
-	else
-	{
-		return (float)nSampleCount / nSampleRate;
-	}
+	return !V_stricmp( V_GetFileExtensionSafe( name ), "wav" ) ? Audio_ReadWaveDuration( name ) : 0.0f;
 }
 
 //-----------------------------------------------------------------------------
