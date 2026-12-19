@@ -151,6 +151,23 @@ async function exercise(browser,site,width,language,aspect) {
     assert.deepEqual((await messages('buy')).map(m=>m.value),['aug']);
     await key('F4');
     assert.equal((await messages('rebuy')).length,1);
+
+    // Re-enter equipment before the updated inventory arrives. The vest
+    // disappears, the helmet moves to key 1 and its price falls to 350.
+    const vest={gun:'kevlar',title:'Vest',price:650};
+    const suit={gun:'assaultsuit',title:'Vest + Helmet',price:1000};
+    const kit={gun:'defuser',title:'Kit',price:400};
+    const gear=(cash,items)=>page.evaluate(({cash,items})=>{
+        Controls.update(25,cash,[[],[],[],[],items,[]]);
+    },{cash,items});
+    await gear(1000,[vest,suit,kit]);
+    await key('5');
+    await key('1');
+    await key('5');
+    await gear(350,[{...suit,price:350},kit]);
+    assert.deepEqual(await page.locator('#BuyWheelContainer [id="ItemPrice"]').allTextContents(),['$350','$400']);
+    await key('1');
+    assert.deepEqual((await messages('buy')).map(m=>m.value),['aug','kevlar','assaultsuit']);
     await page.close();
     assert.deepEqual(errors,[]);
     console.log('PASS',aspect,language);
