@@ -8,6 +8,8 @@
 #include "host.h"
 #include "sysexternal.h"
 #include "networkstringtable.h"
+#include "protocol.h"
+#include "dt.h"
 #include "utlbuffer.h"
 #include "bitbuf.h"
 #include "netmessages.h"
@@ -1668,6 +1670,18 @@ bool CNetworkStringTable::ReadStringTable( bf_read& buf, bool namesOnly )
 		else if ( i < (int)saved.size() && !saved[i].empty() )
 		{
 			AddString( true, stringname, (int)saved[i].size(), saved[i].data() );
+		}
+		else if ( namesOnly && i >= (int)saved.size() && !V_strcmp( GetTableName(), INSTANCE_BASELINE_TABLENAME ) )
+		{
+			// A POV recording started after signon can list newly added
+			// classes without any initial state. Encode an empty field list
+			// for just those slots. Later table updates replace it normally.
+			uint32 empty = 0;
+			bf_write bits( &empty, sizeof( empty ) );
+			CDeltaBitsWriter writer( &bits );
+			writer.Finish();
+			AddString( true, stringname, bits.GetNumBytesWritten(), &empty );
+			DevMsg( "Demo: omitted baseline at slot %d\n", i );
 		}
 		else
 		{
