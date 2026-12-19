@@ -13150,7 +13150,11 @@ void CCSPlayer::DropWeapons( bool fromDeath, bool killedByEnemy )
 			}
 		}
 
-		if ( pWeapon == NULL )
+		if ( pWeapon )
+		{
+			CSWeaponDrop( pWeapon, false );
+		}
+		else
 		{
 			//drop the best weapon we have
 			if( !DropWeaponSlot( WEAPON_SLOT_RIFLE, true ) )
