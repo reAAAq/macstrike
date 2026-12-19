@@ -24,8 +24,13 @@ static const SettingRange options[] = {
     { "snd_deathcamera_volume", 0, 1 }, { "snd_mute_losefocus", 0, 1 },
     { "gameinstructor_enable", 0, 1 }, { "con_enable", 0, 1 }, { "cl_hud_color", 0, 11 },
     { "hud_scaling", .5f, .95f }, { "cl_hud_background_alpha", 0, 1 },
+    { "cl_hud_healthammo_style", 0, 1 }, { "cl_hud_bomb_under_radar", 0, 1 },
+    { "cl_hud_playercount_pos", 0, 1 }, { "cl_hud_playercount_showcount", 0, 1 },
     { "cl_radar_scale", .4f, 1 }, { "cl_hud_radar_scale", .8f, 1.3f },
     { "cl_radar_rotate", 0, 1 }, { "cl_radar_always_centered", 0, 1 },
+    { "cl_crosshairstyle", 0, 5 }, { "cl_crosshairdot", 0, 1 },
+    { "cl_crosshair_drawoutline", 0, 1 }, { "cl_crosshair_outlinethickness", .1f, 3 },
+    { "cl_crosshairusealpha", 0, 1 }, { "cl_crosshairgap_useweaponvalue", 0, 1 },
     { "cl_crosshairsize", 0, 10 }, { "cl_crosshairgap", -5, 5 },
     { "cl_crosshairthickness", 0, 6 }, { "cl_crosshairalpha", 0, 255 },
     { "cl_crosshaircolor_r", 0, 255 }, { "cl_crosshaircolor_g", 0, 255 }, { "cl_crosshaircolor_b", 0, 255 }
