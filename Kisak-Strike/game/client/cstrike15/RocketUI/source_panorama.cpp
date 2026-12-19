@@ -92,15 +92,24 @@ static void ReadWeaponStats( State &state )
         auto &item = state.items[i];
         const auto *info = GetWeaponInfo( AliasToWeaponID( item.gun ) );
         if( !info || !IsGunWeapon( info->GetWeaponType() ) ) continue;
-        item.clip = info->GetPrimaryClipSize();
-        item.reserve = info->GetPrimaryReserveAmmoMax();
-        item.damage = info->GetDamage();
-        item.cycleTime = info->GetCycleTime();
-        item.armorRatio = info->GetArmorRatio();
+        // Match weapon initialization. Legacy script fields alone do not
+        // carry reserve ammo for schema-backed weapons.
+        char name[80];
+        V_snprintf( name, sizeof( name ), "weapon_%s", item.gun );
+        CEconItemView view;
+        const auto *def = GetItemSchema()->GetItemDefinitionByName( name );
+        if( def )
+            view.Init( def->GetDefinitionIndex(), AE_USE_SCRIPT_VALUE, AE_USE_SCRIPT_VALUE, 0 );
+        const auto *weapon = def ? &view : nullptr;
+        item.clip = info->GetPrimaryClipSize( weapon );
+        item.reserve = info->GetPrimaryReserveAmmoMax( weapon );
+        item.damage = info->GetDamage( weapon );
+        item.cycleTime = info->GetCycleTime( weapon );
+        item.armorRatio = info->GetArmorRatio( weapon );
         if( awards )
         {
-            item.reward = RoundFloatToInt( info->GetKillAward() * factor->GetFloat() );
-            item.rewardPercent = RoundFloatToInt( 100.f * info->GetKillAward() / base );
+            item.reward = RoundFloatToInt( info->GetKillAward( weapon ) * factor->GetFloat() );
+            item.rewardPercent = RoundFloatToInt( 100.f * info->GetKillAward( weapon ) / base );
         }
     }
 }
