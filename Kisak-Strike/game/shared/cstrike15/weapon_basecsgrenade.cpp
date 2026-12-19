@@ -430,12 +430,12 @@ void CBaseCSGrenade::DrawTrajectory( float duration )
 	const float minNormal = cosf( DEG2RAD( maxSlope.IsValid() ? maxSlope.GetFloat() : 30.0f ) );
 	const int stride = MAX( 1, TIME_TO_TICKS( 0.05f ) );
 	int ticks = TIME_TO_TICKS( 8.0f );
-	if ( fire )
-		ticks = MIN( ticks, TIME_TO_TICKS( fireTime.GetFloat() ) );
-	else if ( id == WEAPON_FLASHBANG || id == WEAPON_HEGRENADE )
+	if ( fire || id == WEAPON_FLASHBANG || id == WEAPON_HEGRENADE )
 	{
+		// DangerSoundThink checks for a strictly expired fuse every 0.2 s.
 		const int period = MAX( 1, TIME_TO_TICKS( 0.2f ) );
-		ticks = ( TIME_TO_TICKS( 1.5f ) / period + 1 ) * period;
+		const float fuse = fire ? fireTime.GetFloat() : 1.5f;
+		ticks = MIN( ticks, ( int( MAX( 0.0f, fuse ) / ( period * dt ) ) + 1 ) * period );
 	}
 
 	// PhysicsAddGravityMove integrates average vertical velocity. Trace
@@ -458,7 +458,7 @@ void CBaseCSGrenade::DrawTrajectory( float duration )
 			continue;
 
 		const bool player = tr.m_pEnt && tr.m_pEnt->IsPlayer();
-		if ( tr.startsolid || ( fire && !player && tr.plane.normal.z >= minNormal ) )
+		if ( tr.startsolid || ( fire && !player && !( tr.surface.flags & SURF_SKY ) && tr.plane.normal.z >= minNormal ) )
 			break;
 
 		Vector bounce;
