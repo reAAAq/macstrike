@@ -248,7 +248,7 @@ const Host = (() => {
         for(const child of node.children)inflate(child,p,p.scope);
         if(p.paneltype==='DropDown')p.SetSelected('');
         if(p.id==='BotDifficultyDropdown'){
-            const options=p.Children().filter(o=>o.id!=='1');
+            const options=p.Children();
             const select=document.createElement('select');
             select.setAttribute('aria-label',p.id);
             for(const o of options)select.add(new Option(o.text,o.id));
