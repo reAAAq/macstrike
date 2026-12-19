@@ -40,6 +40,9 @@ public:
 
 	virtual bool	CanPrimaryAttack( void );
 
+	// CWeaponBaseItem consumes one unit of player ammo after the use timer.
+	int GetMaxClip1() const OVERRIDE { return WEAPON_NOCLIP; }
+
 	virtual CSWeaponID GetCSWeaponID( void ) const		{ return WEAPON_HEALTHSHOT; }
 
 	void DropHealthshot( void );
