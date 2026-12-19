@@ -1,7 +1,7 @@
 // Toolkit panels are supplied in the client package. Their owner controls
 // placement, lifetime and callback ordering.
 const Toolkit=(()=>{
-    let tooltip,popup,accept;
+    let tooltip,popup,accept,onDismiss;
     function hideText() {
         tooltip?.remove();
         tooltip=null;
@@ -33,6 +33,9 @@ const Toolkit=(()=>{
         const menu=document.getElementById('MainMenuContainerPanel');
         if(menu)menu.inert=false;
         parent.closest('p-csgomainmenu')?.RemoveClass('PopupBackgroundBlur');
+        const callback=onDismiss;
+        onDismiss=null;
+        callback?.();
         return true;
     }
     function show(title,message,style,...args) {
@@ -63,6 +66,13 @@ const Toolkit=(()=>{
         if(args.at(-1)==='dim')layer.closest('p-csgomainmenu')?.AddClass('PopupBackgroundBlur');
     }
     Object.assign(UiToolkitAPI,{
+        ShowCustomLayoutContextMenuParametersDismissEvent(anchor,title,layout,params,done){
+            // No Steam persona or actions are available for the offline
+            // avatar. Release the sidebar on both click and Escape.
+            show('#SFUI_SteamConnectionErrorTitle','#SFUI_Steam_Error_LinkUnexpected','','#UI_OK',null,'dim');
+            onDismiss=done;
+            return popup;
+        },
         ShowGenericPopupThreeOptionsBgStyle:show,ShowGenericPopupTwoOptionsBgStyle:show,ShowGenericPopupOneOptionBgStyle:show,
         ShowGenericPopupYesNo:(title,body,style,yes,no)=>show(title,body,style,'#UI_Yes',yes,'#UI_No',no),
         ShowGenericPopupOneOption:show,ShowGenericPopupTwoOptions:show,CloseAllVisiblePopups:dismiss,

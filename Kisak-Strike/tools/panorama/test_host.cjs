@@ -42,6 +42,13 @@ async function exercise(browser,site,width,language,aspect) {
     await click('ClickableLinkButton');
     await dialog.waitFor();
     await key('Escape');
+    for(const id of ['JsPlayerCardAvatar','MainMenuNavBarInventory','MainMenuNavBarStats',
+                      'VanityPanelGoToCharacterLoadout','StorePanelLicenseBannerButton']){
+        await click(id);
+        await dialog.waitFor();
+        await key('Escape');
+        assert(!await page.locator('#MainMenuContainerPanel').evaluate(p=>p.inert));
+    }
     await click('MainMenuNavBarQuit');
     await key('Enter');
     assert(await dialog.isVisible());
