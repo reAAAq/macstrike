@@ -7,24 +7,12 @@
 
 #undef fopen
 #include <stdio.h>
+#include <stdint.h>
+#include <string.h>
 #include "voice_wavefile.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
-
-static unsigned long ReadDWord(FILE * fp) 
-{
-	unsigned long ret;  
-	fread( &ret, 4, 1, fp );
-	return ret;
-}
-
-static unsigned short ReadWord(FILE * fp) 
-{
-	unsigned short ret; 
-	fread( &ret, 2, 1, fp );
-	return ret;
-}
 
 static void WriteDWord(FILE * fp, unsigned long val) 
 {
@@ -50,25 +38,48 @@ bool ReadWaveFile(
 	if(!fp)
 		return false;
 
-	fseek( fp, 22, SEEK_SET );
-	
-	nChannels = ReadWord(fp);
-	nSamplesPerSec = ReadDWord(fp);
-
-	fseek(fp, 34, SEEK_SET);
-	wBitsPerSample = ReadWord(fp);
-
-	fseek(fp, 40, SEEK_SET);
-	nDataBytes = ReadDWord(fp);
-	ReadDWord(fp);
-	pData = new char[nDataBytes];
-	if(!pData)
+	// Canonical PCM WAV as written below. Both supported macOS targets
+	// are little endian. Do not consume a second DWORD after dataSize.
+	struct Header
 	{
-		fclose(fp);
+		char riff[4];
+		uint32_t riffSize;
+		char wave[4], fmt[4];
+		uint32_t fmtSize;
+		uint16_t format, channels;
+		uint32_t sampleRate, byteRate;
+		uint16_t blockAlign, bitsPerSample;
+		char data[4];
+		uint32_t dataSize;
+	} hdr;
+	static_assert( sizeof( Header ) == 44, "Unexpected WAV header padding" );
+	if ( fread( &hdr, sizeof( hdr ), 1, fp ) != 1 ||
+		 memcmp( hdr.riff, "RIFF", 4 ) || memcmp( hdr.wave, "WAVE", 4 ) ||
+		 memcmp( hdr.fmt, "fmt ", 4 ) || memcmp( hdr.data, "data", 4 ) ||
+		 hdr.fmtSize != 16 || hdr.format != 1 || hdr.channels != 1 ||
+		 hdr.bitsPerSample != 16 || hdr.blockAlign != 2 ||
+		 !hdr.sampleRate || hdr.sampleRate > 192000 || hdr.byteRate != 2 * hdr.sampleRate ||
+		 !hdr.dataSize || hdr.dataSize % 2 || hdr.dataSize > 64 * 1024 * 1024 ||
+		 hdr.riffSize != hdr.dataSize + sizeof( hdr ) - 8 ||
+		 fseek( fp, 0, SEEK_END ) || ftell( fp ) != (long)(sizeof( hdr ) + hdr.dataSize) ||
+		 fseek( fp, sizeof( hdr ), SEEK_SET ) )
+	{
+		fclose( fp );
 		return false;
 	}
-	fread(pData, nDataBytes, 1, fp);
+	char *samples = new char[hdr.dataSize];
+	bool ok = samples && fread( samples, hdr.dataSize, 1, fp ) == 1;
 	fclose( fp );
+	if ( !ok )
+	{
+		delete [] samples;
+		return false;
+	}
+	pData = samples;
+	nDataBytes = hdr.dataSize;
+	nChannels = hdr.channels;
+	nSamplesPerSec = hdr.sampleRate;
+	wBitsPerSample = hdr.bitsPerSample;
 	return true;
 }
 

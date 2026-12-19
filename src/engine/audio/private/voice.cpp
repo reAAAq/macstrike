@@ -190,6 +190,7 @@ CSysModule *g_hVoiceCodecDLL = 0;
 
 // Voice recorder. Can be waveIn, DSound, or whatever.
 static IVoiceRecord *g_pVoiceRecord = NULL;
+static char *g_pMicInputFileData = NULL;
 static IVoiceCodec  *g_pEncodeCodec = NULL;
 
 static bool			g_bVoiceRecording = false;	// Are we recording at the moment?
@@ -262,6 +263,9 @@ static bool VoiceRecord_Start()
 	VoiceRecord_ForceAdvanceSampleOffsetUsingPlatTime();
 	VoiceRecord_MarkSectionBoundary();
 
+	if ( g_pMicInputFileData )
+		return true;
+
 	if ( voice_record_steam.GetBool() && steamapicontext && steamapicontext->SteamUser() )
 	{
 		steamapicontext->SteamUser()->StartVoiceRecording();
@@ -279,6 +283,9 @@ static void VoiceRecord_Stop()
 	// Update timestamp, so we can properly account for silence
 	VoiceRecord_ForceAdvanceSampleOffsetUsingPlatTime();
 	VoiceRecord_MarkSectionBoundary();
+
+	if ( g_pMicInputFileData )
+		return;
 
 	if ( voice_record_steam.GetBool() && steamapicontext && steamapicontext->SteamUser() )
 	{
@@ -483,7 +490,6 @@ char *g_pDecompressedFileData = NULL;
 int g_nDecompressedDataBytes = 0;
 const char *g_pDecompressedDataFilename = NULL;
 
-char *g_pMicInputFileData = NULL;
 int g_nMicInputFileBytes = 0;
 int g_CurMicInputFileByte = 0;
 double g_MicStartTime;
@@ -880,6 +886,7 @@ bool Voice_Init(const char *pCodecName, int iVersion )
 
 //	V_strncpy( g_pszCurrentVoiceCodec, pCodecName, sizeof( g_pszCurrentVoiceCodec ) );
 //	g_iCurrentVoiceVersion = iVersion;
+	DevMsg( "Voice codec ready: %s version %d at %d Hz\n", pCodecName, iVersion, Voice_SamplesPerSec() );
 
 	return true;
 }
@@ -1172,10 +1179,17 @@ bool Voice_RecordStart(
 
 	Voice_RecordStop();
 
-	if(pMicInputFile)
+	if ( pMicInputFile )
 	{
-		int a, b, c;
-		ReadWaveFile(pMicInputFile, g_pMicInputFileData, g_nMicInputFileBytes, a, b, c);
+		int bits, channels, rate;
+		if ( !ReadWaveFile( pMicInputFile, g_pMicInputFileData, g_nMicInputFileBytes, bits, channels, rate )
+			 || bits != 16 || channels != 1 || rate != Voice_SamplesPerSec() )
+		{
+			delete [] g_pMicInputFileData;
+			g_pMicInputFileData = NULL;
+			Warning( "Voice input requires a mono 16-bit PCM WAV at %d Hz. Capture cancelled.\n", Voice_SamplesPerSec() );
+			return false;
+		}
 		g_CurMicInputFileByte = 0;
 		g_MicStartTime = Plat_FloatTime();
 	}
@@ -1195,7 +1209,7 @@ bool Voice_RecordStart(
 	}
 
 	g_bVoiceRecording = false;
-	if(g_pVoiceRecord)
+	if( g_pMicInputFileData || g_pVoiceRecord )
 	{
 		g_bVoiceRecording = VoiceRecord_Start();
 		if(g_bVoiceRecording)
@@ -1210,6 +1224,7 @@ bool Voice_RecordStart(
 
 bool Voice_RecordStop()
 {
+	VoiceRecord_Stop();
 	// Write the files out for debugging.
 	if(g_pMicInputFileData)
 	{
@@ -1233,7 +1248,6 @@ bool Voice_RecordStop()
 	
 	g_VoiceWriter.Finish();
 
-	VoiceRecord_Stop();
 
 	if(g_bVoiceRecording)
 	{
@@ -1273,7 +1287,7 @@ int Voice_GetCompressedData(char *pchDest, int nCount, bool bFinal, VoiceFormat_
 	if ( pnOutUncompressedSampleOffset )
 		*pnOutUncompressedSampleOffset = 0;
 
-	if ( voice_record_steam.GetBool() && steamapicontext && steamapicontext->SteamUser() )
+	if ( !g_pMicInputFileData && voice_record_steam.GetBool() && steamapicontext && steamapicontext->SteamUser() )
 	{
 		uint32 cbCompressedWritten = 0;
 		uint32 cbCompressed = 0;
@@ -1314,7 +1328,7 @@ int Voice_GetCompressedData(char *pchDest, int nCount, bool bFinal, VoiceFormat_
 	}
 
 	IVoiceCodec *pCodec = g_pEncodeCodec;
-	if( g_pVoiceRecord && pCodec )
+	if ( ( g_pMicInputFileData || g_pVoiceRecord ) && pCodec )
 	{
 
 		static ConVarRef voice_vox( "voice_vox" );
@@ -1324,16 +1338,23 @@ int Voice_GetCompressedData(char *pchDest, int nCount, bool bFinal, VoiceFormat_
 		// Get uncompressed data from the recording device
 		short tempData[8192];
 		int samplesWanted = MIN(nCount/BYTES_PER_SAMPLE, (int)sizeof(tempData)/BYTES_PER_SAMPLE);
-		int gotten = g_pVoiceRecord->GetRecordedData(tempData, samplesWanted);
-
-		// If they want to get the data from a file instead of the mic, use that.
-		if(g_pMicInputFileData)
+		int gotten;
+		if ( g_pMicInputFileData )
 		{
-			int nShouldGet = (flNow - g_MicStartTime) * Voice_SamplesPerSec();
-			gotten = MIN(sizeof(tempData)/BYTES_PER_SAMPLE, MIN(nShouldGet, (g_nMicInputFileBytes - g_CurMicInputFileByte) / BYTES_PER_SAMPLE));
-			memcpy(tempData, &g_pMicInputFileData[g_CurMicInputFileByte], gotten*BYTES_PER_SAMPLE);
+			// Keep the fractional sample time between calls. Use file data
+			// exclusively, including at EOF and without a capture device.
+			int remaining = ( g_nMicInputFileBytes - g_CurMicInputFileByte ) / BYTES_PER_SAMPLE;
+			double due = ( flNow - g_MicStartTime ) * Voice_SamplesPerSec();
+			gotten = MIN( samplesWanted, remaining );
+			if ( due < gotten )
+				gotten = MAX( 0, (int)due );
+			memcpy( tempData, g_pMicInputFileData + g_CurMicInputFileByte, gotten * BYTES_PER_SAMPLE );
 			g_CurMicInputFileByte += gotten * BYTES_PER_SAMPLE;
-			g_MicStartTime = flNow;
+			g_MicStartTime += double( gotten ) / Voice_SamplesPerSec();
+		}
+		else
+		{
+			gotten = g_pVoiceRecord->GetRecordedData( tempData, samplesWanted );
 		}
 
 		// Check for detecting levels
