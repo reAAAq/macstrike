@@ -89,6 +89,27 @@ p-csgosettingsenumdropdown:not([disabled]):has(> select)::after,
 p-dropdown:has(> select)::after { content:""; width:8px; height:8px; position:absolute; right:12px;
     align-self:center; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
 
+/* Do not leave separators or inactive controls where a cvar is unavailable. */
+.SettingsMenuTab [data-unavailable],
+.SettingsMenuTab [data-unavailable] + .horizontal-separator { display:none!important; }
+.SettingsMenuTab .SettingsMenuDropdownContainer > p-csgosettingsenumdropdown {
+    flex:1 1 0;
+    min-width:0;
+    padding-right:40px;
+    align-self:center;
+}
+.SettingsMenuTab .SettingsMenuDropdownContainer > p-csgosettingsenumdropdown > p-label {
+    white-space:nowrap;
+    text-overflow:ellipsis;
+    justify-self:start;
+}
+.SettingsMenuTab p-csgosettingsenumdropdown[disabled] { opacity:.8; }
+.SettingsMenuTab .SettingsMenuDropdownContainer:has(select:focus-visible) { background:#ffffff18; }
+.SettingsMenuTab p-csgosettingsenumdropdown:not([disabled])::after { right:16px; }
+.SettingsMenuTab .SettingsSectionTitleLabel[text="#settings_hud_section"],
+#GameSettings .content-navbar p-label[text="#settings_hud_section"] { text-transform:uppercase; }
+/* The native selected icon expects a light panel behind its dark wash. */
+#JsMainMenuNavBar > .Selected { background-color:#e0e6eaec; }
 .SettingsMenuTab:not(.Active) { visibility:hidden; }
 .SettingsMenuTab:not(.Active) * { pointer-events:none!important; }
 .SettingsMenuTab .vscroll { pointer-events:auto; overscroll-behavior:contain; }

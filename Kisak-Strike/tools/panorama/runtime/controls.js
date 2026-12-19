@@ -45,7 +45,7 @@ const Controls = {
             for(const tab of tabs){
                 if(tab===panel.scope)continue;
                 for(const row of tab.querySelectorAll('.SettingsMenuDropdownContainer,.BindingRow,p-csgosettingsslider')){
-                    if(row.closest('[hidden]'))continue;
+                    if(row.closest('[hidden],[data-unavailable]'))continue;
                     const title=row.querySelector('p-label')?.text;
                     if(!title || !terms.every(term=>title.toLowerCase().includes(term)))continue;
                     const result=$.CreatePanel('Panel',results,'');
@@ -111,6 +111,12 @@ const Controls = {
         p.readSetting=()=>display(GameInterfaceAPI.GetSettingString(key));
         p.readSetting();
     },
+    availability(p,available) {
+        // Preserve IDs for the packaged settings scripts. Hide the whole
+        // row only when the installed client has no value to show.
+        const row=p.closest('.SettingsMenuDropdownContainer')||p;
+        row.toggleAttribute('data-unavailable',!available);
+    },
     displaySetting(p) {
         // Video controls without a convar are populated by the native client.
         // Use its render dimensions, independent of the WebKit viewport.
@@ -134,6 +140,7 @@ const Controls = {
             text=samples>1?samples+'× MSAA':$.Localize('#SFUI_Settings_Disabled');
         p.selection=options.find(o=>o.getAttribute('value')===String(value));
         for(const child of options)child.visible=child===p.selection;
+        this.availability(p,!!p.selection || !!text);
         if(!p.selection){
             p.placeholder??=$.CreatePanel('Label',p,'');
             p.placeholder.text=text||'—';
@@ -163,6 +170,7 @@ const Controls = {
             if(key==='ui_mainmenu_bkgnd_movie' && Game.scenes.length)return this.background(p,key);
             if(!key)return this.displaySetting(p);
             const entries=p.Children();
+            this.availability(p,value!=null && entries.length>0);
             if(!entries.length)return;
             const empty=document.createElement('span');
             empty.textContent='—';
@@ -224,7 +232,7 @@ const Controls = {
         slider.append(input);
         if(value==null){
             p.enabled=false;
-            field.text='—';
+            this.availability(p,false);
             return;
         }
         const edit=document.createElement('input');
