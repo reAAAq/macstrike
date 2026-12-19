@@ -36,7 +36,10 @@ const Styles = (() => {
         if(v==='100%' && (k==='width'||k==='height'))return k+':100%;--fit-'+k+':1';
         if(v==='fit-children')v='max-content';
         if(v.startsWith('fill-parent-flow('))return k+':100%;flex-basis:0px;flex-grow:'+(parseFloat(v.slice(17))||1);
-        if(v.startsWith('height-percentage(')||v.startsWith('width-percentage('))return 'aspect-ratio:'+(k==='width'?parseFloat(v.split('(')[1])/100:100/parseFloat(v.split('(')[1]));
+        if(v.startsWith('height-percentage(')||v.startsWith('width-percentage(')) {
+            const ratio=parseFloat(v.split('(')[1])/100;
+            return k+':auto;aspect-ratio:'+(k==='width'?ratio:1/ratio);
+        }
         switch(k) {
         case 'horizontal-align': return 'justify-self:'+axes[vs]+';--across:'+axes[vs];
         case 'vertical-align': return 'align-self:'+axes[vs]+';--down:'+axes[vs];

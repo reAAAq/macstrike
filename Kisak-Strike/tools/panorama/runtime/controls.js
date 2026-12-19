@@ -1,4 +1,17 @@
+function countdown(p,seconds) {
+    if(!p)return;
+    p.visible=seconds>=0;
+    if(seconds>=0)p.SetDialogVariable('duration',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
+}
+
 const Controls = {
+    update(seconds,cash){
+        if(Host.state.page==='buymenu'){
+            countdown($('#Countdown'),seconds);
+            $('#BuyMenuMoney').SetDialogVariableInt('hud-money-amount',cash);
+        }
+        if(Host.state.page==='teamselectmenu')countdown($('#AutojoinTimer'),seconds);
+    },
     attach(p) {
         if(p.paneltype==='CSGOMainMenu') {
             p.FindChildTraverse('MainMenuMovieParent').BLoadLayoutSnippet('MainMenuMovieSnippet');
@@ -18,6 +31,7 @@ const Controls = {
         }
         if(p.paneltype==='CSGOBuyMenu')BuyWheel.open();
         if(p.paneltype==='CSGOTeamSelectMenu')$.DispatchEvent('CSGOShowTeamSelectMenu',true);
+        this.update(Host.state.seconds??-1,Host.state.cash||0);
     },
     key(name) {
         if(Host.state.page==='buymenu'){
@@ -38,7 +52,11 @@ const BuyWheel = (() => {
     function activate(i) {
         if(i<0 || i>=6)return;
         if(category<0)populate(i);
-        else if(Host.state.items?.[category]?.[i])Host.send('buy',category*10+i);
+        else if(Host.state.items?.[category]?.[i]){
+            const item=Host.state.items[category][i];
+            Host.send('buy',category*10+item.slot);
+            populate(-1);
+        }
     }
     function populate(index) {
         category=index;
@@ -46,6 +64,9 @@ const BuyWheel = (() => {
         const holder=$('#BuyWheelContainer');
         holder.RemoveAndDeleteChildren();
         holder.BLoadLayoutSnippet('Radial_SixSlot');
+        // Source centers the square radial hit target on TeamLogo, independently
+        // of the intrinsic width of whatever text or weapon icons it contains.
+        holder.style.width=holder.offsetHeight+'px';
         holder.GetChild(0).Children().forEach((w,i)=>{
             const slot=w.FindChild('Contents');
             const item=list[i];
@@ -73,8 +94,18 @@ const BuyWheel = (() => {
     }
     function open() {
         $('#TeamLogo').SetImage('file://{images}/icons/'+t+'_logo.svg');
+        $('#BuyMenuMoney').BLoadLayout('layout/hud/hudmoney.xml');
         $('#PreviewPanelContainer').visible=false;
         populate(-1);
+        const wheel=$('#BuyWheelContainer');
+        const logo=$('#TeamLogo');
+        const body=wheel.GetParent();
+        body.style.height='auto';
+        body.style.alignSelf='stretch';
+        const center=logo.offsetTop+logo.offsetHeight/2;
+        for(const part of [body.GetChild(0),wheel]){
+            part.style.top=center-part.offsetHeight/2-part.offsetTop+'px';
+        }
         character();
     }
     function back() {
