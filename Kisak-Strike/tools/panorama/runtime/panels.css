@@ -156,3 +156,32 @@ p-csgobackbufferimagepanel { background:#15212c center / 100% 100% no-repeat; }
 }
 .MainMenuRootPanel--PauseMenuMode #JsMainMenuNavBar,
 .MainMenuRootPanel--PauseMenuMode #mainmenu-sidebar__blur-target { background-color:#101a24b0; }
+
+/* The two labels are flex children of a down-flow panel. The XML's
+   horizontal-align centers them across the same axis as the team crest. */
+p-csgoteamselectmenu .team-select-icon,
+p-csgoteamselectmenu .team-select-icon-title__labels > p-label {
+    align-self:center;
+    text-align:center;
+}
+#TeamSelectButtons p-button { gap:8px; align-items:center; }
+/* Leave the center buttons clickable on narrow viewports, even with
+   long names. The rosters face one another and truncate toward the crest. */
+p-csgoteamselectmenu .team-select-list { max-width:calc(50% - 465px); }
+p-csgoteamselectmenu .team-select-list__teammates,
+p-csgoteamselectmenu .team-select-teammate { max-width:100%; }
+p-csgoteamselectmenu .team-select-teammate__name {
+    flex-shrink:1;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+}
+.team-select-list--ct .team-select-teammate__name { margin:0 8px 0 0; }
+p-csgoteamselectmenu [enable_floorshadow="true"]::before {
+    content:"";
+    position:absolute;
+    left:28%;
+    width:44%;
+    bottom:8%;
+    height:7%;
+    background:radial-gradient(ellipse,#000b,transparent 70%);
+}
