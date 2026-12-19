@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 
 	demo "github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs"
@@ -24,7 +25,7 @@ func require(ok bool, format string, args ...any) {
 }
 
 func main() {
-	require(len(os.Args) == 3, "usage: year2019 defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
+	require(len(os.Args) == 3, "usage: year2019 spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
 	mode, path := os.Args[1], os.Args[2]
 	f, err := os.Open(path)
 	require(err == nil, "open demo: %v", err)
@@ -35,6 +36,35 @@ func main() {
 	require(err == nil && header.MapName == "de_dust2", "expected Dust II, got %q (%v)", header.MapName, err)
 
 	tick := func() int { return p.GameState().IngameTick() }
+	var observed []int
+	if mode == "spectator" {
+		// No kills in this test. Resolve ties in the DM ranking by entity
+		// index, without assuming a particular bot or local player index.
+		last := 0
+		p.RegisterEventHandler(func(events.FrameDone) {
+			for _, pl := range p.GameState().Participants().All() {
+				if pl.IsBot || pl.Team != common.TeamSpectators || pl.Entity == nil {
+					continue
+				}
+				value, ok := pl.Entity.PropertyValue("m_hObserverTarget")
+				if !ok || value.IntVal == last {
+					continue
+				}
+				last = value.IntVal
+				var ids []int
+				for _, bot := range p.GameState().Participants().Playing() {
+					ids = append(ids, bot.EntityID)
+				}
+				if len(ids) == 16 {
+					sort.Ints(ids)
+					idx := sort.SearchInts(ids, last&2047)
+					if idx < len(ids) && ids[idx] == last&2047 {
+						observed = append(observed, idx+1)
+					}
+				}
+			}
+		})
+	}
 	var plant, defuse, finish int
 	var smoke []events.SmokeStart
 	he, fires, landings := 0, 0, 0
@@ -199,6 +229,10 @@ func main() {
 	})
 	require(p.ParseToEnd() == nil, "incomplete demo")
 	switch mode {
+	case "spectator":
+		fmt.Println("observed DM slots", observed)
+		// The automatic initial target can differ between spawns.
+		require(len(observed) >= 7 && fmt.Sprint(observed[len(observed)-7:]) == "[2 3 11 14 10 5 15]", "spectator key sequence failed")
 	case "defuse":
 		elapsed := float64(finish-defuse) / p.TickRate()
 		fmt.Printf("plant tick %d, defuse tick %d, kit %.3fs\n", plant, defuse, elapsed)

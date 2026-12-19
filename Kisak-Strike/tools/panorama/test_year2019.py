@@ -19,10 +19,11 @@ class Scenario:
     def __init__(self, name, rate):
         self.name = name
         self.rate = rate
-        self.deathmatch = name in ("healthshot", "bot")
+        self.deathmatch = name in ("healthshot", "bot", "spectator")
 
     def launch_args(self):
-        return ["-ip", "127.0.0.1", "-tickrate", str(self.rate),
+        extra = ["-maxplayers_override", "22"] if self.name == "spectator" else []
+        return extra + ["-ip", "127.0.0.1", "-tickrate", str(self.rate),
                 "+game_type", "1" if self.deathmatch else "0",
                 "+game_mode", "2" if self.deathmatch else "1",
                 "+custom_bot_difficulty", "3", "+game_online", "0"]
@@ -66,6 +67,17 @@ class Scenario:
             reply = send("disconnect", 2)
             if not all(key in reply for key in ("NetChannel", "count #1", "bytes #1", "time #1")):
                 raise RuntimeError("Missing server channel summary")
+
+    def spectator(self, send):
+        send("mp_forcecamera 0; bot_quota_mode normal; bot_quota 16; "
+             "mp_spectators_max 4; spec_usenumberkeys_nobinds 1")
+        send("jointeam 1", 5)
+        send('bind 2 "echo unexpected_weapon_bind"')
+        for key in ("2", "3", "+LALT", "1", "4", "-LALT", "0"):
+            send("Test_SendKey " + key, .8)
+        send("bind p slot5; spec_usenumberkeys_nobinds 0")
+        for key in ("p", "+RALT", "p", "-RALT"):
+            send("Test_SendKey " + key, .8)
 
     def defuse(self, send):
         send("developer 1; log on; sv_logecho 1; sv_soundemitter_trace 0")
@@ -274,7 +286,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
+    parser.add_argument("case", choices=["spectator", "defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     out = args.output.resolve()
