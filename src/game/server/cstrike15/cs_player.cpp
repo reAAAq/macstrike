@@ -2181,11 +2181,12 @@ void CCSPlayer::GiveDefaultItems()
 
 	if ( meleeString && *meleeString )
 	{
-		// remove everything in the melee slot
-		while ( knife )
+		// A surviving player without a pistol can still carry a Zeus in this slot.
+		for ( int i = MAX_WEAPONS - 1; i >= 0; --i )
 		{
-			DestroyWeapon( knife );
-			knife = Weapon_GetSlot( WEAPON_SLOT_KNIFE );	
+			CWeaponCSBase *weapon = dynamic_cast<CWeaponCSBase *>( GetWeapon( i ) );
+			if ( weapon && weapon->GetSlot() == WEAPON_SLOT_KNIFE && !weapon->IsA( WEAPON_TASER ) )
+				DestroyWeapon( weapon );
 		}
 
 		// always give them a knife (mainly because we don't have animations to support no weapons)
@@ -2196,7 +2197,7 @@ void CCSPlayer::GiveDefaultItems()
 		while (meleeString != NULL )
 		{
 			// if it's not a knife, give it.  This is pretty much only going to be a taser, but we support anything
-			if ( V_strcmp( token, "weapon_knife" ) )
+			if ( V_strcmp( token, "weapon_knife" ) && !Weapon_OwnsThisType( token ) )
 			{
 				CSWeaponID weaponId = WeaponIdFromString( token );
 				if ( weaponId )
