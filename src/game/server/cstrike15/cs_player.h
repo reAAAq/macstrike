@@ -618,6 +618,7 @@ public:
 	int m_nRadioTokens = 0;
 	bool ConsumeRadioToken();
 	void SendTeamPing( bool aboveSender = false );
+	void ClearTeamPing();
 	int m_iRadioMessages;
 	int iRadioMenu;
 
@@ -1261,6 +1262,8 @@ public:
 	CNetworkVar( int, m_iSecondaryAddon );
 
 	CNetworkVar( int, m_unTotalRoundDamageDealt );
+	friend class CPlayerPing;
+	CNetworkHandle( CBaseEntity, m_hPlayerPing );
 	CNetworkVar( int, m_nHeavyAssaultSuitCooldownRemaining );
 	CNetworkVar( int, m_iAccount );	// How much cash this player has.
 	int m_iAccountMoneyEarnedForNextRound;	// How much of this player's cash cannot be used during this round (kill rewards, suicide rewards, etc.)

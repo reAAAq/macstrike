@@ -313,7 +313,7 @@ RkHudRadar::~RkHudRadar() noexcept
 float RkHudRadar::Ping::Resolve( int viewerTeam, Vector &world )
 {
     const float age = gpGlobals->curtime - time;
-    if( !team || team != viewerTeam || age < 0 || age >= 5 )
+    if( !team || team != viewerTeam || age < 0 || age >= 6 )
         return 0;
 
     if( target.IsValid() )
@@ -321,7 +321,7 @@ float RkHudRadar::Ping::Resolve( int viewerTeam, Vector &world )
         C_BaseEntity *entity = cl_entitylist->GetBaseEntityFromHandle( target );
         if( !entity || entity->IsDormant() )
             return 0;
-        // A picked-up item may be dropped again before the five-second timeout.
+        // A picked-up item may be dropped again before the six-second timeout.
         // Never move its old marker to the carrier's subsequent drop location.
         if( entity->GetOwnerEntity() )
         {
@@ -342,7 +342,7 @@ float RkHudRadar::Ping::Resolve( int viewerTeam, Vector &world )
     }
     else
         world = position;
-    return world.IsValid() ? std::min( 1.f, 5.f - age ) : 0.f;
+    return world.IsValid() ? std::min( 1.f, 6.f - age ) : 0.f;
 }
 
 void RkHudRadar::FireGameEvent( IGameEvent *event )

@@ -538,6 +538,7 @@ IMPLEMENT_SERVERCLASS_ST( CCSPlayer, DT_CSPlayer )
 	SendPropBool( SENDINFO( m_bIsRespawningForDMBonus ) ),
 	SendPropInt( SENDINFO( m_iPlayerState ), Q_log2( NUM_PLAYER_STATES )+1, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_unTotalRoundDamageDealt ) ),
+	SendPropEHandle( SENDINFO( m_hPlayerPing ) ),
 	SendPropInt( SENDINFO( m_nHeavyAssaultSuitCooldownRemaining ) ),
 	SendPropInt( SENDINFO( m_iAccount ), 16, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_iStartAccount ), 16, SPROP_UNSIGNED ),
@@ -8383,6 +8384,56 @@ RadioType NameToRadioEvent( const char *name )
 }
 
 
+// Keep a single marker per sender. Events drive the immediate HUD, while
+// the entity carries the current marker in snapshots and demo baselines.
+class CPlayerPing : public CBaseEntity
+{
+public:
+	DECLARE_CLASS( CPlayerPing, CBaseEntity );
+	DECLARE_SERVERCLASS();
+
+	int UpdateTransmitState() OVERRIDE { return SetTransmitState( FL_EDICT_FULLCHECK ); }
+	int ShouldTransmit( const CCheckTransmitInfo *info ) OVERRIDE
+	{
+		CCSPlayer *sender = ToCSPlayer( m_hPlayer.Get() );
+		CBasePlayer *viewer = ToBasePlayer( CBaseEntity::Instance( info->m_pClientEnt ) );
+		if ( !sender || !viewer )
+			return FL_EDICT_DONTSEND;
+		if ( viewer->IsHLTV() || viewer == sender ||
+			( viewer->GetTeamNumber() == sender->GetTeamNumber() && !sender->IsOtherEnemy( ToCSPlayer( viewer ) ) ) )
+			return FL_EDICT_ALWAYS;
+		return FL_EDICT_DONTSEND;
+	}
+
+	void UpdateOnRemove() OVERRIDE
+	{
+		CCSPlayer *sender = ToCSPlayer( m_hPlayer.Get() );
+		if ( sender && sender->m_hPlayerPing.Get() == this )
+			sender->m_hPlayerPing = NULL;
+		BaseClass::UpdateOnRemove();
+	}
+
+	CNetworkHandle( CBaseEntity, m_hPlayer );
+	CNetworkHandle( CBaseEntity, m_hPingedEntity );
+	CNetworkVar( int, m_iType );
+	CNetworkVar( bool, m_bUrgent );
+};
+
+LINK_ENTITY_TO_CLASS( player_ping, CPlayerPing );
+IMPLEMENT_SERVERCLASS_ST( CPlayerPing, DT_PlayerPing )
+	SendPropEHandle( SENDINFO( m_hPlayer ) ),
+	SendPropEHandle( SENDINFO( m_hPingedEntity ) ),
+	SendPropInt( SENDINFO( m_iType ), 8, SPROP_UNSIGNED ),
+	SendPropBool( SENDINFO( m_bUrgent ) ),
+END_SEND_TABLE()
+
+void CCSPlayer::ClearTeamPing()
+{
+	if ( m_hPlayerPing.Get() )
+		UTIL_Remove( m_hPlayerPing.Get() );
+	m_hPlayerPing = NULL;
+}
+
 static ConVar player_ping_token_cooldown( "player_ping_token_cooldown", "20", FCVAR_CHEAT | FCVAR_RELEASE,
 	"Seconds before a spent player ping token is available again.", true, 0, false, 0 );
 
@@ -8428,7 +8479,26 @@ void CCSPlayer::SendTeamPing( bool aboveSender )
 	event->SetFloat( "x", position.x );
 	event->SetFloat( "y", position.y );
 	event->SetFloat( "z", position.z );
-	event->SetBool( "urgent", !aboveSender && now >= m_flLastPing && now - m_flLastPing < 0.5f );
+	const bool urgent = !aboveSender && now >= m_flLastPing && now - m_flLastPing < 0.5f;
+	event->SetBool( "urgent", urgent );
+	ClearTeamPing();
+	auto *marker = static_cast<CPlayerPing *>( CreateEntityByName( "player_ping" ) );
+	if ( marker )
+	{
+		marker->SetAbsOrigin( position );
+		marker->m_hPlayer = this;
+		// Never create a tracking handle to another player.
+		CBaseEntity *hit = target > 0 ? CBaseEntity::Instance( target ) : NULL;
+		marker->m_hPingedEntity = hit && ( aboveSender || !hit->IsPlayer() ) ? hit : NULL;
+		marker->m_iType = 0;
+		marker->m_bUrgent = urgent;
+		if ( DispatchSpawn( marker ) >= 0 )
+		{
+			m_hPlayerPing = marker;
+			marker->SetThink( &CBaseEntity::SUB_Remove );
+			marker->SetNextThink( now + 6.0f );
+		}
+	}
 	if ( !aboveSender )
 		m_flLastPing = now;
 	m_flPingReady[token] = now + player_ping_token_cooldown.GetFloat();
@@ -13413,6 +13483,7 @@ void CCSPlayer::ChangeTeam( int iTeamNum )
 	}
 
 	// do the team change:
+	ClearTeamPing();
 	BaseClass::ChangeTeam( iTeamNum );
 	InvalidateTeamRecipients();
 
@@ -13569,6 +13640,7 @@ void CCSPlayer::SwitchTeam( int iTeamNum )
 	m_bTeamChanged = true;
 
 	// do the team change:
+	ClearTeamPing();
 	BaseClass::ChangeTeam( iTeamNum );
 	InvalidateTeamRecipients();
 
@@ -15125,6 +15197,7 @@ void CCSPlayer::SendGunGameWeaponUpgradeAlert( void )
 
 void CCSPlayer::OnPreResetRound()
 {
+	ClearTeamPing();
 	m_unTotalRoundDamageDealt = 0;
 #if 0 // removed this achievement
 	//Check headshot survival achievement
@@ -16207,6 +16280,7 @@ void CCSPlayer::UpdateInventory( bool bInit )
 //-----------------------------------------------------------------------------
 void CCSPlayer::UpdateOnRemove( void )
 {
+	ClearTeamPing();
 	BaseClass::UpdateOnRemove();
 
 #if !defined(NO_STEAM) && !defined( NO_STEAM_GAMECOORDINATOR )

@@ -1526,6 +1526,7 @@ IMPLEMENT_CLIENTCLASS_DT( C_CSPlayer, DT_CSPlayer, CCSPlayer )
 	RecvPropBool( RECVINFO( m_bIsRespawningForDMBonus ) ),
 	RecvPropInt( RECVINFO( m_iPlayerState ) ),
 	RecvPropInt( RECVINFO( m_unTotalRoundDamageDealt ) ),
+	RecvPropEHandle( RECVINFO( m_hPlayerPing ) ),
 	RecvPropInt( RECVINFO( m_nHeavyAssaultSuitCooldownRemaining ) ),
 	RecvPropInt( RECVINFO( m_iAccount ) ),
 	RecvPropInt( RECVINFO( m_iStartAccount ) ),

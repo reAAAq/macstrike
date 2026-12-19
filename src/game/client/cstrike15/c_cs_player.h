@@ -894,6 +894,7 @@ private:
 
 
 	int m_unTotalRoundDamageDealt;
+	EHANDLE m_hPlayerPing;
 	int m_nHeavyAssaultSuitCooldownRemaining;
 	int		m_iAccount;	
 	bool	m_bHasHelmet;
