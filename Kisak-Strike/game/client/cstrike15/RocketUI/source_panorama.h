@@ -16,7 +16,7 @@ namespace SourcePanorama
         Player players[128];
         Item items[64];
     };
-    struct Action { Page page; char type[32], value[128]; };
+    struct Action { Page page; char type[32], value[128]; int gameType, gameMode, difficulty; };
     void BuyState( State &state );
     void BuyAction( int category, int slot );
     bool Show( Page page, const char *level = nullptr );

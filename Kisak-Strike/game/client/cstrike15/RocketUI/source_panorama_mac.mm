@@ -137,6 +137,9 @@ bool SourcePanorama::Poll(Action &out)
         NSDictionary *action = pending.firstObject;
         if (!action) return false;
         out.page = active;
+        out.gameType = [action[@"gameType"] intValue];
+        out.gameMode = [action[@"gameMode"] intValue];
+        out.difficulty = [action[@"difficulty"] intValue];
         strlcpy(out.type, [action[@"type"] UTF8String], sizeof(out.type));
         strlcpy(out.value, [action[@"value"] description].UTF8String ?: "", sizeof(out.value));
         [pending removeObjectAtIndex:0];

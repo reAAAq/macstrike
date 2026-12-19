@@ -137,10 +137,16 @@ void Frame()
         if( !V_strcmp( a.type, "map" ) && a.value[0] && strlen( a.value ) < 64 &&
             strspn( a.value, "abcdefghijklmnopqrstuvwxyz0123456789_" ) == strlen( a.value ) )
         {
-            char buffer[128];
+            // Only local modes with installed single-map groups are offered.
+            if( a.difficulty < 0 || a.difficulty > 5 || !( (a.gameType == 0 && a.gameMode >= 0 && a.gameMode <= 3) ||
+                   (a.gameType == 1 && a.gameMode >= 0 && a.gameMode <= 2) ) )
+                return;
+            char buffer[256];
             V_snprintf( buffer, sizeof( buffer ), "maps/%s.bsp", a.value );
             if( !g_pFullFileSystem->FileExists( buffer, "GAME" ) ) return;
-            V_snprintf( buffer, sizeof( buffer ), "bot_quota_mode fill;bot_quota 10;map %s", a.value );
+            V_snprintf( buffer, sizeof( buffer ),
+                "game_type %d;game_mode %d;bot_difficulty %d;bot_quota_mode fill;bot_quota %d;map %s",
+                a.gameType, a.gameMode, clamp( a.difficulty - 2, 0, 3 ), a.difficulty == 0 ? 0 : 10, a.value );
             Dismiss( Home );
             engine->ClientCmd_Unrestricted( buffer );
         }

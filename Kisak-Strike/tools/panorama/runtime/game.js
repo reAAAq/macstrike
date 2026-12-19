@@ -9,7 +9,7 @@ const Game = (()=>{
     const members=t=>players().filter(p=>p.team===t).map(p=>String(p.id));
     const name=id=>player(id)?.name||'';
     const model=t=>'models/player/custom_player/legacy/'+(t==='ct'?'ctm_sas':'tm_phoenix')+'.mdl';
-    const settings={...state.cvars,player_botdifflast_s:'2', ui_playsettings_custom_preset:'mg_de_dust2',ui_playsettings_mode_listen:'casual',ui_playsettings_onboarding_poll:'1',
+    const settings={...state.cvars,player_botdifflast_s:'3', ui_playsettings_custom_preset:'mg_de_dust2',ui_playsettings_mode_listen:'casual',ui_playsettings_onboarding_poll:'1',
         ui_playsettings_maps_listen_casual:'mg_de_dust2',ui_playsettings_launch_warmup_map_name:'de_dust2',
         ui_playsettings_mode_official_v20:'casual',ui_playsettings_btn_play_state:'listen',ui_vanitysetting_team:'ct',ui_vanitysetting_loadoutslot_ct:'rifle1',
         ui_vanitysetting_loadoutslot_t:'rifle1',ui_mainmenu_bkgnd_movie:'anubis'};
@@ -55,7 +55,12 @@ const Game = (()=>{
         },
         StartMatchmaking(){
             const map=session.game.mapgroupname.split(',')[0].replace(/^mg_/,'');
-            if(PanoramaAssets.maps.includes(map))send('map',map);
+            const type=GameModes.gameTypes[session.game.type];
+            const mode=type?.gameModes[session.game.mode];
+            if(PanoramaAssets.maps.includes(map)&&mode)send('map',map,{
+                gameType:Number(type.value),gameMode:Number(mode.value),
+                difficulty:Number(settings.bot_difficulty??settings.player_botdifflast_s)
+            });
         }};
     window.EmbeddedStreamAPI={GetStreamFeedSourceURL:()=>'',IsVideoPlaying:()=>false};
     window.DeepStatsAPI={GetLastCachedMatchJS:()=>null};

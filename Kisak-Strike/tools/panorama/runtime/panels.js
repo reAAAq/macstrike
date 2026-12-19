@@ -5,8 +5,8 @@ const Host = (() => {
     const bindings={onactivate:'click',onmouseover:'mouseenter',onmouseout:'mouseleave',
         onmousedown:'mousedown',onmouseup:'mouseup',ondblclick:'dblclick',oncontextmenu:'contextmenu'};
     let root, context;
-    function send(type,value) {
-        window.webkit?.messageHandlers?.panorama.postMessage({type,value});
+    function send(type,value,options={}) {
+        window.webkit?.messageHandlers?.panorama.postMessage({...options,type,value});
         if(type!=='log')console.log(type,value);
     }
     function log(...args) {
@@ -203,8 +203,10 @@ const Host = (() => {
                 p.SetSelected(p.Children().find(child=>child.getAttribute('value')===value)?.id||'');
             };
             p.GetSelected=()=>p.selection||p.GetChild(0)||null;
+            if(attrs.oninputsubmit)p.submit=new Function(attrs.oninputsubmit);
             p.SetSelected=id=>{
                 p.selection=find(id)||p.GetChild(0);
+                if(p.select&&p.selection)p.select.value=p.selection.id;
                 for(const child of p.Children())child.visible=child===p.selection;
             };
             p.FindDropDownMenuChild=find;
@@ -221,6 +223,17 @@ const Host = (() => {
         const p=create(node.tagName,parent,attrs.id,attrs,scope);
         for(const child of node.children)inflate(child,p,p.scope);
         if(p.paneltype==='DropDown')p.SetSelected('');
+        if(p.id==='BotDifficultyDropdown'){
+            const options=p.Children().filter(o=>o.id!=='1');
+            const select=document.createElement('select');
+            select.setAttribute('aria-label',p.id);
+            for(const o of options)select.add(new Option(o.text,o.id));
+            select.addEventListener('change',()=>{
+                p.SetSelected(select.value);
+                if(p.submit)inContext(p.scope,p.submit);
+            });
+            p.select=select;p.append(select);
+        }
         if(p.paneltype==='CSGOSettingsEnumDropDown')p.RefreshDisplay();
         return p;
     }
