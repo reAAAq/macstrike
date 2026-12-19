@@ -3,6 +3,7 @@
 #include "c_cs_playerresource.h"
 #include "filesystem.h"
 #include "cs_gamerules.h"
+#include "cs_weapon_parse.h"
 #include "legacy_ui.h"
 #include "rkhud_teammenu.h"
 #include "rkhud_loadingscreen.h"
@@ -81,6 +82,29 @@ static int Cvar( const char *name )
     return var ? var->GetInt() : 0;
 }
 
+static void ReadWeaponStats( State &state )
+{
+    const auto *factor = cvar->FindVar( "cash_player_killed_enemy_factor" );
+    const int base = Cvar( "cash_player_killed_enemy_default" );
+    const bool awards = Cvar( "mp_playercashawards" ) && factor && base > 0;
+    for( int i = 0; i < state.itemCount; ++i )
+    {
+        auto &item = state.items[i];
+        const auto *info = GetWeaponInfo( AliasToWeaponID( item.gun ) );
+        if( !info || !IsGunWeapon( info->GetWeaponType() ) ) continue;
+        item.clip = info->GetPrimaryClipSize();
+        item.reserve = info->GetPrimaryReserveAmmoMax();
+        item.damage = info->GetDamage();
+        item.cycleTime = info->GetCycleTime();
+        item.armorRatio = info->GetArmorRatio();
+        if( awards )
+        {
+            item.reward = RoundFloatToInt( info->GetKillAward() * factor->GetFloat() );
+            item.rewardPercent = RoundFloatToInt( 100.f * info->GetKillAward() / base );
+        }
+    }
+}
+
 bool Show( Page page, const char *level )
 {
     if( !cl_panorama_source.GetBool() || !LegacyUI::Enabled() ||
@@ -140,6 +164,7 @@ bool Show( Page page, const char *level )
             Binding( "cancelselect", state.cancel );
             Binding( "+speed", state.donate );
             BuyState( state );
+            ReadWeaponStats( state );
         }
     }
     return Present( state );
@@ -189,7 +214,9 @@ void Frame()
             int code = V_atoi( a.value );
             if( code >= 0 && code < 60 ) BuyAction( code / 10, code % 10 );
         }
-        if( !V_strcmp( a.type, "close" ) ) engine->ExecuteClientCmd( "buymenu 0" );
+        else if( !V_strcmp( a.type, "autobuy" ) ) engine->ExecuteClientCmd( "autobuy" );
+        else if( !V_strcmp( a.type, "rebuy" ) ) engine->ExecuteClientCmd( "rebuy" );
+        else if( !V_strcmp( a.type, "close" ) ) engine->ExecuteClientCmd( "buymenu 0" );
     }
     else if( a.page == Home )
     {

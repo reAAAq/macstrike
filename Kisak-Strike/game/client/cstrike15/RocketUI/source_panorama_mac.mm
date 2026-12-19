@@ -32,7 +32,7 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         return;
     }
     // Restoring a settings tab can update every numeric control at once.
-    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"map",@"exit",@"setting",@"bindings"] containsObject:type])
+    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"rebuy",@"autobuy",@"map",@"exit",@"setting",@"bindings"] containsObject:type])
         [pending addObject:body];
 }
 - (void)webView:(WKWebView *)view decidePolicyForNavigationAction:(WKNavigationAction *)action
@@ -64,7 +64,9 @@ static NSString *StateJSON(const State &s)
     for (int i=0; i<s.itemCount; ++i) {
         const Item &item = s.items[i];
         [items[item.category] addObject:@{@"title":String(item.title),@"gun":String(item.gun),
-            @"price":@(item.price),@"slot":@(item.slot)}];
+            @"price":@(item.price),@"slot":@(item.slot),@"clip":@(item.clip),@"reserve":@(item.reserve),
+            @"damage":@(item.damage),@"cycleTime":@(item.cycleTime),@"armorRatio":@(item.armorRatio),
+            @"reward":@(item.reward),@"rewardPercent":@(item.rewardPercent)}];
     }
     NSMutableDictionary *settings = [NSMutableDictionary dictionary];
     NSMutableDictionary *defaults = [NSMutableDictionary dictionary];

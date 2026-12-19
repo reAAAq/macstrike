@@ -5,7 +5,13 @@ namespace SourcePanorama
     enum Page { None, Home, Teams, Buy, Loading };
 #ifdef __APPLE__
     struct Player { int id, team; bool bot; char name[128]; };
-    struct Item { int category, slot, price; char gun[64], title[128]; };
+    struct Item
+    {
+        int category, slot, price;
+        char gun[64], title[128];
+        int clip, reserve, damage, reward, rewardPercent;
+        float cycleTime, armorRatio;
+    };
     struct Setting { const char *name; float value, defaultValue; };
     struct KeyBinding { const char *action; char key[32]; };
     struct State
