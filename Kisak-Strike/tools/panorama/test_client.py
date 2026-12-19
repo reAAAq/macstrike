@@ -25,7 +25,7 @@ def connect(process, port):
     raise RuntimeError(f"Could not connect to the test client (exit={process.poll()})")
 
 
-def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False):
+def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, active_seconds=12):
     def send(command, delay=.5):
         sock.sendall((command + "\r\n").encode())
         end = time.monotonic() + delay
@@ -88,10 +88,10 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False):
             now = quartz.CACurrentMediaTime
             now.restype = ctypes.c_double
 
-            def measure(label):
+            def measure(label, seconds=12):
                 print(f"Timing {label}", flush=True)
                 start = now()
-                time.sleep(12)
+                time.sleep(seconds)
                 return f"{label} {start:.9f} {now():.9f}\n"
 
             ready(10)
@@ -107,7 +107,7 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False):
             periods = measure("turn_stopped_bots")
             send("-right; getpos", 1)
             send("bot_stop 0; +left", 5)
-            periods += measure("turn_active_bots")
+            periods += measure("turn_active_bots", active_seconds)
             send("-left; getpos", .6)
             (output / "samples.txt").write_text(periods)
             sock.sendall(b"quit\r\n")
@@ -256,7 +256,7 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False):
     sock.sendall(b"quit\r\n")
 
 
-def run(source, output, demo=False, source_ui=False, present=None, desktop=False):
+def run(source, output, demo=False, source_ui=False, present=None, desktop=False, active_seconds=12):
     source_ui = source_ui or bool(present)
     source, output = source.resolve(), output.resolve()
     if source == output or source in output.parents:
@@ -310,7 +310,7 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
                     sock.sendall(f"PASS {password}\r\n".encode())
                     if present:
                         print(f"Isolated PID {process.pid}", flush=True)
-                    exercise(sock, game, output, log, demo, source_ui, bool(present))
+                    exercise(sock, game, output, log, demo, source_ui, bool(present), active_seconds)
                 if process.wait(timeout=30):
                     raise RuntimeError(f"Client exited with {process.returncode}")
             finally:
@@ -360,7 +360,11 @@ if __name__ == "__main__":
     mode.add_argument("--present", choices=["prefetch", "display-link"],
                       help="Measure two Mirage turn samples with the selected Metal presentation mode")
     parser.add_argument("--desktop", action="store_true", help="Use desktop fullscreen with --present")
+    parser.add_argument("--active-seconds", type=int, default=12,
+                        help="Duration of the active-bot sample with --present (default 12)")
     args = parser.parse_args()
+    if args.active_seconds < 1 or (args.active_seconds != 12 and not args.present):
+        parser.error("--active-seconds requires --present and a positive duration")
     if args.desktop and not args.present:
         parser.error("--desktop requires --present")
-    run(args.game, args.output, args.demo, args.source, args.present, args.desktop)
+    run(args.game, args.output, args.demo, args.source, args.present, args.desktop, args.active_seconds)
