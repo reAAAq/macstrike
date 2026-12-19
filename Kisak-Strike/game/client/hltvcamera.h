@@ -12,6 +12,8 @@
 
 #include "GameEventListener.h"
 
+float GetRoamingFOV( float normal );
+
 class C_HLTVCamera : CGameEventListener
 {
 public:

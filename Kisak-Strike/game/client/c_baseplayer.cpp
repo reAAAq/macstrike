@@ -2223,6 +2223,10 @@ void C_BasePlayer::CalcRoamingView(Vector& eyeOrigin, QAngle& eyeAngles, float& 
 	eyeOrigin += vSmoothOffset;
 
 	fov = GetFOV();
+#ifdef CSTRIKE_DLL
+	if ( GetObserverMode() == OBS_MODE_ROAMING )
+		fov = GetRoamingFOV( fov );
+#endif
 }
 
 //-----------------------------------------------------------------------------

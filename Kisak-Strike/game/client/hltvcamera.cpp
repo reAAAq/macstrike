@@ -696,19 +696,28 @@ void C_HLTVCamera::Accelerate( Vector& wishdir, float wishspeed, float accel )
 	}
 }
 
-extern ConVar fov_cs_debug; 
+extern ConVar fov_cs_debug;
+ConVar fov_tv_debug( "fov_tv_debug", "0", FCVAR_CLIENTDLL | FCVAR_RELEASE,
+	"Set the roaming GOTV/demo field of view. Zero restores the normal camera.", true, 0, true, 179 );
+
+float GetRoamingFOV( float normal )
+{
+	if ( ( g_bEngineIsHLTV || engine->IsPlayingDemo() ) && fov_tv_debug.GetInt() > 0 )
+		return fov_tv_debug.GetInt();
+	return normal;
+}
+
 // movement code is a copy of CGameMovement::FullNoClipMove()
 void C_HLTVCamera::CalcRoamingView(Vector& eyeOrigin, QAngle& eyeAngles, float& fov)
 {
 	if ( !CSGameRules() )
 		return;
 
+	fov = GetRoamingFOV( fov_cs_debug.GetInt() > 0 ? m_flFOV : CSGameRules()->DefaultFOV() );
 	if ( m_bIsSpecLerping )
 	{
 		eyeOrigin = m_vCamOrigin;
 		eyeAngles = m_aCamAngle;
-		//fov = m_flFOV;
-		fov = fov_cs_debug.GetInt() > 0 ? m_flFOV : CSGameRules()->DefaultFOV();
 
 		if ( (m_vecSpecLerpIdealPos == m_vCamOrigin && m_angSpecLerpIdealAng == m_aCamAngle) || m_flSpecLerpEndTime <= gpGlobals->curtime )
 		{
@@ -818,8 +827,6 @@ void C_HLTVCamera::CalcRoamingView(Vector& eyeOrigin, QAngle& eyeAngles, float& 
 
 	eyeOrigin = m_vCamOrigin;
 	eyeAngles = m_aCamAngle;
-	//fov = m_flFOV;
-	fov = fov_cs_debug.GetInt() > 0 ? m_flFOV : CSGameRules()->DefaultFOV();
 }
 
 void C_HLTVCamera::CalcFixedView(Vector& eyeOrigin, QAngle& eyeAngles, float& fov)
