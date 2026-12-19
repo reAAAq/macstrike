@@ -202,6 +202,42 @@ async function exercise(browser,site,width,language,aspect) {
     assert.equal((await messages('map')).at(-1)?.value,'de_mirage');
 
     await page.goto('about:blank');
+    const players=Array.from({length:10},(_,i)=>({
+        id:i+2,team:i%2+2,name:'Teammate '+(i+2)+'x'.repeat(48),bot:true
+    }));
+    await open({page:'teamselectmenu',map:'de_mirage',team:0,seconds:15,local:1,players});
+    const teamButton=side=>page.locator('#BtnSelectTeam-'+side);
+    for(const side of ['CT','TERRORIST']){
+        const button=teamButton(side);
+        const center=async p=>{const b=await p.boundingBox();return b.x+b.width/2;};
+        const crest=await center(button.locator('.team-select-icon'));
+        for(const selector of ['.team-select-list__title','#PlayerBotCount'])
+            assert(Math.abs(await center(button.locator(selector))-crest)<1,side+' label off center');
+        const box=await button.boundingBox();
+        const roster=page.locator('#List-'+side+' .team-select-teammate__name');
+        assert.equal(await roster.count(),5);
+        const name=await roster.first().boundingBox();
+        assert(side==='CT'?name.x>=box.x+box.width:name.x+name.width<=box.x,side+' name overlaps button');
+    }
+    assert(!await page.locator('#TeamSelectCancel').isVisible());
+    await teamButton('CT').hover();
+    await page.waitForSelector('.loading-screen-model--right.highlight');
+    await click('BtnSelectTeam-CT');
+    await key('1');
+    await key('ArrowUp');
+    await key('Space');
+    await click('TeamSelectSpectate');
+    await click('TeamSelectAuto');
+    assert.deepEqual((await messages('join')).map(m=>Number(m.value)),[3,2,3,1,0]);
+    await page.evaluate(()=>Controls.updateRoster({team:3,local:1,
+        players:[{team:3,id:1,name:'New name',bot:false}]}));
+    assert.equal(await page.locator('#List-TERRORIST .team-select-teammate').count(),0);
+    assert.equal((await page.locator('#List-CT .team-select-teammate__name').innerText()).trim(),'New name');
+    assert(await page.locator('#TeamSelectCancel').isVisible());
+    await key('Escape');
+    assert.equal((await messages('close')).at(-1).value,'teamselectmenu');
+
+    await page.goto('about:blank');
     const item={gun:'aug',title:'AUG',price:3300,clip:30,reserve:90,cycleTime:.1,
         armorRatio:1.8,damage:28,reward:150,rewardPercent:100};
     await open({page:'buymenu',map:'de_mirage',team:3,seconds:28,cash:800,
