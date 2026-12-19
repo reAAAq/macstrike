@@ -1765,6 +1765,7 @@ void CMaterialSystem::RemoveEndFrameCleanupFunc( EndFrameCleanupFunc_t func )
 
 // Gets called when the level is shuts down, will call the registered callback
 extern void InvalidateMaterialParameters();
+extern void ServiceTextureStreaming( bool shutdown );
 
 void CMaterialSystem::OnLevelShutdown()
 {
@@ -1772,6 +1773,7 @@ void CMaterialSystem::OnLevelShutdown()
 	// changing contexts away from gameplay
 	m_bLevelLoadingComplete = false;
 
+	ServiceTextureStreaming( true );
 	int nSize = m_OnLevelShutdownFuncs.Count();
 	for (int i = 0 ; i < nSize ; ++i)
 	{
@@ -3481,6 +3483,8 @@ void CMaterialSystem::ServiceEndFramePriorToNextContext()
 		// it's only driving a resident texture to a higher/lower resolution. This is more of a specific assist because the above caller
 		// is known to be the modelloader handling of weapon meshes eviction/restore.
 		ServiceAsyncTextureLoads();
+		if ( m_bLevelLoadingComplete )
+			ServiceTextureStreaming( false );
 	}
 
 #if !defined( _CERT ) && defined( SPEW_SERVICE_END_FRAME_TIME )

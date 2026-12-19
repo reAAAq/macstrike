@@ -236,6 +236,34 @@ namespace TextureLodExclude
 // Base texture class
 //-----------------------------------------------------------------------------
 
+static ConVar mat_texturestreaming( "mat_texturestreaming", "0", FCVAR_ARCHIVE | FCVAR_RELEASE,
+	"Defer large world and model mip levels until drawn. Enable before loading a map.", true, 0, true, 1 );
+
+class CTexture;
+struct TextureMipRequest
+{
+	CTexture *texture;
+	CUtlString path;
+	int bytes, width, height, skip;
+	CInterlockedInt wanted;
+	FSAsyncControl_t control = NULL;
+	byte *buffer = NULL;
+	void Stop();
+};
+
+// Draws only flag demand. Change this list under the material lock or at
+// the quiescent boundary between two queued render contexts.
+static CUtlVector<TextureMipRequest *> s_deferredMips;
+static int s_inFlight, s_deferred, s_promoted, s_failed, s_protected, s_unstable;
+static int64 s_initialSavings;
+static int s_forced;
+
+CON_COMMAND_F( mat_streaming_stats, "Show mip streaming activity.", FCVAR_DONTRECORD )
+{
+	Msg( "Mip streaming: enabled=%d forced=%d deferred=%d pending=%d active=%d promoted=%d failed=%d protected=%d changed_handles=%d deferred_bytes=%lld\n",
+		mat_texturestreaming.GetInt(), s_forced, s_deferred, s_deferredMips.Count(), s_inFlight, s_promoted, s_failed, s_protected, s_unstable, (long long)s_initialSavings );
+}
+
 class CTexture : public ITextureInternal
 {
 public:
@@ -511,6 +539,11 @@ protected:
 
 	// a temporary copy of the texture handles used to support the temporary exclude feature
 	ShaderAPITextureHandle_t *m_pTempTextureHandles;
+	TextureMipRequest *m_deferredMips = NULL;
+	bool m_promoting = false;
+	void CancelMipRequest();
+	void DeferTopMips( IVTFTexture *vtf, const char *path, int &skip );
+	friend void ServiceTextureStreaming( bool shutdown );
 
 	// lowresimage info - used for getting color data from a texture
 	// without having a huge system mem overhead.
@@ -1407,8 +1440,156 @@ CTexture::~CTexture()
 //-----------------------------------------------------------------------------
 // Initializes the texture
 //-----------------------------------------------------------------------------
+void TextureMipRequest::Stop()
+{
+	if ( control )
+	{
+		g_pFullFileSystem->AsyncFinish( control );
+		g_pFullFileSystem->AsyncRelease( control );
+		control = NULL;
+		--s_inFlight;
+	}
+	delete[] buffer;
+	buffer = NULL;
+}
+
+void CTexture::CancelMipRequest()
+{
+	if ( !m_deferredMips )
+		return;
+	m_deferredMips->Stop();
+	s_deferredMips.FindAndFastRemove( m_deferredMips );
+	delete m_deferredMips;
+	m_deferredMips = NULL;
+}
+
+void CTexture::DeferTopMips( IVTFTexture *vtf, const char *path, int &skip )
+{
+	if ( !mat_texturestreaming.GetBool() || g_bForceTextureAllMips )
+		return;
+	if ( m_nFlags & ( TEXTUREFLAGS_NOMIP | TEXTUREFLAGS_NOLOD ) )
+	{
+		++s_protected;
+		return;
+	}
+	if ( m_nFrameCount != 1 || m_nMappingDepth != 1 || m_hAsyncControl ||
+	     m_nFlags & ( TEXTUREFLAGS_PROCEDURAL | TEXTUREFLAGS_RENDERTARGET | TEXTUREFLAGS_ENVMAP |
+	                  TEXTUREFLAGS_DEPTHRENDERTARGET | TEXTUREFLAGS_ASYNC_DOWNLOAD | TEXTUREFLAGS_ALL_MIPS ) ||
+	     m_nInternalFlags & ( TEXTUREFLAGSINTERNAL_SHOULDEXCLUDE | TEXTUREFLAGSINTERNAL_SHOULDTEMPEXCLUDE |
+	                          TEXTUREFLAGSINTERNAL_TEMPEXCLUDE_UPDATE ) ||
+	     ( V_stricmp( GetTextureGroupName(), TEXTURE_GROUP_WORLD ) && V_stricmp( GetTextureGroupName(), TEXTURE_GROUP_MODEL ) ) )
+		return;
+
+	// Apply device and picmip limits first. The VTF prefix contains the
+	// smallest mip levels, so a short first read yields a usable texture.
+	int w = m_nActualWidth, h = m_nActualHeight, lowSkip = skip;
+	while ( MAX( w, h ) > 256 && MIN( w, h ) >= 8 && lowSkip + 1 < vtf->MipCount() )
+	{
+		w >>= 1;
+		h >>= 1;
+		++lowSkip;
+	}
+	if ( lowSkip == skip )
+		return;
+	const int bytes = vtf->FileSize( skip );
+	const int initial = vtf->FileSize( lowSkip );
+	if ( initial <= 0 || bytes <= initial || bytes > 32 * 1024 * 1024 )
+		return;
+	m_deferredMips = new TextureMipRequest;
+	m_deferredMips->texture = this;
+	m_deferredMips->path = path;
+	m_deferredMips->bytes = bytes;
+	m_deferredMips->skip = skip;
+	m_deferredMips->width = m_nActualWidth;
+	m_deferredMips->height = m_nActualHeight;
+	m_deferredMips->wanted = 0;
+	s_deferredMips.AddToTail( m_deferredMips );
+	++s_deferred;
+	s_initialSavings += bytes - initial;
+	m_nActualWidth = w;
+	m_nActualHeight = h;
+	m_nActualMipCount = ComputeActualMipCount();
+	skip = lowSkip;
+}
+
+void ServiceTextureStreaming( bool shutdown )
+{
+	bool uploaded = false;
+	for ( int i = s_deferredMips.Count() - 1; i >= 0; --i )
+	{
+		TextureMipRequest *r = s_deferredMips[i];
+		if ( shutdown )
+		{
+			r->Stop();
+			r->wanted = 0;
+			continue;
+		}
+		if ( !r->control && ( s_inFlight >= 4 || ( !r->wanted && mat_texturestreaming.GetBool() ) ) )
+			continue;
+		CTexture *t = r->texture;
+		if ( !t->HasBeenAllocated() || t->IsError() || t->m_hAsyncControl )
+			continue;
+		if ( !r->control )
+		{
+			if ( !r->wanted )
+				++s_forced;
+			FileAsyncRequest_t read;
+			read.pszFilename = r->path.Get();
+			read.pszPathID = "GAME";
+			read.priority = -1;
+			read.nBytes = r->bytes;
+			read.pData = r->buffer = new byte[r->bytes];
+			g_pFullFileSystem->AsyncRead( read, &r->control );
+			if ( r->control )
+			{
+				++s_inFlight;
+				continue;
+			}
+		}
+		if ( uploaded && r->control )
+			continue;
+		int size = 0;
+		void *data = NULL;
+		const FSAsyncStatus_t result = g_pFullFileSystem->AsyncGetResult( r->control, &data, &size );
+		if ( result == FSASYNC_STATUS_PENDING || result == FSASYNC_STATUS_INPROGRESS )
+			continue;
+		// Validate before relinquishing the working low-resolution image.
+		CUtlBuffer buf;
+		buf.SetExternalBuffer( r->buffer, r->bytes, r->bytes, CUtlBuffer::READ_ONLY );
+		IVTFTexture *header = t->GetScratchVTFTexture();
+		if ( result == FSASYNC_OK && size == r->bytes && data == r->buffer && header->Unserialize( buf, true ) &&
+		     header->Width() == t->m_nMappingWidth && header->Height() == t->m_nMappingHeight &&
+		     header->Depth() == 1 && header->FrameCount() == 1 && r->skip < header->MipCount() &&
+		     header->FileSize( r->skip ) == r->bytes &&
+		     !( header->Flags() & ( TEXTUREFLAGS_ENVMAP | TEXTUREFLAGS_NOMIP | TEXTUREFLAGS_NOLOD ) ) )
+		{
+			// Reuse the existing handle-preserving download path. Previously
+			// compiled material command buffers still bind the same ID.
+			const ShaderAPITextureHandle_t handle = t->m_pTextureHandles[0];
+			t->m_deferredMips = NULL;
+			t->m_promoting = true;
+			t->DownloadTexture( NULL, data, size );
+			t->m_promoting = false;
+			if ( !t->HasBeenAllocated() || t->m_pTextureHandles[0] != handle )
+				++s_unstable;
+			if ( t->HasBeenAllocated() && !t->IsError() && t->m_nActualWidth == r->width && t->m_nActualHeight == r->height )
+				++s_promoted;
+			else
+				++s_failed;
+			uploaded = true;
+		}
+		else
+			++s_failed;
+		r->Stop();
+		t->m_deferredMips = NULL;
+		s_deferredMips.FastRemove( i );
+		delete r;
+	}
+}
+
 void CTexture::Init( int w, int h, int d, ImageFormat fmt, int iFlags, int iFrameCount )
 {
+	CancelMipRequest();
 	Assert( iFrameCount > 0 );
 
 	// This is necessary to prevent blowing away the allocated state,
@@ -1443,6 +1624,7 @@ void CTexture::Init( int w, int h, int d, ImageFormat fmt, int iFlags, int iFram
 //-----------------------------------------------------------------------------
 void CTexture::Shutdown()
 {
+	CancelMipRequest();
 	// Clean up the low-res texture
 #if !defined( _GAMECONSOLE )
 	delete[] m_pLowResImage;
@@ -2686,7 +2868,7 @@ void CTexture::DownloadTexture( Rect_t *pRect, void *pSourceData, int nSourceDat
 	if ( !g_pShaderDevice->IsUsingGraphics() )
 		return;
 
-	if ( m_nInternalFlags & ( TEXTUREFLAGSINTERNAL_SHOULDTEMPEXCLUDE|TEXTUREFLAGSINTERNAL_TEMPEXCLUDED|TEXTUREFLAGSINTERNAL_TEMPEXCLUDE_UPDATE ) )
+	if ( m_promoting || m_nInternalFlags & ( TEXTUREFLAGSINTERNAL_SHOULDTEMPEXCLUDE|TEXTUREFLAGSINTERNAL_TEMPEXCLUDED|TEXTUREFLAGSINTERNAL_TEMPEXCLUDE_UPDATE ) )
 	{
 		// temp exclusions are allowed to occur anytime during gameplay
 		// for expected stability, the ShaderAPITextureHandle_t must stay as-is
@@ -2893,6 +3075,8 @@ void CTexture::Bind( Sampler_t sampler, TextureBindFlags_t nBindFlags )
 //-----------------------------------------------------------------------------
 void CTexture::Bind( Sampler_t sampler1, TextureBindFlags_t nBindFlags, int nFrame, Sampler_t sampler2 /* = -1 */ )
 {
+	if ( m_deferredMips && g_MaterialSystem.IsLevelLoadingComplete() )
+		m_deferredMips->wanted = 1;
 	if ( g_pShaderDevice->IsUsingGraphics() )
 	{
 		if ( nFrame < 0 || nFrame >= m_nFrameCount )
@@ -4030,6 +4214,11 @@ IVTFTexture *CTexture::LoadTextureBitsFromFile( char *pCacheFileName, char **ppR
 	m_nMipSkipCount = nMipSkipCount;
 
 #if !defined( _GAMECONSOLE )
+	if ( !bIsCombinedImage )
+	{
+		DeferTopMips( pVTFTexture, pCacheFileName, nMipSkipCount );
+		m_nMipSkipCount = nMipSkipCount;
+	}
 	// Determine how much of the file to read in
 	nFileSize = pVTFTexture->FileSize( nMipSkipCount );
 #else
@@ -4727,6 +4916,8 @@ void CTexture::ReconstructTexture( void *pSourceData, int nSourceDataSize )
 // Get the shaderapi texture handle associated w/ a particular frame
 ShaderAPITextureHandle_t CTexture::GetTextureHandle( int nFrame, int nTextureChannel )
 {
+	if ( m_deferredMips && g_MaterialSystem.IsLevelLoadingComplete() )
+		m_deferredMips->wanted = 1;
 	if ( nFrame < 0 )
 	{
 		nFrame = 0;
@@ -4952,6 +5143,11 @@ void CTexture::SwapContents( ITexture *pOther )
 	memcpy( (void *)pTemp, (void *)this, sizeof( CTexture ) );
 	memcpy( (void *)this, (void *)pOtherAsCTexture, sizeof( CTexture ) );
 	memcpy( (void *)pOtherAsCTexture, (void *)pTemp, sizeof( CTexture ) );
+
+	if ( m_deferredMips )
+		m_deferredMips->texture = this;
+	if ( pOtherAsCTexture->m_deferredMips )
+		pOtherAsCTexture->m_deferredMips->texture = pOtherAsCTexture;
 
 	//we have the other's name, give it back
 	memcpy( &pOtherAsCTexture->m_Name, &m_Name, sizeof( m_Name ) );
