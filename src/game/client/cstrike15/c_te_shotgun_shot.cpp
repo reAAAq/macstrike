@@ -7,6 +7,7 @@
 #include "cbase.h"
 #include "fx_cs_shared.h"
 #include "c_cs_player.h"
+#include "weapon_csbase.h"
 #include "c_basetempentity.h"
 #include <cliententitylist.h>
 
@@ -28,7 +29,8 @@ public:
 	uint16			m_nItemDefIndex;
 	Vector			m_vecOrigin;
 	QAngle			m_vecAngles;
-	CSWeaponID		m_iWeaponID;
+	CSWeaponID		m_iWeaponID; // older recordings
+	EHANDLE			m_weapon;
 	int				m_iMode;
 	int				m_iSeed;
 	float			m_fInaccuracy;
@@ -76,6 +78,19 @@ void C_TEFireBullets::PostDataUpdate( DataUpdateType_t updateType )
 		break;
 	}
 	
+	// Temporary events reuse one object. Reset both alternatives so a
+	// recording from the other schema cannot inherit an earlier shot.
+	CSWeaponID weaponID = m_iWeaponID;
+	if ( CWeaponCSBase *weapon = dynamic_cast<CWeaponCSBase *>( m_weapon.Get() ) )
+		weaponID = weapon->GetCSWeaponID();
+	else if ( weaponID == WEAPON_NONE && m_nItemDefIndex )
+	{
+		const CEconItemDefinition *definition = GetItemSchema()->GetItemDefinition( m_nItemDefIndex );
+		if ( definition )
+			weaponID = WeaponIdFromString( definition->GetItemClass() );
+	}
+	m_iWeaponID = WEAPON_NONE;
+	m_weapon = NULL;
 	m_vecAngles.z = 0;
 	
 	FX_FireBullets( 
@@ -83,7 +98,7 @@ void C_TEFireBullets::PostDataUpdate( DataUpdateType_t updateType )
 		m_nItemDefIndex,
 		m_vecOrigin,
 		m_vecAngles,
-		m_iWeaponID,
+		weaponID,
 		m_iMode,
 		m_iSeed,
 		m_fInaccuracy,
@@ -108,6 +123,7 @@ BEGIN_RECV_TABLE_NOBASE(C_TEFireBullets, DT_TEFireBullets)
 	RecvPropFloat( RECVINFO( m_vecAngles[0] ) ),
 	RecvPropFloat( RECVINFO( m_vecAngles[1] ) ),
 	RecvPropInt( RECVINFO( m_iWeaponID ) ),
+	RecvPropEHandle( RECVINFO( m_weapon ) ),
 	RecvPropInt( RECVINFO( m_iMode ) ), 
 	RecvPropInt( RECVINFO( m_iSeed ) ),
 	RecvPropInt( RECVINFO( m_iPlayer ) ),

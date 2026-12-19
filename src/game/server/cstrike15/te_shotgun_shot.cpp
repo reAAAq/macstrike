@@ -13,6 +13,8 @@
 #include "cbase.h"
 #include "basetempentity.h"
 #include "fx_cs_shared.h"
+#include "cs_player.h"
+#include "weapon_csbase.h"
 
 
 #define NUM_BULLET_SEED_BITS 8
@@ -35,7 +37,7 @@ public:
 	CNetworkVar( uint16, m_nItemDefIndex );
 	CNetworkVector( m_vecOrigin );
 	CNetworkQAngle( m_vecAngles );
-	CNetworkVar( int, m_iWeaponID );
+	CNetworkHandle( CBaseEntity, m_weapon );
 	CNetworkVar( int, m_iMode );
 	CNetworkVar( int, m_iSeed );
 	CNetworkVar( float, m_fInaccuracy );
@@ -67,10 +69,10 @@ IMPLEMENT_SERVERCLASS_ST_NOBASE(CTEFireBullets, DT_TEFireBullets)
 	SendPropVector( SENDINFO(m_vecOrigin), -1, SPROP_COORD ),
 	SendPropAngle( SENDINFO_VECTORELEM( m_vecAngles, 0 ), 13, 0 ),
 	SendPropAngle( SENDINFO_VECTORELEM( m_vecAngles, 1 ), 13, 0 ),
-	SendPropInt( SENDINFO( m_iWeaponID ), 6, SPROP_UNSIGNED ), // max 63 weapons
+	SendPropEHandle( SENDINFO( m_weapon ) ),
 	SendPropInt( SENDINFO( m_iMode ), 1, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_iSeed ), NUM_BULLET_SEED_BITS, SPROP_UNSIGNED ),
-	SendPropInt( SENDINFO( m_iPlayer ), 6, SPROP_UNSIGNED ), 	// max 64 players, see MAX_PLAYERS
+	SendPropInt( SENDINFO( m_iPlayer ), 7 ), // zero-based player slot or a non-player shot
 	SendPropFloat( SENDINFO( m_fInaccuracy ), 10, 0, 0, 1 ),	
 	SendPropFloat( SENDINFO( m_flRecoilIndex ), 10, 0, 0, 1000 ),
 	SendPropFloat( SENDINFO( m_fSpread ), 8, 0, 0, 0.1f ),	
@@ -117,7 +119,11 @@ void TE_FireBullets(
 	g_TEFireBullets.m_fAccuracyFishtail = fAccuracyFishtail;
 #endif
 	g_TEFireBullets.m_iMode = iMode;
-	g_TEFireBullets.m_iWeaponID = iWeaponID;
+	// Resolve from the firing owner. Environmental shots and decoys can
+	// have no matching weapon entity, in which case the definition remains.
+	CCSPlayer *shooter = iPlayerIndex > 0 ? ToCSPlayer( UTIL_PlayerByIndex( iPlayerIndex ) ) : NULL;
+	CWeaponCSBase *weapon = shooter ? shooter->GetActiveCSWeapon() : NULL;
+	g_TEFireBullets.m_weapon = weapon && weapon->GetCSWeaponID() == iWeaponID ? weapon : NULL;
 	g_TEFireBullets.m_iSoundType = iSoundType;
 
 	Assert( iSeed < (1 << NUM_BULLET_SEED_BITS) );

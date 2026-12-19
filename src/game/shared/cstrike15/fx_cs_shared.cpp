@@ -179,7 +179,8 @@ void FX_FireBullets(
 	{
 		// probably an env_gunfire
 		const CCSWeaponInfo* pWeaponInfo = GetWeaponInfo( iWeaponID );
-		FX_WeaponSound( iPlayerIndex, nItemDefIndex, sound_type, vOrigin, pWeaponInfo, flSoundTime, PITCH_NORM );
+		if ( pWeaponInfo )
+			FX_WeaponSound( iPlayerIndex, nItemDefIndex, sound_type, vOrigin, pWeaponInfo, flSoundTime, PITCH_NORM );
 #ifndef CLIENT_DLL
 		// if this is server code, send the effect over to client as temp entity
 		// Dispatch one message for all the bullet impacts and sounds.
