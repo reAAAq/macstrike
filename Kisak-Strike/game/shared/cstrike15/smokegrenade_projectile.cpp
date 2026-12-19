@@ -79,6 +79,9 @@ void C_SmokeGrenadeProjectile::SpawnSmokeEffect( )
 
 			if ( pSmokeEffect )
 			{
+				// A full update can recreate this effect on a different frame.
+				// The detonation tick and entity slot are common to all views.
+				pSmokeEffect->SetInitialSimulationSeed( 31u * m_nSmokeEffectTickBegin + entindex() );
 				pSmokeEffect->SetSortOrigin( vOrigin );
 				pSmokeEffect->SetControlPoint( 0, vOrigin );
 				pSmokeEffect->SetControlPoint( 1, vOrigin );
