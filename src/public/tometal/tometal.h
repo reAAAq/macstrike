@@ -27,6 +27,9 @@ TOMETAL_INTERFACE bool ToMetal_IsEnabled();
 
 // Returns true when an active CMetalContext device is currently alive.
 TOMETAL_INTERFACE bool ToMetal_IsActive();
+// -1 selects the device default. Changes are consumed at a frame boundary.
+TOMETAL_INTERFACE void ToMetal_SetUberShaders( int mode );
+TOMETAL_INTERFACE void ToMetal_GetUberShaderStats( bool &enabled, unsigned &shared, unsigned &specialized );
 
 // Render-thread hooks, in order before and after popping the shared-depth mask.
 TOMETAL_INTERFACE void ToMetal_CapturePlayerMask();

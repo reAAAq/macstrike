@@ -380,6 +380,8 @@ public:
 	bool							m_bRasterStateDirty;
 	bool							m_bDepthStencilDirty;
 	bool							m_bPSOStateDirty;
+	bool							m_bUberShaders = true;
+	bool							m_bIntelGPU = false;
 
 	// Samplers & Textures
 	MetalSamplerDescState			m_samplers[kMaxSamplers];

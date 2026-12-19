@@ -12,6 +12,7 @@
 #include <math.h>
 #include <algorithm>
 #include <vector>
+#include <atomic>
 
 #undef MIN
 #undef MAX
@@ -779,6 +780,9 @@ static id<MTLSamplerState> GetOrCreateSampler( CMetalContext *ctx, uint32_t stag
 	return smp;
 }
 
+extern std::atomic<unsigned> g_metalSharedPipelines;
+extern std::atomic<unsigned> g_metalSpecializedPipelines;
+
 static id<MTLRenderPipelineState> GetOrCreatePSO(
 	CMetalContext *ctx,
 	CMetalShader *pVS,
@@ -801,6 +805,14 @@ static id<MTLRenderPipelineState> GetOrCreatePSO(
 	uint64_t declHash = pDecl ? pDecl->m_nMetalDeclHash : 0;
 	h = HashMix( h, &vsHash, sizeof( vsHash ) );
 	h = HashMix( h, &psHash, sizeof( psHash ) );
+	// The shared function handles all eight comparisons using one PSO.
+	// Only a specialized pipeline depends on alpha-test state.
+	const bool alpha = psRefl && psRefl->bUsesAlphaTest;
+	// Do not compile an opaque variant with discard removed: enabling
+	// early fragment tests can change edge samples on Apple GPUs.
+	const int alphaMode = alpha && !ctx->m_bUberShaders && ctx->m_bAlphaTestEnable
+		? int( ctx->m_nAlphaFunc ) : -1;
+	h = HashMix( h, &alphaMode, sizeof( alphaMode ) );
 	h = HashMix( h, &declHash, sizeof( declHash ) );
 
 	uint32_t strides[CMetalContext::kMaxStreams];
@@ -865,7 +877,7 @@ static id<MTLRenderPipelineState> GetOrCreatePSO(
 	uint32_t reqTC = psRefl ? psRefl->varyingTexCoordMask : 0;
 	uint32_t reqCol = psRefl ? psRefl->varyingColorMask : 0;
 	desc.vertexFunction = pVS->GetOrCreateMatchedVSFunction( reqTC, reqCol );
-	desc.fragmentFunction = pPS ? pPS->GetMTLFunction() : nil;
+	desc.fragmentFunction = pPS ? pPS->GetPixelFunction( alphaMode ) : nil;
 	desc.rasterSampleCount = std::max( sampleCount, 1u );
 	desc.alphaToCoverageEnabled = bk.a2c ? YES : NO;
 
@@ -1012,6 +1024,14 @@ static id<MTLRenderPipelineState> GetOrCreatePSO(
 		}
 	}
 
+	if ( alpha )
+	{
+		// Compilation failure falls back to the shared function. Count
+		// what the pipeline actually uses, not the requested variant.
+		auto &counter = desc.fragmentFunction == pPS->GetMTLFunction()
+			? g_metalSharedPipelines : g_metalSpecializedPipelines;
+		counter.fetch_add( 1, std::memory_order_relaxed );
+	}
 	ctx->m_psoCache[h] = pso;
 	return pso;
 }

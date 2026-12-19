@@ -13,6 +13,23 @@
 #include "tometal/tometal.h"
 #include "tier0/memdbgon.h"
 
+static void UberModeChanged( IConVar *var, const char *, float )
+{
+	ToMetal_SetUberShaders( static_cast<ConVar *>( var )->GetInt() );
+}
+
+static ConVar mat_enable_uber_shaders( "mat_enable_uber_shaders", "-1", FCVAR_ARCHIVE | FCVAR_RELEASE,
+	"Metal alpha-test shader sharing: -1 auto, 0 specialized, 1 shared.",
+	true, -1, true, 1, UberModeChanged );
+
+CON_COMMAND( mat_uber_shader_stats, "Show the current Metal shader policy and pipeline counts." )
+{
+	bool active;
+	unsigned shared, specialized;
+	ToMetal_GetUberShaderStats( active, shared, specialized );
+	Msg( "Metal shaders enabled=%d shared=%u specialized=%u\n", int( active ), shared, specialized );
+}
+
 static ConVar r_player_visibility_mode( "r_player_visibility_mode", "1", FCVAR_ARCHIVE | FCVAR_RELEASE,
 	"Boost the local contrast of stationary players on Metal.", true, 0, true, 1 );
 

@@ -11,6 +11,7 @@
 #include <string.h>
 #include <math.h>
 #include <algorithm>
+#include <atomic>
 
 #undef MIN
 #undef MAX
@@ -33,6 +34,35 @@ CMetalContext *g_pMetalContext = nullptr;
 //-----------------------------------------------------------------------------
 // Global ToMetal public helpers
 //-----------------------------------------------------------------------------
+static std::atomic<int> s_uberMode{ -1 };
+static std::atomic<bool> s_uberActive{ true };
+std::atomic<unsigned> g_metalSharedPipelines{ 0 };
+std::atomic<unsigned> g_metalSpecializedPipelines{ 0 };
+
+void ToMetal_SetUberShaders( int mode )
+{
+	s_uberMode.store( mode, std::memory_order_relaxed );
+}
+
+void ToMetal_GetUberShaderStats( bool &enabled, unsigned &shared, unsigned &specialized )
+{
+	enabled = s_uberActive.load( std::memory_order_relaxed );
+	shared = g_metalSharedPipelines.load( std::memory_order_relaxed );
+	specialized = g_metalSpecializedPipelines.load( std::memory_order_relaxed );
+}
+
+static void ApplyUberMode( CMetalContext *ctx )
+{
+	const int mode = s_uberMode.load( std::memory_order_relaxed );
+	const bool enabled = mode < 0 ? !ctx->m_bIntelGPU : mode != 0;
+	if ( ctx->m_bUberShaders != enabled )
+	{
+		ctx->m_bUberShaders = enabled;
+		ctx->m_bPSOStateDirty = true;
+	}
+	s_uberActive.store( enabled, std::memory_order_relaxed );
+}
+
 bool ToMetal_IsEnabled()
 {
 	if ( CommandLine()->FindParm( "-gl" ) )
@@ -408,6 +438,8 @@ bool CMetalContext::Init( const MetalPresentConfig &cfg )
 			return false;
 		}
 
+		m_bIntelGPU = [m_device.name localizedCaseInsensitiveContainsString:@"Intel"];
+		ApplyUberMode( this );
 		m_commandQueue = [m_device newCommandQueueWithMaxCommandBufferCount:64];
 		if ( !m_commandQueue )
 		{
@@ -1020,6 +1052,7 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 
 		// Advance frame counter & wait for next triple-buffered frame slot.
 		m_nCurrentFrameId++;
+		ApplyUberMode( this );
 		m_nFrameSlot = ( m_nFrameSlot + 1 ) % kFramesInFlight;
 		if ( m_collectStats )
 			start = Plat_FloatTime();
@@ -1306,6 +1339,8 @@ void CMetalContext::SetRenderState( uint32_t d3dState, uint32_t value )
 			{
 				m_bAlphaTestEnable = ( value != 0 );
 				m_psExtra.alphaTestEnable = m_bAlphaTestEnable ? 1 : 0;
+				if ( !m_bUberShaders )
+					m_bPSOStateDirty = true;
 				m_bPSExtraDirty = true;
 			}
 			break;
@@ -1322,6 +1357,8 @@ void CMetalContext::SetRenderState( uint32_t d3dState, uint32_t value )
 			{
 				m_nAlphaFunc = value;
 				m_psExtra.alphaTestFunc = (int32_t)value;
+				if ( !m_bUberShaders )
+					m_bPSOStateDirty = true;
 				m_bPSExtraDirty = true;
 			}
 			break;
