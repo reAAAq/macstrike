@@ -311,6 +311,8 @@ private:
 		double milliseconds;
 	};
 	CUtlVector< MessageCost > m_MessageCosts;
+	int m_nProcessingTick;
+	double m_flProcessingMS;
 	void RecordMessageCost( int type, const char *name, int bits, double milliseconds );
 	void DumpMessageCosts();
 

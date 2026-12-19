@@ -45,6 +45,8 @@ ConVar net_showudp_remoteonly( "net_showudp_remoteonly", "0", FCVAR_RELEASE, "Du
 ConVar net_showtcp( "net_showtcp", "0", 0, "Dump TCP stream summary to console" );
 ConVar net_blocksize( "net_maxfragments", NETSTRING( MAX_ROUTABLE_PAYLOAD ), 0, "Max fragment bytes per packet", true, FRAGMENT_SIZE, true, MAX_ROUTABLE_PAYLOAD );
 
+static ConVar net_chan_limit_msec( "net_chan_limit_msec", "0", FCVAR_RELEASE,
+	"Server message processing budget in ms per client per tick. Zero disables the limit.", true, 0, false, 0 );
 static ConVar net_chan_stats_dump( "net_chan_stats_dump", "0", FCVAR_RELEASE,
 	"Collect per-message statistics and log them when a server channel closes." );
 static ConVar net_chan_stats_dump_top_msgs( "net_chan_stats_dump_top_msgs", "5", FCVAR_RELEASE,
@@ -929,6 +931,8 @@ void CNetChan::Setup( int sock, const ns_address &adr, const char * name, INetCh
 	Assert( name ); 
 	Assert ( handler );
 
+	m_nProcessingTick = -1;
+	m_flProcessingMS = 0;
 	m_MessageCosts.RemoveAll();
 	m_Socket = sock;
 
@@ -2448,7 +2452,8 @@ bool CNetChan::_ProcessMessages( bf_read &buf, bool wasReliable  )
 		}
 
 		const bool collect = m_Socket == NS_SERVER && net_chan_stats_dump.GetBool();
-		const double begin = collect ? MessageTimeMS() : 0;
+		const float budget = m_Socket == NS_SERVER ? net_chan_limit_msec.GetFloat() : 0.0f;
+		const double begin = collect || budget > 0 ? MessageTimeMS() : 0;
 		const int messageBit = buf.GetNumBitsRead();
 		unsigned char cmd = buf.ReadVarInt32();
 
@@ -2529,9 +2534,30 @@ bool CNetChan::_ProcessMessages( bf_read &buf, bool wasReliable  )
 				pMsgBind = ( ( CNetChan * )m_pActiveChannel )->FindMessageBinder( cmd, iMsgHandler++ );
 			} while( pMsgBind );
 
+			const double elapsed = collect || budget > 0 ? MessageTimeMS() - begin : 0;
 			if ( collect )
-				RecordMessageCost( cmd, netmsg->GetName(), buf.GetNumBitsRead() - messageBit, MessageTimeMS() - begin );
+				RecordMessageCost( cmd, netmsg->GetName(), buf.GetNumBitsRead() - messageBit, elapsed );
 			delete netmsg;
+
+			// Charge reliable and unreliable dispatches to the same server tick.
+			// A handler may delete this channel, so only charge after the guards
+			// above, and return immediately on disconnect.
+			if ( budget > 0 )
+			{
+				if ( m_nProcessingTick != host_tickcount )
+				{
+					m_nProcessingTick = host_tickcount;
+					m_flProcessingMS = 0;
+				}
+				m_flProcessingMS += elapsed;
+				if ( m_flProcessingMS > budget )
+				{
+					Warning( "NetChannel '%s' took %.3f ms in tick %d (limit %.3f ms)\n",
+						GetName(), m_flProcessingMS, m_nProcessingTick, budget );
+					m_MessageHandler->ConnectionCrashed( "Exceeded server processing time limit" );
+					return false;
+				}
+			}
 		}
 		else
 		{
