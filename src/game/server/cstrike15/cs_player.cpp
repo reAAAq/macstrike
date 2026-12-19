@@ -1619,7 +1619,7 @@ void CCSPlayer::Spawn()
 	ConVarRef mp_respawn_immunitytime( "mp_respawn_immunitytime" );
 	float flImmuneTime = mp_respawn_immunitytime.GetFloat();
 
-	if ( flImmuneTime > 0 || CSGameRules()->IsWarmupPeriod() )
+	if ( flImmuneTime > 0 || ( flImmuneTime == 0 && CSGameRules()->IsWarmupPeriod() ) )
 	{                
 		//Make sure we can't move if we respawn in gun game after the rounds ends
 		CCSMatch* pMatch = CSGameRules()->GetMatch();
@@ -11101,7 +11101,9 @@ void CCSPlayer::State_PreThink_ACTIVE()
 	// Calculate timeout for gun game immunity
 	ConVarRef mp_respawn_immunitytime( "mp_respawn_immunitytime" );
 	float flImmuneTime = mp_respawn_immunitytime.GetFloat();
-	if ( flImmuneTime > 0 || ( CSGameRules() && CSGameRules()->IsWarmupPeriod() ) )
+	if ( flImmuneTime < 0 && m_bGunGameImmunity )
+		ClearGunGameImmunity();
+	if ( m_bGunGameImmunity || m_fJustLeftImmunityTime != 0.0f )
 	{
 		if ( m_bGunGameImmunity )
 		{

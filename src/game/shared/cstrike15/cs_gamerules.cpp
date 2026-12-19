@@ -1951,7 +1951,7 @@ ConVar mp_overtime_halftime_pausetimer(
 	FCVAR_REPLICATED | FCVAR_RELEASE,
 	"If set to 1 will set mp_halftime_pausetimer to 1 before every half of overtime. Set mp_halftime_pausetimer to 0 to resume the timer." );
 
-ConVar mp_respawn_immunitytime("mp_respawn_immunitytime", "4.0", FCVAR_RELEASE | FCVAR_REPLICATED, "How many seconds after respawn immunity lasts." );
+ConVar mp_respawn_immunitytime("mp_respawn_immunitytime", "4.0", FCVAR_RELEASE | FCVAR_REPLICATED, "Respawn immunity in seconds. Negative disables protection even in warmup." );
 
 ConVar mp_playerid(
     "mp_playerid",
