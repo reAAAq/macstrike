@@ -1951,6 +1951,8 @@ ConVar mp_overtime_halftime_pausetimer(
 	FCVAR_REPLICATED | FCVAR_RELEASE,
 	"If set to 1 will set mp_halftime_pausetimer to 1 before every half of overtime. Set mp_halftime_pausetimer to 0 to resume the timer." );
 
+ConVar sv_disable_radar( "sv_disable_radar", "0", FCVAR_REPLICATED | FCVAR_RELEASE,
+    "0: regular radar, 1: always disabled, 2: disabled during warmup.", true, 0, true, 2 );
 ConVar mp_respawn_immunitytime("mp_respawn_immunitytime", "4.0", FCVAR_RELEASE | FCVAR_REPLICATED, "Respawn immunity in seconds. Negative disables protection even in warmup." );
 
 ConVar mp_playerid(

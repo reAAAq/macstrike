@@ -354,6 +354,10 @@ void RkHudRadar::SetActive(bool bActive)
 
 bool RkHudRadar::ShouldDraw()
 {
+    extern ConVar sv_disable_radar;
+    if( sv_disable_radar.GetInt() == 1 ||
+        ( sv_disable_radar.GetInt() == 2 && CSGameRules() && CSGameRules()->IsWarmupPeriod() ) )
+        return false;
     C_CSPlayer *localPlayer = C_CSPlayer::GetLocalCSPlayer();
 
     return localPlayer &&
