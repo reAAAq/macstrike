@@ -26,13 +26,25 @@ struct RoundTimerData
     bool has_mvp;
     Rml::String clock;
     bool urgent, counts, bottom;
-    int ct_alive, t_alive, ct_total, t_total;
+    int ct_alive, t_alive;
+    // Empty, dead, bot, player, local player. Keep each slot attached
+    // to the same player index when a teammate dies or respawns.
+    int portrait[10], health[10];
     int MinutesLeft;
     int SecondsLeft;
     bool bombPlanted;
     int ctScore;
     int tScore;
 } roundTimerData;
+
+static const char *const portraitKeys[] = {
+    "avatar0", "avatar1", "avatar2", "avatar3", "avatar4",
+    "avatar5", "avatar6", "avatar7", "avatar8", "avatar9"
+};
+static const char *const healthKeys[] = {
+    "life0", "life1", "life2", "life3", "life4",
+    "life5", "life6", "life7", "life8", "life9"
+};
 
 RkHudRoundTimer::RkHudRoundTimer(const char *value) : CHudElement( value ),
                                                       m_bVisible( false ),
@@ -121,8 +133,11 @@ static void LoadRkRoundTimer()
     constructor.Bind( "counter_bottom", &roundTimerData.bottom );
     constructor.Bind( "ct_alive", &roundTimerData.ct_alive );
     constructor.Bind( "t_alive", &roundTimerData.t_alive );
-    constructor.Bind( "ct_total", &roundTimerData.ct_total );
-    constructor.Bind( "t_total", &roundTimerData.t_total );
+    for( int i = 0; i < ARRAYSIZE( portraitKeys ); ++i )
+    {
+        constructor.Bind( portraitKeys[i], &roundTimerData.portrait[i] );
+        constructor.Bind( healthKeys[i], &roundTimerData.health[i] );
+    }
     constructor.Bind( "minutes_left", &roundTimerData.MinutesLeft );
     constructor.Bind( "seconds_left", &roundTimerData.SecondsLeft );
     constructor.Bind( "bomb_planted", &roundTimerData.bombPlanted );
@@ -267,22 +282,33 @@ void RkHudRoundTimer::ShowPanel(bool bShow, bool force)
         update( "clock", roundTimerData.clock, clock );
         update( "urgent", roundTimerData.urgent, seconds <= 10 && !CSGameRules()->IsFreezePeriod() );
         int ct = 0, t = 0, ctAlive = 0, tAlive = 0;
+        int portraits[10]{}, hp[10]{};
+        auto *local = C_CSPlayer::GetLocalCSPlayer();
         for( int i = 1; i <= gpGlobals->maxClients; ++i )
         {
-            if( !g_PR->IsConnected( i ) )
-                continue;
-            switch( g_PR->GetTeam( i ) )
-            {
-                case TEAM_CT: ++ct; ctAlive += g_PR->IsAlive( i ); break;
-                case TEAM_TERRORIST: ++t; tAlive += g_PR->IsAlive( i ); break;
-            }
+            if( !g_PR->IsConnected( i ) ) continue;
+            const int team = g_PR->GetTeam( i );
+            if( team != TEAM_CT && team != TEAM_TERRORIST ) continue;
+            const bool alive = g_PR->IsAlive( i );
+            const int index = team == TEAM_CT ? ct++ : t++;
+            if( alive )
+                ++(team == TEAM_CT ? ctAlive : tAlive);
+            if( index >= 5 ) continue;
+            const int slot = (team == TEAM_CT ? 0 : 5) + index;
+            const bool self = local && local->entindex() == i;
+            portraits[slot] = !alive ? 1 : self ? 4 : g_PR->IsFakePlayer( i ) ? 2 : 3;
+            if( alive && local && local->GetTeamNumber() == team )
+                hp[slot] = clamp( self ? local->GetHealth() : g_PR->GetHealth( i ), 0, 100 );
+        }
+        for( int i = 0; i < ARRAYSIZE( portraits ); ++i )
+        {
+            update( portraitKeys[i], roundTimerData.portrait[i], portraits[i] );
+            update( healthKeys[i], roundTimerData.health[i], hp[i] );
         }
         update( "counts", roundTimerData.counts, cl_hud_playercount_showcount.GetBool() || ct > 5 || t > 5 );
         update( "counter_bottom", roundTimerData.bottom, cl_hud_playercount_pos.GetBool() );
         update( "ct_alive", roundTimerData.ct_alive, ctAlive );
         update( "t_alive", roundTimerData.t_alive, tAlive );
-        update( "ct_total", roundTimerData.ct_total, ct );
-        update( "t_total", roundTimerData.t_total, t );
     }
     m_dataModel.Update();
 }
