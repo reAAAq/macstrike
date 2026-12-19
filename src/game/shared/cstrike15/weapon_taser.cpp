@@ -50,23 +50,31 @@ public:
 
 private:
 	CWeaponTaser( const CWeaponTaser& );
-	float	m_fFireTime;
+	CNetworkVar( float, m_fFireTime );
 };
 
 IMPLEMENT_NETWORKCLASS_ALIASED( WeaponTaser, DT_WeaponTaser )
 
 BEGIN_NETWORK_TABLE( CWeaponTaser, DT_WeaponTaser )
+#ifdef CLIENT_DLL
+	RecvPropFloat( RECVINFO( m_fFireTime ) ),
+#else
+	SendPropFloat( SENDINFO( m_fFireTime ), 0, SPROP_NOSCALE ),
+#endif
 END_NETWORK_TABLE()
 
 BEGIN_PREDICTION_DATA( CWeaponTaser )
+#ifdef CLIENT_DLL
+	DEFINE_PRED_FIELD( m_fFireTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE ),
+#endif
 END_PREDICTION_DATA()
 
 LINK_ENTITY_TO_CLASS_ALIASED( weapon_taser, WeaponTaser );
 // PRECACHE_REGISTER( weapon_taser );
 
-CWeaponTaser::CWeaponTaser() :
-	m_fFireTime(0.0f)
+CWeaponTaser::CWeaponTaser()
 {
+	m_fFireTime = 0.0f;
 }
 
 void CWeaponTaser::Precache()
