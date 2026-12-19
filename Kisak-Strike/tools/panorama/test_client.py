@@ -74,6 +74,17 @@ def exercise_practice(mode, send, ready, wait_for, snapshot, game, output):
         send("kill", 5)
         ready(9)
     send("stop", 1)
+    if mode == "deathmatch":
+        # Exercise fill after the 20-second competitive join cutoff.
+        send("echo waiting_for_late_join", 23)
+        send("bot_quota 6")
+        ready(5)
+        send("jointeam 1 1")
+        ready(6)
+        send("jointeam 3 1")
+        ready(5)
+        send("bot_quota 10")
+        ready(9)
     demo = game / "csgo/practice.dem"
     if not demo.is_file() or demo.stat().st_size <= 1072:
         raise RuntimeError("Missing practice demo or no recorded frames")
