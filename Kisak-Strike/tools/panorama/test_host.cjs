@@ -30,9 +30,9 @@ async function exercise(browser,site,width,language,aspect) {
     const messages=type=>page.evaluate(t=>window.messages.filter(m=>m.type===t),type);
     await open({page:'mainmenu',showLegacyNotice:true,
         display:{width:1280,height:800,DisplayModeEnum:2,ColorMode:0,samples:4,FilteringMode:8,VSync:0,CSMQualityLevel:2,ModelTextureDetail:1,EffectDetail:3},
-        settings:{option_duck_method:'0',m_pitch:'0.022',voice_enable:'1',joy_inverty:'0',hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
+        settings:{snd_menumusic_volume:'1',option_duck_method:'0',m_pitch:'0.022',voice_enable:'1',joy_inverty:'0',hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
             cl_crosshair_drawoutline:'1',cl_crosshair_outlinethickness:'1'},
-        settingDefaults:{hud_scaling:'0.8',volume:'0.3',cl_hud_color:'4',
+        settingDefaults:{snd_menumusic_volume:'1',hud_scaling:'0.8',volume:'0.3',cl_hud_color:'4',
             cl_crosshair_drawoutline:'0',cl_crosshair_outlinethickness:'2'}});
     const dialog=page.locator('#PopupManager #TitleLabel');
     await dialog.waitFor();
@@ -100,9 +100,15 @@ async function exercise(browser,site,width,language,aspect) {
     for(const control of await page.locator('#VideoSettings p-csgosettingsenumdropdown').all())
         assert(await control.locator(':scope > p-label:visible').count()<=1);
     await click('AudioRadio');
+    const music=page.locator('input[aria-label="snd_menumusic_volume"]');
+    assert.equal(await music.inputValue(),'100%');
+    await music.fill('87%');
+    await music.press('Enter');
+    assert.equal((await messages('setting')).at(-1).number,.87);
     await reset.click();
     await click('Button0');
     assert.equal(await page.evaluate(()=>Host.state.settings.volume),'0.3');
+    assert.equal(await music.inputValue(),'100%');
     assert((await messages('bindings')).length>0);
     await page.evaluate(()=>Controls.updateBindings({'+forward':'w','+attack':'MOUSE1','pad:+attack':'joy1'}));
     await page.locator('select[aria-label="voice_enable"]').selectOption('0');

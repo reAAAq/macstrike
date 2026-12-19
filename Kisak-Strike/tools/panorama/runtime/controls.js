@@ -205,7 +205,12 @@ const Controls = {
         const percent=attrs.percentage==='true';
         const format=v=>percent?Math.round(v*100)+'%':Number(v).toFixed(precision);
         const input=document.createElement('input');
-        Object.assign(input,{type:'range',min:key==='cl_crosshair_outlinethickness'?'0.1':attrs.min,max:attrs.max,
+        // The installed XML caps music at 0.6, but this audio engine
+        // registers a full 0..1 range and defaults to 1.0.
+        const fullMusicRange=percent && attrs.constrainrange==='true' &&
+            attrs.max==='0.6' && key?.startsWith('snd_') && Number(Host.state.settingDefaults?.[key])===1;
+        Object.assign(input,{type:'range',min:key==='cl_crosshair_outlinethickness'?'0.1':attrs.min,
+            max:fullMusicRange?'1':attrs.max,
             step:percent?'0.01':String(Math.pow(10,-precision)),value:value??attrs.min,disabled:value==null});
         input.setAttribute('aria-label',title.text);
         slider.append(input);
