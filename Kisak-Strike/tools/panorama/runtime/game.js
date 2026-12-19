@@ -9,7 +9,9 @@ const Game = (()=>{
     const members=t=>players().filter(p=>p.team===t).map(p=>String(p.id));
     const name=id=>player(id)?.name||'';
     const model=t=>'models/player/custom_player/legacy/'+(t==='ct'?'ctm_sas':'tm_phoenix')+'.mdl';
-    const settings={ui_vanitysetting_team:'ct',ui_vanitysetting_loadoutslot_ct:'rifle1',
+    const settings={player_botdifflast_s:'2', ui_playsettings_custom_preset:'mg_de_dust2',ui_playsettings_mode_listen:'casual',ui_playsettings_onboarding_poll:'1',
+        ui_playsettings_maps_listen_casual:'mg_de_dust2',ui_playsettings_launch_warmup_map_name:'de_dust2',
+        ui_playsettings_mode_official_v20:'casual',ui_playsettings_btn_play_state:'listen',ui_vanitysetting_team:'ct',ui_vanitysetting_loadoutslot_ct:'rifle1',
         ui_vanitysetting_loadoutslot_t:'rifle1',ui_mainmenu_bkgnd_movie:'anubis'};
     const item=(side,slot)=>{
         const t=side?.toLowerCase()==='ct'?'ct':'t';
@@ -27,13 +29,49 @@ const Game = (()=>{
         GetPlayerActiveWeaponItemId:id=>item(number(id)===3?'ct':'t','secondary0'),
         IsDemoOrHltv:()=>false,IsConnectedOrConnectingToServer:()=>!!state.map
     };
-    window.LobbyAPI={IsSessionActive:()=>false,GetSessionSettings:()=>null,BIsHost:()=>false};
+    const available=PanoramaAssets.maps.map(name=>'mg_'+name);
+    for(const group of Object.values(GameModes.gameTypes)) {
+        for(const mode of Object.values(group.gameModes||{})) {
+            for(const name of Object.keys(mode.mapgroupsSP||{}))
+                if(!available.includes(name))delete mode.mapgroupsSP[name];
+        }
+    }
+    const session={options:{server:'listen'},system:{access:'private'},
+        game:{mode:'casual',type:'classic',mapgroupname:available.includes('mg_de_dust2')?'mg_de_dust2':available[0],
+            gamemodeflags:0,prime:0}};
+    window.GameTypesAPI={GetConfig:()=>GameModes,SetCustomBotDifficulty:n=>settings.bot_difficulty=n,
+        GetMapGroupAttribute:(mg,k)=>GameModes.mapgroups[mg]?.[k]||''};
+    window.UiToolkitAPI={RegisterJSCallback:fn=>fn,IsPanoramaInECOMode:()=>false};
+    window.TeammatesAPI={GetCount:()=>0};
+    window.PartyBrowserAPI={GetResultsCount:()=>0,GetInvitesCount:()=>0};
+    window.MatchStatsAPI={GetUiExperienceType:()=>''};
+    window.LobbyAPI={CreateSession:()=>true,GetMatchmakingStatusString:()=>'',IsSessionActive:()=>false,GetSessionSettings:()=>session,BIsHost:()=>true,
+        UpdateSessionSettings(data){
+            for(const [k,v] of Object.entries(data.update||{}))Object.assign(session[k.toLowerCase()]||{},v);
+        },
+        StartMatchmaking(){
+            const map=session.game.mapgroupname.split(',')[0].replace(/^mg_/,'');
+            if(PanoramaAssets.maps.includes(map))send('map',map);
+        }};
     window.EmbeddedStreamAPI={GetStreamFeedSourceURL:()=>'',IsVideoPlaying:()=>false};
-    window.BlogAPI={RequestRSSFeed(){}};
+    window.DeepStatsAPI={GetLastCachedMatchJS:()=>null};
+    window.TournamentsAPI={RequestFavorites(){},RequestTournaments(){}};
+    window.SteamOverlayAPI={IsEnabled:()=>false,OpenURL:link=>Host.log('Steam overlay unavailable',link)};
+    window.BlogAPI={RequestRSSFeed(){
+        const feed=window.PanoramaNews;
+        if(!feed?.items.length)return;
+        settings.ui_news_last_read_link=feed.items[0].link;
+        $.Schedule(0,()=>$.DispatchEvent('PanoramaComponent_Blog_RSSFeedReceived',feed));
+    }};
     window.StoreAPI={GetBannerEntryCount:()=>0,RecordUIEvent(){}};
     window.PartyListAPI={GetCount:()=>0,IsPlayerForHireAdvertisingEnabledForGameMode:()=>false,SetLocalPlayerVanityPresence(){},GetPartyMemberSetting:()=>'',GetFriendIsTalking:()=>false};
-    window.FriendsListAPI={GetCount:()=>0,GetFriendRequestsCount:()=>0,GetFriendRequestsNotificationNumber:()=>0,GetFriendDisplayItemDefFeatured:()=>0};
-    window.MyPersonaAPI={GetLicenseType:()=>'LicenseTypeFree',GetSteamType:()=>'Steam',GetAntiAddictionTimeRemaining:()=>0,GetMyBetaEnrollmentStatus:()=>'',GetLauncherType:()=>"steam",IsInventoryValid:()=>true,GetXuid:local,GetName:()=>name(local())||state.name,IsConnectedToGC:()=>false};
+    window.FriendsListAPI={
+        GetFriendLevel:()=>0,GetFriendPrimeEligible:()=>false,GetFriendXp:()=>0,
+        GetFriendName:name,GetFriendDisplayItemDefCount:()=>0,GetFriendMedalRankByType:()=>0,
+        RequestFriendProfileUpdateFromScript(){},GetCount:()=>0,GetFriendRequestsCount:()=>0,GetFriendRequestsNotificationNumber:()=>0,GetFriendDisplayItemDefFeatured:()=>0};
+    window.MyPersonaAPI={GetPipRankWins:()=>-1,HasPrestige:()=>false,GetCurrentLevel:()=>0,
+        GetMyOfficialTeamName:()=>'',GetMyOfficialTournamentName:()=>'',GetMyOfficialTeamTag:()=>'',
+        GetLicenseType:()=>'unsupported',GetSteamType:()=>'Steam',GetAntiAddictionTimeRemaining:()=>0,GetMyBetaEnrollmentStatus:()=>'',GetLauncherType:()=>"steam",IsInventoryValid:()=>true,GetXuid:local,GetName:()=>name(local())||state.name,IsConnectedToGC:()=>false};
     window.GameInterfaceAPI={
         GetEngineSoundSystemsRunning:()=>false,GetSettingString:key=>settings[key]||'',GetSettingStringDefault:key=>settings[key]||'',
         SetSettingString:(k,v)=>settings[k]=v,

@@ -84,6 +84,8 @@ const Host = (() => {
         this['on'+bindings[name]]=e=>{
             if(!this.enabled)return;
             e.stopPropagation();
+            if(name==='onactivate' && this.paneltype==='RadioButton')this.checked=true;
+            if(name==='onactivate' && this.paneltype==='ToggleButton')this.checked=!this.checked;
             return inContext(panel,fn);
         };
     }
@@ -94,8 +96,12 @@ const Host = (() => {
         p.id=id||'';
         p.scope=scope || p;
         p.vars={};
+        Object.defineProperty(p.style,'backgroundImage',{
+            get:()=>p.style.getPropertyValue('background-image'),
+            set:value=>p.style.setProperty('background-image', Styles.resolve(value))
+        });
         const data={};
-        const find=id=>p.querySelector('#'+CSS.escape(id));
+        const find=id=>id===''?null:p.querySelector('#'+CSS.escape(id));
         Object.assign(p,{
             toJSON:()=>({}), Data:()=>data, IsValid:()=>p.isConnected,
             GetParent:()=>p.parentNode?.dataset?.panel?p.parentNode:null,
@@ -104,6 +110,9 @@ const Host = (() => {
             FindChildTraverse:find, FindChildInLayoutFile:find,
             FindChild:id=>p.Children().find(el=>el.id===id)||null,
             FindChildrenWithClassTraverse:c=>Array.from(p.getElementsByClassName(c)),
+            MoveChildBefore:(p1,p2)=>p.insertBefore(p1,p2),
+            MoveChildAfter:(p1,p2)=>p.insertBefore(p1,p2?.nextSibling),
+            SetReadyForDisplay:v=>p.hidden=!v,
             RemoveAndDeleteChildren:()=>p.replaceChildren(),
             DeleteAsync:delay=>setTimeout(()=>p.remove(),1000*delay),
             SetParent:el=>el.append(p),
@@ -113,26 +122,38 @@ const Host = (() => {
             TriggerClass(c){p.RemoveClass(c);void p.offsetHeight;p.AddClass(c);},
             SwitchClass(group,c){if(data[group])p.RemoveClass(data[group]);data[group]=c;if(c)p.AddClass(c);},
             SetFocus(){p.tabIndex=-1;p.focus({preventScroll:true});},
-            SetSelected(v){p.SetHasClass('Selected',v);},
-            SetPanelEvent:bind,SetImage:setImage,SetDefaultImage(src){p.setAttribute('defaultsrc',src);},
+            SetSelected(v){p.checked=!!v;p.SetHasClass('Selected',v);},
+            SetPanelEvent:bind,SetImage:setImage,SetDefaultImage(src){p.setAttribute('defaultsrc',src);p.SetImage(src);},
             SetDialogVariable:variable,SetDialogVariableInt:variable,SetDialogVariableFloat:variable,
             SetDialogVariableLocString(name,v){variable.call(p,name,localize(v,p));},
             SetAttributeString:(k,v)=>p.setAttribute(k,v),SetAttributeInt:(k,v)=>p.setAttribute(k,v),
             GetAttributeString:(k,d)=>p.getAttribute(k)??d,GetAttributeInt:(k,d)=>Number(p.getAttribute(k)??d),
             RegisterForReadyEvents(){},BReadyForDisplay:()=>p.isConnected,
+            BHasLayoutSnippet:name=>snippets.has(name), BIsTransparent:()=>getComputedStyle(p).opacity==='0',
+            SetActive(v){p.SetHasClass('Active',v);},
+            IsSelected:()=>p.BHasClass('Selected'),
             BLoadLayoutSnippet(name) {
                 const snippet=snippets.get(name);
                 if(!snippet) {log('missing snippet',name);return false;}
                 for(const el of snippet.children) {
-                    if(el.tagName==='Panel'&&!el.attributes.length) {
+                    if((el.tagName==='Panel'&&!el.attributes.length)||p.dynamic) {
+                        if(el.hasAttribute('class'))p.classList.add(...el.getAttribute('class').split(/\s+/).filter(Boolean));
                         for(const child of el.children)inflate(child,p,p.scope);
                     } else inflate(el,p,p.scope);
                 }
                 return true;
             },
-            BLoadLayout(file){load(file,p);return true;}
+            AddBlurPanel(el){el.style.backdropFilter='blur(6px)';},
+            BLoadLayout(file){load(file,p,true);return true;}
         });
         Object.defineProperties(p,{
+            checked:{get:()=>p.BHasClass('Selected'),set:value=>{
+                if(value && type==='RadioButton' && p.group){
+                    for(const el of p.parentElement.children)
+                        if(el!==p && el.group===p.group && el.checked)el.checked=false;
+                }
+                p.SetHasClass('Selected',value);
+            }},
             visible:{get:()=>!p.hidden && getComputedStyle(p).display!=='none',set:v=>{p.hidden=!v;}},
             enabled:{get:()=>!p.hasAttribute('disabled'),set:v=>p.toggleAttribute('disabled',!v)},
             text:{get:()=>p.textContent,set:v=>{p.token=String(v);label(p);}},
@@ -146,7 +167,17 @@ const Host = (() => {
             else if(name.startsWith('on'))bind.call(p,name,new Function(value));
             else p.setAttribute(name,value);
         }
+        if(type==='RadioButton' && attrs.group)p.group=attrs.group;
         if(type==='Label')p.text=attrs.text||'';
+        if(type==='TextButton')create('Label',p,'',{text:attrs.text||''},p.scope);
+        if(type==='DropDown'){
+            p.GetSelected=()=>p.selection||p.GetChild(0)||null;
+            p.SetSelected=id=>{
+                p.selection=find(id)||p.GetChild(0);
+                for(const child of p.Children())child.visible=child===p.selection;
+            };
+            p.FindDropDownMenuChild=find;
+        }
         if(type==='Image') {
             for(const dim of ['width','height'])if(+attrs['texture'+dim]>0)p.style.setProperty('--texture-'+dim,attrs['texture'+dim]+'px');
             p.SetImage(attrs.src);
@@ -158,6 +189,7 @@ const Host = (() => {
         const attrs=Object.fromEntries([...node.attributes].map(a=>[a.name,a.value]));
         const p=create(node.tagName,parent,attrs.id,attrs,scope);
         for(const child of node.children)inflate(child,p,p.scope);
+        if(p.paneltype==='DropDown')p.SetSelected('');
         return p;
     }
     const relative=file=>file.replace(/^file:\/\/\{resources\}\//,'').toLowerCase();
@@ -170,15 +202,19 @@ const Host = (() => {
         tag.textContent=source+'\n//# sourceURL='+file;
         document.head.append(tag);
     }
-    function load(file,parent) {
+    function load(file,parent,merge=false) {
         file=relative(file);
         const xml=new DOMParser().parseFromString(PanoramaSource[file],'application/xml');
         if(xml.querySelector('parsererror'))throw Error(file+' '+xml.querySelector('parsererror').textContent);
         for(const style of xml.querySelectorAll('styles > include'))Styles.include(relative(style.getAttribute('src')));
         for(const s of xml.querySelectorAll('snippets > snippet'))snippets.set(s.getAttribute('name'),s);
         const node=xml.documentElement.lastElementChild;
-        const p=inflate(node,parent,null);
+        const p=merge?parent:inflate(node,parent,null);
         p.scope=p;
+        if(merge){
+            if(node.hasAttribute('class'))p.classList.add(...node.getAttribute('class').trim().split(/\s+/).filter(Boolean));
+            for(const child of node.children)inflate(child,p,p);
+        }
         if(!root)root=p;
         Controls.attach(p);
         inContext(p,()=>{
@@ -209,10 +245,15 @@ const Host = (() => {
         Styles.layout();
         send('ready',state.page);
     }
-    const $=selector=>(context||root).querySelector(selector);
+    const $=selector=>selector==='#'?null:(context||root).querySelector(selector);
     window.$=Object.assign($,{
-        FindChildInContext:$,GetContextPanel:()=>context||root,CreatePanel:create,Localize:localize,
-        Msg:log,Warning:log,DispatchEvent:dispatch,
+        FindChildInContext:$,GetContextPanel:()=>context||root,CreatePanel(...args){
+            const panel=create(...args);
+            panel.scope=context;
+            panel.dynamic=true;
+            return panel;
+        },Localize:localize,
+        DbgIsReloadingScript:()=>false, Msg:log,Warning:log,DispatchEvent:dispatch,
         RegisterForUnhandledEvent:listen,RegisterEventHandler:(n,p,fn)=>listen(n,fn,p),
         UnregisterForUnhandledEvent:(n,h)=>events.get(n)?.delete(h),
         UnregisterEventHandler:(n,p,h)=>events.get(n)?.delete(h),
