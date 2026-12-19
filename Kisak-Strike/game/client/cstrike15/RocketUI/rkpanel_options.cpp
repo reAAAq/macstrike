@@ -1,6 +1,7 @@
 #include "rkpanel_options.h"
 #include "rkhud_pausemenu.h"
 #include "legacy_ui.h"
+#include "source_panorama.h"
 
 #include "cbase.h"
 #include "cdll_client_int.h" // extern globals to interfaces like engineclient
@@ -104,5 +105,16 @@ void RocketOptionsDocument::ShowPanel(bool bShow, bool immediate)
 
 CON_COMMAND( rocket_settings, "Toggle the local RocketUI settings panel" )
 {
+#ifdef __APPLE__
+    if( engine->IsInGame() && SourcePanorama::Enabled() && !RocketOptionsDocument::IsVisible() )
+    {
+        if( SourcePanorama::Current() == SourcePanorama::None )
+            RocketPauseMenuDocument::ShowPanel( true );
+        else if( SourcePanorama::Current() != SourcePanorama::PauseMenu )
+            return;
+        if( SourcePanorama::Key( SourcePanorama::PauseMenu, "key_settings" ) )
+            return;
+    }
+#endif
     RocketOptionsDocument::ShowPanel( !RocketOptionsDocument::IsVisible() );
 }

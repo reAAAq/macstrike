@@ -2,7 +2,7 @@
 
 namespace SourcePanorama
 {
-    enum Page { None, Home, Teams, Buy, Loading };
+    enum Page { None, Home, Teams, Buy, Loading, PauseMenu };
 #ifdef __APPLE__
     struct Player { int id, team; bool bot; char name[128]; };
     struct Item
@@ -17,6 +17,7 @@ namespace SourcePanorama
     struct State
     {
         Page page;
+        const unsigned char *backbuffer;
         int local, team, count, itemCount, seconds, cash;
         char language[64], map[128], game[1024], background[64];
         int gameType, gameMode, roundTime, fragLimit, maxRounds;
@@ -30,6 +31,7 @@ namespace SourcePanorama
         Item items[64];
     };
     struct Action { Page page; char type[32], value[128]; int gameType, gameMode, difficulty; float number; };
+    bool Enabled();
     bool BuyItemsDirty();
     void BuyState( State &state );
     void ReadWeaponStats( State &state );

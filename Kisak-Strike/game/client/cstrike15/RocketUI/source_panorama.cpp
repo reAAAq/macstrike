@@ -6,6 +6,8 @@
 #include "cs_weapon_parse.h"
 #include "legacy_ui.h"
 #include "rkhud_teammenu.h"
+#include "rkhud_pausemenu.h"
+#include "materialsystem/imaterialsystem.h"
 #include "rkhud_loadingscreen.h"
 #include "source_panorama.h"
 #include "materialsystem/materialsystem_config.h"
@@ -169,10 +171,15 @@ static void ReadSettings( State &state )
     }
 }
 
+bool Enabled()
+{
+    return cl_panorama_source.GetBool() && LegacyUI::Enabled() &&
+        g_pFullFileSystem->FileExists( "rocketui/legacy/index.html", "GAME" );
+}
+
 bool Show( Page page, const char *level )
 {
-    if( !cl_panorama_source.GetBool() || !LegacyUI::Enabled() ||
-        !g_pFullFileSystem->FileExists( "rocketui/legacy/index.html", "GAME" ) )
+    if( !Enabled() )
         return false;
     // The engine rebuilds its main menu while starting a listen server.
     // Leave the loading document in front until it signals that the level is ready.
@@ -181,9 +188,24 @@ bool Show( Page page, const char *level )
     state.page = page;
     engine->GetUILanguage( state.language, sizeof( state.language ) );
     V_strncpy( state.game, engine->GetGameDirectory(), sizeof( state.game ) );
-    if( page == Home )
+    CUtlVector<unsigned char> frame;
+    if( page == Home || page == PauseMenu )
     {
         ReadSettings( state );
+        if( page == PauseMenu )
+        {
+            V_strncpy( state.map, engine->GetLevelNameShort(), sizeof( state.map ) );
+            // CSGOBackbufferImagePanel is a snapshot. Read the last frame
+            // once on entry, never while rendering the normal game HUD.
+            if( state.width > 0 && state.height > 0 && state.width <= 8192 && state.height <= 8192 )
+            {
+                frame.SetCount( state.width * state.height * 3 );
+                V_memset( frame.Base(), 0, frame.Count() );
+                CMatRenderContextPtr context( materials );
+                context->ReadPixels( 0, 0, state.width, state.height, frame.Base(), IMAGE_FORMAT_RGB888 );
+                state.backbuffer = frame.Base();
+            }
+        }
     }
     else if( page == Loading )
     {
@@ -272,14 +294,24 @@ void Frame()
         else if( !V_strcmp( a.type, "rebuy" ) ) engine->ExecuteClientCmd( "rebuy" );
         else if( !V_strcmp( a.type, "close" ) ) engine->ExecuteClientCmd( "buymenu 0" );
     }
-    else if( a.page == Home )
+    else if( a.page == Home || a.page == PauseMenu )
     {
-        if( !V_strcmp( a.type, "bindings" ) )
+        if( a.page == PauseMenu && ( !V_strcmp( a.type, "pause" ) || !V_strcmp( a.type, "close" ) ) )
+        {
+            // The offline overlay may only leave the menu, switch teams or
+            // disconnect. It cannot quit the process or launch a new map.
+            RocketPauseMenuDocument::ShowPanel( false );
+            if( !V_strcmp( a.value, "teams" ) )
+                RocketTeamMenuDocument::ShowPanel( true );
+            else if( !V_strcmp( a.value, "disconnect" ) )
+                engine->ClientCmd_Unrestricted( "disconnect" );
+        }
+        else if( !V_strcmp( a.type, "bindings" ) )
             ReadKeyboardSettings();
         else if( !V_strcmp( a.type, "refresh" ) )
         {
             State current{};
-            current.page = Home;
+            current.page = a.page;
             ReadSettings( current );
             UpdateSettings( current, V_atoi( a.value ) );
         }
@@ -316,7 +348,7 @@ void Frame()
             cl_panorama_background.SetValue( "random" );
             configDirty = true;
         }
-        else if( ( !V_strcmp( a.type, "map" ) || !V_strcmp( a.type, "background" ) ) && a.value[0] && strlen( a.value ) < 64 &&
+        else if( ( ( a.page == Home && !V_strcmp( a.type, "map" ) ) || !V_strcmp( a.type, "background" ) ) && a.value[0] && strlen( a.value ) < 64 &&
             strspn( a.value, "abcdefghijklmnopqrstuvwxyz0123456789_" ) == strlen( a.value ) )
         {
             char buffer[256];
@@ -337,7 +369,7 @@ void Frame()
             Dismiss( Home );
             engine->ClientCmd_Unrestricted( buffer );
         }
-        else if( !V_strcmp( a.type, "exit" ) && !V_strcmp( a.value, "quit" ) )
+        else if( a.page == Home && !V_strcmp( a.type, "exit" ) && !V_strcmp( a.value, "quit" ) )
             engine->ClientCmd_Unrestricted( "quit" );
     }
 }

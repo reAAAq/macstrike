@@ -8,9 +8,9 @@ static WKWebView *surface;
 static Page active;
 static int previousTime, previousCash;
 static int percent;
-static bool levelReady, documentReady, homeShown;
+static bool levelReady, documentReady, homeShown, openSettings;
 static NSMutableArray<NSDictionary *> *pending;
-static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymenu", @"loadingscreen" };
+static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymenu", @"loadingscreen", @"pausemenu" };
 
 @interface SourcePanelHost : NSObject<WKScriptMessageHandler,WKNavigationDelegate>
 @property(nonatomic,copy) NSURL *entry;
@@ -27,13 +27,17 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         if ([type isEqual:@"ready"]) {
             documentReady = true;
             if (active == Home) homeShown = true;
+            if (active == PauseMenu && openSettings) {
+                openSettings = false;
+                Key(PauseMenu, "key_settings");
+            }
             if (active == Loading) Progress(percent * .01f, levelReady);
         }
         fprintf(stderr, "[Panorama] %s %s\n", type.UTF8String, [body[@"value"] description].UTF8String);
         return;
     }
     // Restoring a settings tab can update every numeric control at once.
-    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"rebuy",@"autobuy",@"map",@"exit",@"setting",@"bindings",@"background",@"save",@"refresh"] containsObject:type])
+    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"rebuy",@"autobuy",@"map",@"exit",@"setting",@"bindings",@"background",@"save",@"refresh",@"pause"] containsObject:type])
         [pending addObject:body];
 }
 - (void)webView:(WKWebView *)view decidePolicyForNavigationAction:(WKNavigationAction *)action
@@ -67,6 +71,21 @@ static NSArray *BuyItems(const State &s)
     return items;
 }
 
+// Pass an in-memory still to the original backbuffer panel. The image
+// stays inside this WKWebView and is not written to the screenshot folder.
+static NSString *Backbuffer(const State &s)
+{
+    if (!s.backbuffer) return @"";
+    unsigned char *planes[5] = {const_cast<unsigned char *>(s.backbuffer)};
+    NSBitmapImageRep *bitmap = [[NSBitmapImageRep alloc]
+        initWithBitmapDataPlanes:planes pixelsWide:s.width pixelsHigh:s.height
+        bitsPerSample:8 samplesPerPixel:3 hasAlpha:NO isPlanar:NO
+        colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:s.width*3 bitsPerPixel:24];
+    NSData *data = [bitmap representationUsingType:NSBitmapImageFileTypeJPEG
+        properties:@{NSImageCompressionFactor:@0.91}];
+    return data ? [@"data:image/jpeg;base64," stringByAppendingString:[data base64EncodedStringWithOptions:0]] : @"";
+}
+
 static NSString *StateJSON(const State &s)
 {
     NSMutableArray *players = [NSMutableArray array];
@@ -82,7 +101,7 @@ static NSString *StateJSON(const State &s)
     }
     NSDictionary *data = @{@"settings":settings,@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
         @"settingDefaults":defaults,@"showLegacyNotice":@(s.page == Home && !homeShown),
-        @"background":String(s.background),
+        @"background":String(s.background),@"frame":Backbuffer(s),
         @"display":@{@"width":@(s.width),@"height":@(s.height),@"samples":@(s.samples),
             @"DisplayModeEnum":@(s.displayMode),@"FilteringMode":@(s.filtering),
             @"CSMQualityLevel":@(s.shadows),@"ModelTextureDetail":@(s.textureDetail),
@@ -135,7 +154,7 @@ bool SourcePanorama::Present(const State &s)
         pending = [NSMutableArray array];
         active = s.page;
         percent = 0;
-        levelReady = documentReady = false;
+        levelReady = documentReady = openSettings = false;
         previousTime = s.seconds;
         previousCash = s.cash;
         NSView *parent = window.contentView;
@@ -185,7 +204,7 @@ Page SourcePanorama::Current() { return active; }
 
 void SourcePanorama::UpdateSettings(const State &state, int revision)
 {
-    if (!surface || active != Home || !documentReady) return;
+    if (!surface || (active != Home && active != PauseMenu) || !documentReady) return;
     @autoreleasepool {
         NSString *script = [NSString stringWithFormat:@"Controls.readSettings(%@,%d)",StateJSON(state),revision];
         [surface evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
@@ -196,7 +215,7 @@ void SourcePanorama::UpdateSettings(const State &state, int revision)
 
 void SourcePanorama::UpdateBindings(const KeyBinding *bindings, int count)
 {
-    if (!surface || active != Home) return;
+    if (!surface || (active != Home && active != PauseMenu)) return;
     @autoreleasepool {
         NSMutableDictionary *keys = [NSMutableDictionary dictionary];
         for (int i=0; i<count; ++i) {
@@ -232,6 +251,10 @@ void SourcePanorama::Update(int seconds, int cash)
 bool SourcePanorama::Key(Page page, const char *key, bool activate)
 {
     if (!surface || (page != None && active != page)) return false;
+    if (active == PauseMenu && !documentReady && !strcmp(key, "key_settings")) {
+        openSettings = true;
+        return true;
+    }
     NSData *payload = [NSJSONSerialization dataWithJSONObject:@[String(key)] options:0 error:nil];
     NSString *arg = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
     NSString *method = activate ? @"activate" : @"key";

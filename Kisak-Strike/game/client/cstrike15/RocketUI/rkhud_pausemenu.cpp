@@ -1,5 +1,6 @@
 #include "rkhud_pausemenu.h"
 #include "legacy_ui.h"
+#include "source_panorama.h"
 
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
 
@@ -80,6 +81,7 @@ void RocketPauseMenuDocument::LoadDialog()
 
 void RocketPauseMenuDocument::UnloadDialog()
 {
+    SourcePanorama::Hide( SourcePanorama::PauseMenu );
     if( m_pInstance )
     {
         RocketUI()->RegisterPauseMenu( nullptr );
@@ -140,7 +142,12 @@ void RocketPauseMenuDocument::ShowPanel(bool bShow, bool immediate)
             return;
         }
 
-        m_pInstance->Show();
+        if( m_bVisible )
+            return;
+        if( SourcePanorama::Show( SourcePanorama::PauseMenu ) )
+            m_pInstance->Hide();
+        else
+            m_pInstance->Show();
 
         if( !m_bGrabbingInput )
         {
@@ -150,6 +157,7 @@ void RocketPauseMenuDocument::ShowPanel(bool bShow, bool immediate)
     }
     else
     {
+        SourcePanorama::Hide( SourcePanorama::PauseMenu );
         if( m_pInstance )
             m_pInstance->Hide();
 
