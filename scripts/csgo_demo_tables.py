@@ -29,6 +29,8 @@ def varint(data, pos):
             break
         n = data[pos]
         pos += 1
+        if shift == 28 and n > 15:
+            raise ValueError("Varint exceeds uint32")
         number |= (n & 127) << shift
         if n < 128:
             return number, pos
@@ -51,7 +53,10 @@ def packet(stream):
             stream.seek(4, 1)
         elif kind not in (4, 6, 9):
             break
-        size, = struct.unpack("<I", stream.read(4))
+        size_bytes = stream.read(4)
+        if len(size_bytes) != 4:
+            raise ValueError("Truncated demo command size")
+        size, = struct.unpack("<I", size_bytes)
         if kind == 6:
             if size > 16 * 1024 * 1024:
                 raise ValueError("Oversized SendTables")
@@ -83,19 +88,31 @@ def tables(path, reader):
         result[msg.net_table_name] = msg
     else:
         raise ValueError("Missing end of tables")
+    if pos + 2 > len(data):
+        raise ValueError("Missing server class count")
     count, = struct.unpack_from("<H", data, pos)
+    if not 0 < count <= 512:  # MAX_SERVER_CLASS_BITS = 9 in public/const.h
+        raise ValueError("Invalid server class count")
     pos += 2
     classes = {}
     seen = set()
     for _ in range(count):
+        if pos + 2 > len(data):
+            raise ValueError("Missing server class ID")
         idx, = struct.unpack_from("<H", data, pos)
         pos += 2
-        name, table, _ = data[pos:].split(b"\0", 2)
-        pos += len(name) + len(table) + 2
-        if idx >= count or idx in seen or name.decode() in classes or table.decode() not in result:
+        end = data.index(b"\0", pos)
+        name = data[pos:end].decode()
+        pos = end + 1
+        end = data.index(b"\0", pos)
+        table = data[pos:end].decode()
+        pos = end + 1
+        if not name or idx >= count or idx in seen or name in classes or table not in result:
             raise ValueError("Invalid server class")
         seen.add(idx)
-        classes[name.decode()] = (idx, table.decode())
+        classes[name] = (idx, table)
+    if pos != len(data):
+        raise ValueError("Unexpected data after server classes")
     return result, classes
 
 
@@ -133,12 +150,29 @@ def compare(reference, candidate):
                 missing_props=missing, extra_props=extra, changed_props=changed)
 
 
+def check_regressions(diff, known):
+    # Class IDs are build-local. Treat newly missing declarations or
+    # *any* changed encoding in a shared table as regressions.
+    allowed = {"missing_classes", "missing_tables", "missing_props"}
+    if set(known) != allowed or any(not isinstance(known[k], list) for k in allowed):
+        raise ValueError("Expected explicit class, table and property lists")
+    errors = []
+    for key, values in diff.items():
+        if key == "renumbered_classes":
+            continue
+        for value in sorted(set(values) - set(known.get(key, []))):
+            errors.append(f"{key}: {value}")
+    if errors:
+        raise ValueError("SendTable regressions\\n" + "\\n".join(errors))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
     parser.add_argument("local", type=Path)
     parser.add_argument("--protoc", type=Path, required=True)
     parser.add_argument("--json", type=Path)
+    parser.add_argument("--known-gaps", type=Path, help="Fail on any difference outside a reviewed JSON list")
     parser.add_argument("--require", action="append", default=[], help="Require a matching Table/field or entire Table")
     args = parser.parse_args()
     reader = sendtable_reader(args.protoc)
@@ -149,6 +183,8 @@ def main():
     print(", ".join(f"{key} {len(value)}" for key, value in diff.items()))
     if args.json:
         args.json.write_text(json.dumps(diff, indent=2, sort_keys=True) + "\n")
+    if args.known_gaps:
+        check_regressions(diff, json.loads(args.known_gaps.read_text()))
     for requirement in args.require:
         table, _, prop = requirement.partition("/")
         if table not in local[0] or table not in reference[0]:
