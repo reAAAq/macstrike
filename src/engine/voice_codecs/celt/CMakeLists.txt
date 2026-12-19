@@ -39,3 +39,17 @@ target_sources(${OUTBINNAME} PRIVATE
     voiceencoder_celt.cpp ../frame_encoder/voice_codec_frame.cpp)
 target_link_libraries(${OUTBINNAME} PRIVATE macstrike_celt
     tier1_client interfaces_client libtier0_client libvstdlib_client)
+
+if(UNIX)
+    add_executable(voice_codec_test EXCLUDE_FROM_ALL voice_codec_test.cpp)
+    target_include_directories(voice_codec_test PRIVATE
+        "${SRCDIR}/engine/audio/public" "${SRCDIR}/public"
+        "${SRCDIR}/public/tier0" "${SRCDIR}/public/tier1")
+    target_link_libraries(voice_codec_test PRIVATE macstrike_celt ${CMAKE_DL_LIBS})
+    add_dependencies(voice_codec_test vaudio_celt_client)
+    add_test(NAME voice_celt COMMAND voice_codec_test $<TARGET_FILE:vaudio_celt_client>)
+    if(APPLE)
+        set_tests_properties(voice_celt PROPERTIES ENVIRONMENT
+            "DYLD_LIBRARY_PATH=$<TARGET_FILE_DIR:vaudio_celt_client>")
+    endif()
+endif()
