@@ -145,9 +145,6 @@ void CItem_Healthshot::CompleteUse( CCSPlayer *pPlayer )
 {
 	pPlayer->OnHealthshotUsed();
 
-	// Give half health buffer
-	pPlayer->SetHealth( Min( pPlayer->GetHealth() + healthshot_health.GetInt(), pPlayer->GetMaxHealth() ) );
-
 	// emit event	
 // 	IGameEvent *event = gameeventmanager->CreateEvent( "healthshot_used" );
 // 	if( event )

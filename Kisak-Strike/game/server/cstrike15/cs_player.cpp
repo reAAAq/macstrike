@@ -149,6 +149,12 @@ extern ConVar dev_reportmoneychanges;
 extern ConVar mp_randomspawn;
 extern ConVar mp_dm_bonus_percent;
 extern ConVar mp_tdm_healthshot_killcount;
+extern ConVar healthshot_health;
+
+ConVar sv_health_approach_enabled( "sv_health_approach_enabled", "0", FCVAR_RELEASE,
+	"Apply healing over time.", true, 0, true, 1 );
+ConVar sv_health_approach_speed( "sv_health_approach_speed", "20", FCVAR_RELEASE,
+	"Health points restored per second.", true, 0, false, 0 );
 extern ConVar mp_respawn_on_death_t;
 extern ConVar mp_respawn_on_death_ct;
 extern ConVar mp_ct_default_melee;
@@ -688,6 +694,8 @@ CCSPlayer::CCSPlayer()
 	m_bulletsFiredSinceLastSpawn = 0;
 	m_iDirection = 0;
 	m_receivesMoneyNextRound = true;
+	m_nHealthshotRemaining = 0;
+	m_flHealthAccumulator = 0.0f;
 	m_bIsBeingGivenItem = false;
 	m_isVIP = false;
 	m_bIsRespawningForDMBonus = false;
@@ -1727,6 +1735,8 @@ void CCSPlayer::Spawn()
 	RemoveCarriedHostage();
 
 	ResetKillStreak();
+	m_nHealthshotRemaining = 0;
+	m_flHealthAccumulator = 0.0f;
 
 	// play a respawn sound if you're in deathmatch 
 	//	TODO: turn this into a convar and put it inside the above IsAbleToInstantRespawn check
@@ -6738,6 +6748,8 @@ void CCSPlayer::LogTriggerPulls()
 void CCSPlayer::PreThink()
 {
 	BaseClass::PreThink();
+	if ( m_nHealthshotRemaining > 0 )
+		UpdateHealthshotHealing();
 	if ( m_bAutoReload )
 	{
 		m_bAutoReload = false;
@@ -15342,6 +15354,37 @@ void CCSPlayer::SetHealth( int amt )
 void CCSPlayer::OnHealthshotUsed( void )
 {
 	EmitSound( "Healthshot.Success" );
+	const int missing = MAX( 0, GetMaxHealth() - GetHealth() );
+	m_nHealthshotRemaining += clamp( healthshot_health.GetInt(), 0, MAX( 0, missing - m_nHealthshotRemaining ) );
+	if ( !sv_health_approach_enabled.GetBool() || sv_health_approach_speed.GetFloat() <= 0.0f )
+		UpdateHealthshotHealing();
+}
+
+void CCSPlayer::UpdateHealthshotHealing()
+{
+	if ( !IsAlive() || GetHealth() >= GetMaxHealth() )
+	{
+		m_nHealthshotRemaining = 0;
+		m_flHealthAccumulator = 0.0f;
+		return;
+	}
+
+	// As in CAI_PlayerAlly, keep fractional HP between simulation steps.
+	// Apply only the earned increment so intervening damage is preserved.
+	int amount = m_nHealthshotRemaining;
+	if ( sv_health_approach_enabled.GetBool() && sv_health_approach_speed.GetFloat() > 0.0f )
+	{
+		m_flHealthAccumulator += gpGlobals->frametime * sv_health_approach_speed.GetFloat();
+		amount = static_cast< int >( MIN( m_flHealthAccumulator, (float)m_nHealthshotRemaining ) );
+		m_flHealthAccumulator -= amount;
+	}
+	if ( amount > 0 )
+	{
+		SetHealth( MIN( GetMaxHealth(), GetHealth() + amount ) );
+		m_nHealthshotRemaining -= amount;
+		if ( !m_nHealthshotRemaining )
+			m_flHealthAccumulator = 0.0f;
+	}
 }
 
 //--------------------------------------------------------------------------------------------------------

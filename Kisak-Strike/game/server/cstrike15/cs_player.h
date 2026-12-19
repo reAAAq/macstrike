@@ -872,6 +872,9 @@ public:
 
 	//--------------------------------------------------------------------------------------------------------
 	void OnHealthshotUsed( void );
+	void UpdateHealthshotHealing();
+	int m_nHealthshotRemaining;
+	float m_flHealthAccumulator;
 	bool UpdateTeamLeaderPlaySound( int nTeam );
 	void UpdateLeader( void );
 
