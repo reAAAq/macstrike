@@ -198,6 +198,14 @@ static void BuildEconWeaponKV( KeyValues *pKV, const CCStrike15ItemDefinition *p
 		break;
 	case WEAPONTYPE_GRENADE:
 		iSlot = WEAPON_SLOT_GRENADES;
+		// Slot 4 advances by bucket_position. The item schema stores this
+		// separately from the equipped inventory slot (TAG has no loadout slot).
+		if ( KeyValues *raw = pDef->GetRawDefinition() )
+		{
+			const int position = raw->GetInt( "item_gear_slot_position", -1 );
+			if ( position >= 0 && position < MAX_WEAPON_POSITIONS )
+				pKV->SetInt( "bucket_position", position );
+		}
 		break;
 	case WEAPONTYPE_EQUIPMENT:
 		iSlot = ( V_stricmp( szWeaponName, "weapon_taser" ) == 0 ) ? WEAPON_SLOT_KNIFE : WEAPON_SLOT_C4;
