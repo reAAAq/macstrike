@@ -1,0 +1,33 @@
+# Local installs, game data and reference checkouts
+/game/
+/assets/
+/Kisak-Strike-Files/
+/ref-nillerusr/
+/tools/depotdownloader/
+/.local/
+/.cache/
+/build/
+/build-*/
+
+# Local settings and generated files
+.DS_Store
+._*
+.env
+.env.*
+*.local
+*.log
+*.dem
+*.vpk
+*.bsp
+*.dylib
+*.a
+*.o
+*.dSYM/
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.DepotDownloader/
+.depotdownloader/
+AccountSettingsStore*
+/scripts/csgo-demo-audit/csgo-demo-audit
