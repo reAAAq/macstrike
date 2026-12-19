@@ -2956,8 +2956,11 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 //-----------------------------------------------------------------------------
 CWeaponCSBase* CCSPlayer::CSWeapon_OwnsThisType( CEconItemView *pItem ) const
 {
-	/** Removed for partner depot **/
-	return NULL;
+	if ( !pItem || !pItem->IsValid() )
+		return NULL;
+
+	const char *pszClass = pItem->GetStaticData()->GetItemClass();
+	return pszClass && *pszClass ? dynamic_cast< CWeaponCSBase * >( Weapon_OwnsThisType( pszClass ) ) : NULL;
 }
 
 //************************************
