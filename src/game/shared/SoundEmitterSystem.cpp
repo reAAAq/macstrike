@@ -62,6 +62,10 @@ ConVar sv_soundemitter_trace( "sv_soundemitter_trace", "-1", FCVAR_REPLICATED, "
 ConVar cc_showmissing( "cc_showmissing", "0", FCVAR_REPLICATED, "Show missing closecaption entries." );
 
 extern ISoundEmitterSystemBase *soundemitterbase;
+#if defined( GAME_DLL ) && defined( CSTRIKE15 )
+static ConVar sv_closecaption( "sv_closecaption", "1", FCVAR_RELEASE,
+	"Server captions: 0 off, 1 scripted subtitles only, 2 all sounds.", true, 0, true, 2 );
+#endif
 static ConVar *g_pClosecaption = NULL;
 
 static bool g_bPermitDirectSoundPrecache = false;
@@ -1013,6 +1017,10 @@ public:
 			return;
 		}
 
+#if defined( GAME_DLL ) && defined( CSTRIKE15 )
+		if ( !sv_closecaption.GetBool() || ( sv_closecaption.GetInt() == 1 && !bForceSubtitle ) )
+			return;
+#endif
 		// A negative duration means fill it in from the wav file if possible
 		if ( duration < 0.0f )
 		{
