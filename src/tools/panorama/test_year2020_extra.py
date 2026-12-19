@@ -79,6 +79,54 @@ class Pings(Scenario):
         send("jpeg expired 100")
 
 
+class ItemPings(Scenario):
+    def __init__(self, name, rate):
+        super().__init__("items", rate)
+        self.deathmatch = name == "items_dm"
+
+    def play(self, send, ready, game, output):
+        super().play(send, ready, game, output)
+        widths = {}
+        for name in ("ak47", "c4"):
+            with Image.open(output / f"item_{name}.jpg") as frame:
+                # At this angle the icon lies immediately above the diamond.
+                band = frame.crop((370, 350, 488, 389))
+                xs = [i % band.width for i, (r, g, b) in enumerate(band.getdata())
+                      if r > 210 and g > 170 and r - b > 60]
+                if len(xs) < 100:
+                    raise RuntimeError(f"No visible {name} silhouette")
+                widths[name] = max(xs) - min(xs) + 1
+        if not (60 <= widths["ak47"] <= 80 and 12 <= widths["c4"] <= 28):
+            raise RuntimeError(f"Incorrect ping silhouettes: {widths}")
+        print(f"Ping icon widths: {widths}")
+
+    def items(self, send):
+        send("developer 1; net_graph 0; cl_mouseenable 0; cl_ping_fade_distance 1; "
+             "mp_give_player_c4 0; mp_restartgame 1", 4)
+        send("setpos -30 2200 -116", .8)
+        for name, yaw in (("ak47", 0), ("c4", -40)):
+            send(f"setang 30 {yaw} 0", .5)
+            if self.deathmatch and name == "ak47":
+                # Stock DM schedules unowned guns for deletion at spawn.
+                # Exercise that path first, then keep just the fixture alive.
+                if '"mp_death_drop_gun" = "0"' not in send("mp_death_drop_gun"):
+                    raise RuntimeError("Expected stock deathmatch weapon cleanup")
+                send("ent_create weapon_ak47", 1.5)
+                send("setang 29 0 0", .25)
+                if "equipment_ak47" in send("player_ping", .6):
+                    raise RuntimeError("Unowned gun remained after DM cleanup")
+                send("setang 30 0 0", .4)
+                send("mp_death_drop_gun 1; ent_create weapon_ak47; mp_death_drop_gun 0", 1)
+            else:
+                send(f"ent_create weapon_{name}", 1)
+            send(f"setang 29 {yaw} 0", .25)
+            reply = send("player_ping", .4)
+            if f"icon panorama/equipment_{name}.tga" not in reply:
+                raise RuntimeError(f"Expected a {name} ping: {reply[-300:]}")
+            send(f"setang 30 {yaw-25} 0", .5)
+            send(f"jpeg item_{name} 100", .5)
+
+
 class Feet(Scenario):
     def play(self, send, ready, game, output):
         super().play(send, ready, game, output)
@@ -177,7 +225,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["observer", "pings", "entities", "wheel", "feet"])
+    parser.add_argument("case", choices=["observer", "pings", "entities", "wheel", "feet", "items", "items_dm"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     source, out = args.game.resolve(), args.output.resolve()
@@ -185,5 +233,7 @@ if __name__ == "__main__":
         parser.error("Keep output outside the game directory")
     out.mkdir(exist_ok=True, parents=True)
     scenario, name = {"observer": (Observer, "spectator"), "pings": (Pings, "doors"),
-                      "entities": (MapEntities, "hull"), "wheel": (Wheel, "wheel"), "feet": (Feet, "doors")}[args.case]
+                      "items": (ItemPings, "items"), "items_dm": (ItemPings, "items_dm"),
+                      "entities": (MapEntities, "hull"),
+                      "wheel": (Wheel, "wheel"), "feet": (Feet, "doors")}[args.case]
     run(source, out, scenario=scenario(name, args.rate))
