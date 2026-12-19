@@ -29,7 +29,7 @@ async function exercise(browser,site,width,language,aspect) {
     const key=name=>page.keyboard.press(name);
     const messages=type=>page.evaluate(t=>window.messages.filter(m=>m.type===t),type);
     await open({page:'mainmenu',showLegacyNotice:true,
-        display:{width:1280,height:800,DisplayModeEnum:2,ColorMode:0,samples:4,FilteringMode:8,VSync:0},
+        display:{width:1280,height:800,DisplayModeEnum:2,ColorMode:0,samples:4,FilteringMode:8,VSync:0,CSMQualityLevel:2,ModelTextureDetail:1},
         settings:{m_pitch:'0.022',voice_enable:'1',joy_inverty:'0',hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
             cl_crosshair_drawoutline:'1',cl_crosshair_outlinethickness:'1'},
         settingDefaults:{hud_scaling:'0.8',volume:'0.3',cl_hud_color:'4',
@@ -78,6 +78,8 @@ async function exercise(browser,site,width,language,aspect) {
     assert.match(await page.locator('#AspectRatioEnum').innerText(),/16:10/);
     assert(await page.locator('#displaymode2').isVisible());
     assert.equal(await page.locator('#AAMode').innerText(),'4× MSAA');
+    assert(await page.locator('#csmqualitylevel2').isVisible());
+    assert(await page.locator('#gpumemlevel1').isVisible());
     assert.equal(await page.locator('#ShaderDetail').innerText(),'—');
     for(const control of await page.locator('#VideoSettings p-csgosettingsenumdropdown').all())
         assert(await control.locator(':scope > p-label:visible').count()<=1);

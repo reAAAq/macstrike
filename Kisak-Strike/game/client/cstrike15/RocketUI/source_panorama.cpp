@@ -157,6 +157,14 @@ bool Show( Page page, const char *level )
         state.vsync = video.WaitForVSync() ? ( video.m_bWantTripleBuffered ? 2 : 1 ) : 0;
         state.tv = video.m_bGammaTVEnabled;
         state.motionBlur = video.MotionBlur();
+        // These are the renderer's active levels. Their restart variants
+        // and "auto" choices belong to the video configuration UI.
+        state.shadows = Cvar( "csm_quality_level" );
+        state.textureDetail = Cvar( "gpu_mem_level" );
+        state.effects = Cvar( "cpu_level" );
+        state.shaders = Cvar( "gpu_level" );
+        state.queueMode = Cvar( "mat_queue_mode" );
+        state.fxaa = Cvar( "mat_software_aa_strength" ) > 0;
         static_assert( ARRAYSIZE( options ) <= ARRAYSIZE( state.settings ), "Too many menu settings" );
         for( const auto &opt : options )
         {
