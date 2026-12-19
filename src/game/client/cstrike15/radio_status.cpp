@@ -25,6 +25,8 @@
 #include "cs_gamerules.h"
 #ifdef INCLUDE_ROCKETUI
 #include "RocketUI/legacy_radio.h"
+#include "chatwheel.h"
+#include "RocketUI/legacy_ui.h"
 #endif
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -52,14 +54,109 @@ static ConCommand radio2( "radio2", radio2_f, "Opens a radio menu" );
 static ConCommand radio3( "radio3", radio3_f, "Opens a radio menu" );
 static int g_whichMenu = 0;
 #ifdef INCLUDE_ROCKETUI
+namespace
+{
+// Three eight-slot presets from a February 2021 CS:GO client configuration.
+ConVar wheelSlots[] = {
+	{ "cl_radial_radio_tab_0_text_1", "#Chatwheel_requestspend", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_0_text_2", "#Chatwheel_requestweapon", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_0_text_3", "#Chatwheel_bplan", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_0_text_4", "#Chatwheel_followingyou", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_0_text_5", "#Chatwheel_midplan", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_0_text_6", "#Chatwheel_followme", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_0_text_7", "#Chatwheel_aplan", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_0_text_8", "#Chatwheel_requestecoround", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_1_text_1", "#Chatwheel_enemyspotted", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_1_text_2", "#Chatwheel_needbackup", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_1_text_3", "#Chatwheel_bplan", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_1_text_4", "#Chatwheel_bombcarrierspotted", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_1_text_5", "#Chatwheel_multipleenemieshere", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_1_text_6", "#Chatwheel_sniperspotted", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_1_text_7", "#Chatwheel_aplan", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_1_text_8", "#Chatwheel_inposition", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_2_text_1", "#Chatwheel_affirmative", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_2_text_2", "#Chatwheel_negative", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_2_text_3", "#Chatwheel_compliment", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_2_text_4", "#Chatwheel_thanks", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_2_text_5", "#Chatwheel_cheer", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_2_text_6", "#Chatwheel_peptalk", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_2_text_7", "#Chatwheel_sorry", FCVAR_ARCHIVE },
+	{ "cl_radial_radio_tab_2_text_8", "#Chatwheel_sectorclear", FCVAR_ARCHIVE },
+};
+int wheelTab = -1, wheelSelection = 0;
+float wheelX = 0.f, wheelY = 0.f;
+
+void StartWheel( int tab )
+{
+	C_CSPlayer *player = C_CSPlayer::GetLocalCSPlayer();
+	if ( !LegacyUI::Enabled() || !player || !player->IsAlive() || player->IsInVGuiInputMode() ||
+		!CSGameRules() || CSGameRules()->IsPlayingTraining() || engine->IsPlayingDemo() )
+		return;
+	LegacyUI::CloseRadio();
+	wheelTab = tab;
+}
+
+void FinishWheel( int tab )
+{
+	if ( wheelTab != tab )
+		return;
+	const ChatWheelPhrase *phrase = FindChatWheelPhrase( LegacyUI::WheelToken( wheelSelection ) );
+	LegacyUI::CloseRadio();
+	C_CSPlayer *player = C_CSPlayer::GetLocalCSPlayer();
+	if ( phrase && player && player->IsAlive() && !player->IsInVGuiInputMode() )
+		engine->ServerCmd( VarArgs( "playerchatwheel %s %s", phrase->conceptName, phrase->token ) );
+}
+
+ConCommand wheel1Down( "+radialradio", [] ( const CCommand & ) { StartWheel( 0 ); } );
+ConCommand wheel2Down( "+radialradio2", [] ( const CCommand & ) { StartWheel( 1 ); } );
+ConCommand wheel3Down( "+radialradio3", [] ( const CCommand & ) { StartWheel( 2 ); } );
+ConCommand wheel1Up( "-radialradio", [] ( const CCommand & ) { FinishWheel( 0 ); } );
+ConCommand wheel2Up( "-radialradio2", [] ( const CCommand & ) { FinishWheel( 1 ); } );
+ConCommand wheel3Up( "-radialradio3", [] ( const CCommand & ) { FinishWheel( 2 ); } );
+}
+
+int LegacyUI::WheelTab() { return wheelTab; }
+int LegacyUI::WheelSelection() { return wheelSelection; }
+const char *LegacyUI::WheelToken( int slot )
+{
+	if ( wheelTab < 0 || slot < 1 || slot > 8 )
+		return "";
+	const auto *phrase = FindChatWheelPhrase( wheelSlots[wheelTab * 8 + slot - 1].GetString() );
+	return phrase ? phrase->token : "";
+}
+
+bool LegacyUI::MoveRadioCursor( float x, float y )
+{
+	if ( wheelTab < 0 )
+		return false;
+	if ( !x && !y )
+		return true;
+	wheelX = clamp( wheelX + x, -150.f, 150.f );
+	wheelY = clamp( wheelY + y, -150.f, 150.f );
+	// Clockwise from north, with a central cancel region.
+	const float angle = atan2f( wheelX, -wheelY );
+	wheelSelection = wheelX * wheelX + wheelY * wheelY < 144.f ? 0 :
+		1 + ( ( int( floorf( angle * 4.f / M_PI + .5f ) ) + 8 ) % 8 );
+	return true;
+}
+
 int LegacyUI::RadioGroup() { return g_whichMenu; }
 void LegacyUI::CloseRadio()
 {
+	wheelTab = -1;
+	wheelSelection = 0;
+	wheelX = wheelY = 0.f;
 	g_whichMenu = 0;
 }
 
 bool LegacyUI::RadioSlot( int slot )
 {
+	if ( wheelTab >= 0 )
+	{
+		wheelSelection = slot >= 1 && slot <= 8 ? slot : 0;
+		FinishWheel( wheelTab );
+		return true;
+	}
 	if ( !g_whichMenu || slot < 0 || slot > 9 )
 		return false;
 	engine->ClientCmd_Unrestricted( VarArgs( "menuselect %d", slot ) );
@@ -99,7 +196,10 @@ void OpenRadioMenu( int index )
 	C_CSPlayer *player = C_CSPlayer::GetLocalCSPlayer();
 	if ( player && player->IsAlive() && CSGameRules() && !CSGameRules()->IsPlayingTraining() &&
 		LegacyUI::OpenRadio( index ) )
+	{
+		LegacyUI::CloseRadio();
 		g_whichMenu = index;
+	}
 #endif
 }
 

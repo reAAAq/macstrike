@@ -28,6 +28,9 @@
 #include "cdll_client_int.h"
 #include "cdll_util.h"
 #include "tier1/convar_serverbounded.h"
+#if defined( CSTRIKE15 ) && defined( INCLUDE_ROCKETUI )
+#include "cstrike15/RocketUI/legacy_radio.h"
+#endif
 #include "inputsystem/iinputsystem.h"
 #include "inputsystem/iinputstacksystem.h"
 
@@ -469,6 +472,10 @@ void CInput::ScaleMouse( int nSlot, float *x, float *y )
 //-----------------------------------------------------------------------------
 void CInput::ApplyMouse( int nSlot, QAngle& viewangles, CUserCmd *cmd, float mouse_x, float mouse_y )
 {
+#if defined( CSTRIKE15 ) && defined( INCLUDE_ROCKETUI )
+	if ( LegacyUI::MoveRadioCursor( mouse_x, mouse_y ) )
+		return;
+#endif
 	PerUserInput_t &user = GetPerUser( nSlot );
 
 	//roll the view angles so roll is 0 (the HL2 assumed state) and mouse adjustments are relative to the screen.
