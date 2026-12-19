@@ -41,6 +41,25 @@
 
 #define NET_COMPRESSION_STACKBUF_SIZE 4096 
 
+static ConVar net_warningthrottle( "net_warningthrottle", "5", FCVAR_RELEASE,
+	"Maximum packet warnings per second per network thread. Zero disables throttling.", true, 0, false, 0 );
+
+static void NET_PacketWarning( const char *format, ... )
+{
+	static thread_local double last = -1;
+	const double now = Plat_FloatTime();
+	const float rate = net_warningthrottle.GetFloat();
+	if ( rate > 0 && last >= 0 && now >= last && now - last < 1.0 / rate )
+		return;
+	last = now;
+	char text[1024];
+	va_list args;
+	va_start( args, format );
+	V_vsnprintf( text, sizeof( text ), format, args );
+	va_end( args );
+	Msg( "%s", text );
+}
+
 static ConVar net_showsplits( "net_showsplits", "0", FCVAR_RELEASE, "Show info about packet splits" );
 
 static ConVar net_splitrate( "net_splitrate", "1", FCVAR_RELEASE, "Number of fragments for a splitpacket that can be sent per frame" );
@@ -1236,7 +1255,7 @@ bool NET_GetLong( const int sock, netpacket_t *packet )
 	if ( nSplitSizeMinusHeader < MIN_SPLIT_SIZE ||
 		 nSplitSizeMinusHeader > MAX_SPLIT_SIZE )
 	{
-		Msg( "NET_GetLong:  Split packet from %s with invalid split size (number %i/ count %i) where size %i is out of valid range [%d - %d ]\n", 
+		NET_PacketWarning( "NET_GetLong:  Split packet from %s with invalid split size (number %i/ count %i) where size %i is out of valid range [%d - %d ]\n",
 			ns_address_render( packet->from ).String(), 
 			packetNumber, 
 			packetCount, 
@@ -1249,7 +1268,7 @@ bool NET_GetLong( const int sock, netpacket_t *packet )
 	if ( packetNumber >= MAX_SPLITPACKET_SPLITS ||
 		 packetCount > MAX_SPLITPACKET_SPLITS )
 	{
-		Msg( "NET_GetLong:  Split packet from %s with too many split parts (number %i/ count %i) where %i is max count allowed\n", 
+		NET_PacketWarning( "NET_GetLong:  Split packet from %s with too many split parts (number %i/ count %i) where %i is max count allowed\n",
 			ns_address_render( packet->from ).String(), 
 			packetNumber, 
 			packetCount, 
@@ -1268,7 +1287,7 @@ bool NET_GetLong( const int sock, netpacket_t *packet )
 
 	if ( entry->netsplit.nExpectedSplitSize != nSplitSizeMinusHeader )
 	{
-		Msg( "NET_GetLong:  Split packet from %s with inconsistent split size (number %i/ count %i) where size %i not equal to initial size of %i\n", 
+		NET_PacketWarning( "NET_GetLong:  Split packet from %s with inconsistent split size (number %i/ count %i) where size %i not equal to initial size of %i\n",
 			ns_address_render( packet->from ).String(), 
 			packetNumber, 
 			packetCount, 
@@ -1305,7 +1324,7 @@ bool NET_GetLong( const int sock, netpacket_t *packet )
 	}
 	else
 	{
-		Msg( "NET_GetLong:  Ignoring duplicated split packet %i of %i ( %i bytes ) from %s\n", packetNumber + 1, packetCount, size, ns_address_render( packet->from ).String() );
+		NET_PacketWarning( "NET_GetLong:  Ignoring duplicated split packet %i of %i ( %i bytes ) from %s\n", packetNumber + 1, packetCount, size, ns_address_render( packet->from ).String() );
 	}
 
 
@@ -1649,14 +1668,14 @@ static bool NET_ReceiveDatagram_Helper( const int sock, netpacket_t * packet, bo
 					int nCheckSumBytes = packet->size - rawDataByteOffset;
 					if ( nCheckSumBytes <= 0 || nCheckSumBytes > NET_MAX_PAYLOAD )
 					{
-						ConMsg ( "corrupted packet detected (checksumbytes %d)\n", nCheckSumBytes );
+						NET_PacketWarning( "corrupted packet detected (checksumbytes %d)\n", nCheckSumBytes );
 						return false;
 					}
 
 					unsigned short usDataCheckSum = BufferToShortChecksum( pvData, nCheckSumBytes );
 					if ( usDataCheckSum != oldChecksum )
 					{
-						ConMsg ( "corrupted packet detected\n" );
+						NET_PacketWarning( "corrupted packet detected\n" );
 						return false;
 					}
 				}
