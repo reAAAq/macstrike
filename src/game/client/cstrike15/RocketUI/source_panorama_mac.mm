@@ -17,6 +17,7 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
 
 @interface SourcePanelHost : NSObject<WKScriptMessageHandler,WKNavigationDelegate>
 @property(nonatomic,copy) NSURL *entry;
+@property(nonatomic) BOOL centerBuyWheel;
 @end
 @implementation SourcePanelHost
 - (void)userContentController:(WKUserContentController *)sender didReceiveScriptMessage:(WKScriptMessage *)msg
@@ -28,6 +29,22 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
     if (![type isKindOfClass:NSString.class]) return;
     if ([type isEqual:@"log"] || [type isEqual:@"ready"]) {
         if ([type isEqual:@"ready"]) {
+            if (self.centerBuyWheel && !documentReady && active == Buy) {
+                WKWebView *view = surface;
+                NSString *position = @"(()=>{const logo=document.getElementById('TeamLogo');if(!logo)return null;"
+                    "const r=logo.getBoundingClientRect();return [(r.x+r.width/2)/innerWidth,(r.y+r.height/2)/innerHeight]})()";
+                NSPoint mouse = NSEvent.mouseLocation;
+                [view evaluateJavaScript:position completionHandler:^(id result, NSError *error) {
+                    if (error || view != surface || !view.window.isKeyWindow || active != Buy ||
+                        !NSEqualPoints(mouse, NSEvent.mouseLocation) ||
+                        ![result isKindOfClass:NSArray.class] || [result count] != 2) return;
+                    CGFloat x = [result[0] doubleValue], y = [result[1] doubleValue];
+                    if (!(x > 0 && x < 1 && y > 0 && y < 1)) return;
+                    NSPoint local = NSMakePoint(x * NSWidth(view.bounds), (view.isFlipped ? y : 1-y) * NSHeight(view.bounds));
+                    NSPoint point = [view.window convertPointToScreen:[view convertPoint:local toView:nil]];
+                    CGWarpMouseCursorPosition(CGPointMake(point.x, NSMaxY(NSScreen.screens.firstObject.frame) - point.y));
+                }];
+            }
             documentReady = true;
             if (active == Home) homeShown = true;
             if ((active == PauseMenu || active == Home) && openSettings) {
@@ -163,6 +180,7 @@ bool SourcePanorama::Present(const State &s)
         if (!window.contentView || ![NSFileManager.defaultManager fileExistsAtPath:entry.path]) return false;
         Dismiss(None);
         SourcePanelHost *host = [SourcePanelHost new];
+        host.centerBuyWheel = s.page == Buy && s.centerBuyWheel;
         WKWebViewConfiguration *config = [WKWebViewConfiguration new];
         config.websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore;
         NSString *script = [@"window.NativeState=" stringByAppendingString:StateJSON(s)];
