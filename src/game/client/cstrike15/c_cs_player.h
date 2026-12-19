@@ -893,6 +893,7 @@ private:
 	//=============================================================================
 
 
+	int m_unTotalRoundDamageDealt;
 	int		m_iAccount;	
 	bool	m_bHasHelmet;
 	bool	m_bHasHeavyArmor;

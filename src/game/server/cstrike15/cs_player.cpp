@@ -536,6 +536,7 @@ IMPLEMENT_SERVERCLASS_ST( CCSPlayer, DT_CSPlayer )
 	SendPropBool( SENDINFO( m_bWaitForNoAttack ) ),
 	SendPropBool( SENDINFO( m_bIsRespawningForDMBonus ) ),
 	SendPropInt( SENDINFO( m_iPlayerState ), Q_log2( NUM_PLAYER_STATES )+1, SPROP_UNSIGNED ),
+	SendPropInt( SENDINFO( m_unTotalRoundDamageDealt ) ),
 	SendPropInt( SENDINFO( m_iAccount ), 16, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_iStartAccount ), 16, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_totalHitsOnServer ), 8, SPROP_UNSIGNED ),
@@ -5305,6 +5306,9 @@ int CCSPlayer::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 	{
 		// Record for the shooter
 		pAttacker->RecordDamage( pAttacker, this, info.GetDamage(), nHealthRemoved );
+		// Report enemy HP actually removed, excluding armor and overkill.
+		if ( !CSGameRules()->IsWarmupPeriod() && pAttacker->IsOtherEnemy( this ) && nHealthRemoved > 0 )
+			pAttacker->m_unTotalRoundDamageDealt += nHealthRemoved;
 
 		if ( CSGameRules()->ShouldRecordMatchStats() )
 		{
@@ -15116,6 +15120,7 @@ void CCSPlayer::SendGunGameWeaponUpgradeAlert( void )
 
 void CCSPlayer::OnPreResetRound()
 {
+	m_unTotalRoundDamageDealt = 0;
 #if 0 // removed this achievement
 	//Check headshot survival achievement
 	if (IsAlive() && m_bSurvivedHeadshotDueToHelmet && CSGameRules()->IsPlayingAnyCompetitiveStrictRuleset() )
