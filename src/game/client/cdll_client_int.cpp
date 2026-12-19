@@ -3093,31 +3093,27 @@ bool AddDataChangeEvent( IClientNetworkable *ent, DataUpdateType_t updateType, i
 	}
 
 	// Make sure we don't already have an event queued for this guy.
-	if ( *pStoredEvent >= 0 )
+	// A full demo update can purge the queue while the world entity survives.
+	// Indices are sparse and can already have been reused by another entity.
+	if ( *pStoredEvent >= 0 && g_DataChangedEvents.IsValidIndex( *pStoredEvent ) &&
+		g_DataChangedEvents[ *pStoredEvent ].m_pStoredEvent == pStoredEvent )
 	{
-		if ( uint( *pStoredEvent ) < uint( g_DataChangedEvents.Count() ) )
-		{
-			Assert( g_DataChangedEvents[ *pStoredEvent ].GetEntity() == ent );
-
-			// DATA_UPDATE_CREATED always overrides DATA_UPDATE_CHANGED.
-			if ( updateType == DATA_UPDATE_CREATED )
-				g_DataChangedEvents[ *pStoredEvent ].m_UpdateType = updateType;
-		}
-	
+		if ( updateType == DATA_UPDATE_CREATED )
+			g_DataChangedEvents[ *pStoredEvent ].m_UpdateType = updateType;
 		return false;
 	}
-	else
-	{
-		*pStoredEvent = g_DataChangedEvents.AddToTail( CDataChangedEvent( ent, updateType, pStoredEvent ) );
-		return true;
-	}
+
+	*pStoredEvent = g_DataChangedEvents.AddToTail( CDataChangedEvent( ent, updateType, pStoredEvent ) );
+	return true;
 }
 
 
-void ClearDataChangedEvent( int iStoredEvent )
+void ClearDataChangedEvent( int &iStoredEvent )
 {
-	if ( iStoredEvent != -1 )
+	if ( iStoredEvent >= 0 && g_DataChangedEvents.IsValidIndex( iStoredEvent ) &&
+		g_DataChangedEvents[ iStoredEvent ].m_pStoredEvent == &iStoredEvent )
 		g_DataChangedEvents.Remove( iStoredEvent );
+	iStoredEvent = -1;
 }
 
 

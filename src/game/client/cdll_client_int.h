@@ -145,7 +145,7 @@ extern bool g_bEngineIsHLTV;
 // Returns true if a new OnDataChanged event is registered for this frame.
 bool AddDataChangeEvent( IClientNetworkable *ent, DataUpdateType_t updateType, int *pStoredEvent );
 
-void ClearDataChangedEvent( int iStoredEvent );
+void ClearDataChangedEvent( int &iStoredEvent );
 void PurgeOnDataChangedEvents(); 
 
 //-----------------------------------------------------------------------------
