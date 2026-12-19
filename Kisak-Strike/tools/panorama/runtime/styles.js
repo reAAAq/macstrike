@@ -43,7 +43,15 @@ const Styles = (() => {
     function rule(k,value) {
         let v=resolve(value.trim()).replace(/(fill-parent-flow|height-percentage|width-percentage)\s+\(/,'$1(');
         const vs=v.toLowerCase(), parts=v.split(/\s+/);
-        if(v.startsWith('gradient('))return 'background-image:'+gradient(v);
+        if(v.startsWith('gradient(')) {
+            // Panorama also uses gradients for glyphs. Painting them on the
+            // label's box obscures its text, especially on the play button.
+            if(k==='color'){
+                const paint=gradient(v);
+                return 'background-image:'+paint+';-webkit-background-clip:text;background-clip:text;color:transparent';
+            }
+            if(k==='background-color'||k==='background-image')return 'background-image:'+gradient(v);
+        }
         if(v==='100%' && (k==='width'||k==='height'))return k+':100%;--fit-'+k+':1';
         if(v==='fit-children')v='max-content';
         if(v.startsWith('fill-parent-flow('))return k+':100%;flex-basis:0px;flex-grow:'+(parseFloat(v.slice(17))||1);
@@ -65,7 +73,8 @@ const Styles = (() => {
         case 'ui-scale':return 'scale:'+v;
         case 'wash-color':return '--wash:'+v;
         case 'img-shadow':return 'filter:drop-shadow('+v+')';
-        case 'text-overflow':if(v==='shrink')return 'white-space:nowrap;--shrink:1';break;
+        case 'font-weight':if(v==='medium')return 'font-weight:500';break;
+        case 'text-overflow':if(v==='shrink')return '--shrink:1';break;
         case 'white-space':if(v==='normal')return 'white-space:normal;overflow-wrap:break-word';break;
         case 'overflow':v=v.replace(/noclip/g,'visible').replace(/\bclip\b/g,'hidden').replace(/\bscroll\b/g,'auto');break;
         case 'transition-property':v=v.replace(/\bposition\b/g,'left, top').replace(/ui-scale/g,'scale').replace(/brightness|wash-color/g,'filter');break;
@@ -91,8 +100,12 @@ const Styles = (() => {
         const style=document.createElement('style');
         style.dataset.source=file;
         style.textContent=source.replace(/([^{}]+)\{([^{}]*)\}/g,(_,selector,body)=>{
-            selector=selector.replace(/(^|[,\s>+~])([A-Z][\w-]*)/g,(_,a,tag)=>a+'p-'+tag.toLowerCase())
-                .replace(/:disabled/g,'[disabled]').replace(/:selected/g,'.Selected');
+            // A trailing comma is valid in the supplied styles, but drops the
+            // entire rule in CSS. Custom elements never match native :enabled.
+            selector=selector.trimEnd().replace(/,+$/,'')
+                .replace(/(^|[,\s>+~])([A-Z][\w-]*)/g,(_,a,tag)=>a+'p-'+tag.toLowerCase())
+                .replace(/:enabled\b/g,':not([disabled])').replace(/:disabled\b/g,'[disabled]')
+                .replace(/:selected\b/g,'.Selected');
             return selector+'{'+declarations(body)+'}';
         });
         document.head.append(style);

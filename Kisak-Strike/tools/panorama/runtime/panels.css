@@ -8,7 +8,8 @@ body { position:absolute; transform-origin:top left; font:20px Stratum2, 'Noto S
     justify-self:start; max-width:none; min-height:0; min-width:0; pointer-events:none; }
 :where(body > [data-panel]) { width:100%; height:100%; overflow:hidden }
 :where(p-button, p-togglebutton, p-radiobutton, [data-interactive], [mouse_rotate="true"]) { pointer-events:auto; cursor:pointer; outline:none; }
-:where(p-label) { width:max-content; height:max-content; white-space:pre; line-height:1.14; }
+:where(p-label) { width:max-content; height:max-content; max-width:100%; white-space:pre-line;
+    overflow-wrap:anywhere; overflow:hidden; line-height:1.24; }
 :where(p-image) { background-repeat:no-repeat; background-position:center; background-size:contain; }
 :where(p-image[scaling*="cover"]) { background-size:cover; }
 :where(p-image[scaling="stretch"]) { background-size:100% 100%; }
@@ -34,7 +35,6 @@ body > [data-panel] { --collapsed:0!important; visibility:visible!important }
 :where(p-csgoblurtarget:has(> p-image)) {width:fit-content}
 :where(p-csgoblurtarget + p-panel[data-flow="down"]) {justify-self:stretch}
 p-csgoblurtarget:not(:has(> p-image)) {filter:none!important}
-:where(p-label) { max-width:100%; white-space:normal; overflow:hidden; }
 :where(p-label:not([text])) { width:fit-content; }
 :where([data-panel] > img) { max-height:100%; max-width:100%; }
 :where(p-panel:has(> [data-panel])) { max-width:100%; }
