@@ -54,7 +54,7 @@ class Scenario:
         self.name = name
         self.rate = rate
         self.level = "de_nuke" if name == "doors" else "de_dust2"
-        self.deathmatch = name in ("healthshot", "bot", "spectator", "cycle")
+        self.deathmatch = name in ("healthshot", "bot", "spectator", "cycle", "pane")
 
     def launch_args(self):
         extra = ["-maxplayers_override", "22"] if self.name == "spectator" else []
@@ -74,6 +74,18 @@ class Scenario:
 "StartDisabled" "1"
 "Solidity" "0"
 "solidbsp" "1"
+}
+""")
+        if self.name == "pane":
+            add_test_brush(game, b"""
+{
+"classname" "func_breakable"
+"model" "*22"
+"targetname" "test_pane"
+"origin" "102 2200 -80"
+"angles" "90 0 0"
+"health" "3"
+"material" "1"
 }
 """)
         if self.name != "weapons":
@@ -96,7 +108,7 @@ class Scenario:
                  if self.deathmatch else "mp_startmoney 16000")
         send("sv_cheats 1; bot_stop 1; mp_ignore_round_win_conditions 1; mp_warmup_end; "
              "mp_buy_anywhere 1; mp_freezetime 0; mp_buytime 90; " + setup, .75)
-        if self.name in ("doors", "defuse", "sky", "hull"):
+        if self.name in ("doors", "defuse", "sky", "hull", "pane"):
             # Only the private test installation receives these binds.
             send("unbindall; cl_mouseenable 0; -forward; -back; -moveleft; -moveright; -attack")
         if self.name == "doors":
@@ -109,7 +121,7 @@ class Scenario:
                  "mp_respawn_on_death_ct 1; mp_respawn_on_death_t 1; mp_respawn_immunitytime 0; "
                  "mp_round_restart_delay 8; sv_spawn_afk_bomb_drop_time 100")
         send("rocket_continue", .8)
-        send("jointeam 2" if self.name in ("defuse", "sky", "hull") else "jointeam 3", 1.5)
+        send("jointeam 2" if self.name in ("defuse", "sky", "hull", "pane") else "jointeam 3", 1.5)
         if self.name == "doors":
             send("bot_add_t", 2)
         send("mp_restartgame 1", 3)
@@ -124,6 +136,28 @@ class Scenario:
             reply = send("disconnect", 2)
             if not all(key in reply for key in ("NetChannel", "count #1", "bytes #1", "time #1")):
                 raise RuntimeError("Missing server channel summary")
+
+    def pane(self, send):
+        # Leave a single friendly bot with a default pistol. The local
+        # player never fires. Mark the nav area on the far side of the slab.
+        send("mp_limitteams 0; mp_autoteambalance 0; bot_pistols_only; bot_ignore_players 1; "
+             "bot_quota_mode normal; bot_kick; bot_dont_shoot 0", .7)
+        send("bot_add_t", 1.5)
+        send("setpos 0 2200 -116", .75)
+        send("setang 0 0 0")
+        send("bot_place t", .7)
+        send("ent_dump test_pane")
+        send("setpos 322 2200 -100")
+        send("setang 89 0 0; nav_edit 1", .6)
+        send("nav_mark", .6)
+        send("setang 0 180 0")
+        # Let the bot reacquire its nav area after teleporting.
+        send("bot_stop 0", .4)
+        send("bot_goto_mark", .4)
+        send("bot_goto_mark")
+        send("bot_goto_mark; nav_edit 0", 7)
+        send("ent_dump test_pane")
+        send("bot_stop 1")
 
     def cycle(self, send):
         for grenade in ("hegrenade", "smokegrenade", "tagrenade"):
@@ -417,7 +451,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["cycle", "hull", "sky", "doors", "spectator", "defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
+    parser.add_argument("case", choices=["pane", "cycle", "hull", "sky", "doors", "spectator", "defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     out = args.output.resolve()

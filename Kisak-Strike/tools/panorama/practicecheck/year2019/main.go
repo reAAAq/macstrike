@@ -25,7 +25,7 @@ func require(ok bool, format string, args ...any) {
 }
 
 func main() {
-	require(len(os.Args) == 3, "usage: year2019 cycle|hull|sky|doors|spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
+	require(len(os.Args) == 3, "usage: year2019 pane|cycle|hull|sky|doors|spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
 	mode, path := os.Args[1], os.Args[2]
 	f, err := os.Open(path)
 	require(err == nil, "open demo: %v", err)
@@ -122,6 +122,8 @@ func main() {
 		})
 	}
 	var cycle []string
+	lastClip := map[int]int{}
+	var botFired, humanFired bool
 	var base, roofStart int
 	var stackedJump, landed, lowJump, crawled, stood bool
 	var plant, defuse, finish int
@@ -172,6 +174,17 @@ func main() {
 			dose := pl.AmmoLeft[21]
 			before := doses[pl.UserID]
 			doses[pl.UserID] = dose
+			if mode == "pane" {
+				if w := pl.ActiveWeapon(); w != nil && w.Type == common.EqGlock && w.Entity != nil {
+					clip := w.AmmoInMagazine()
+					if previous, ok := lastClip[pl.UserID]; ok && clip >= 0 && clip < previous {
+						botFired = botFired || pl.IsBot
+						humanFired = humanFired || !pl.IsBot
+					}
+					lastClip[pl.UserID] = clip
+				}
+				continue
+			}
 			if pl.IsBot {
 				if (mode == "economy" || mode == "restore") && pl.Team == common.TeamTerrorists {
 					if playerID < 0 && pl.Money() == 800 {
@@ -330,6 +343,15 @@ func main() {
 	})
 	require(p.ParseToEnd() == nil, "incomplete demo")
 	switch mode {
+	case "pane":
+		log, err := os.ReadFile(filepath.Join(filepath.Dir(path), "console.log"))
+		require(err == nil, "console log: %v", err)
+		parts := bytes.Split(log, []byte("ent_dump test_pane"))
+		require(len(parts) == 3 && bytes.Contains(parts[1], []byte("classname: func_breakable")) &&
+			bytes.Contains(parts[1], []byte("health: 3")) && bytes.Contains(parts[1], []byte("bot_goto_mark")) &&
+			bytes.Contains(parts[2], []byte("ent_dump: no such entity")), "the breakable did not disappear")
+		require(botFired && !humanFired, "expected only the bot to fire")
+		fmt.Println("bot fired and destroyed the breakable")
 	case "cycle":
 		fmt.Println("slot4 sequence", cycle)
 		require(len(cycle) == 8, "expected a knife and seven grenade selections")
