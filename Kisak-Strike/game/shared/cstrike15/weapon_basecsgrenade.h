@@ -32,6 +32,9 @@ public:
 
 	CBaseCSGrenade();
 
+	// Throwables use player ammo, including when the schema has no clip-size attribute.
+	int GetMaxClip1() const OVERRIDE { return WEAPON_NOCLIP; }
+
 	virtual void	Precache();
 
 	bool			Deploy();
