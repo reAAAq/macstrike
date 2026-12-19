@@ -30,9 +30,11 @@ async function exercise(browser,site,width,language,aspect) {
     const messages=type=>page.evaluate(t=>window.messages.filter(m=>m.type===t),type);
     await open({page:'mainmenu',showLegacyNotice:true,
         display:{width:1280,height:800,DisplayModeEnum:2,ColorMode:0,samples:4,FilteringMode:8,VSync:0,CSMQualityLevel:2,ModelTextureDetail:1,EffectDetail:3},
-        settings:{snd_menumusic_volume:'1',option_duck_method:'0',m_pitch:'0.022',voice_enable:'1',joy_inverty:'0',hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
+        settings:{cl_crosshairstyle:'4',cl_crosshaircolor:'1',cl_crosshaircolor_g:'250',
+            cl_crosshair_dynamic_maxdist_splitratio:'0.35',snd_menumusic_volume:'1',option_duck_method:'0',m_pitch:'0.022',voice_enable:'1',joy_inverty:'0',hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
             cl_crosshair_drawoutline:'1',cl_crosshair_outlinethickness:'1'},
-        settingDefaults:{snd_menumusic_volume:'1',hud_scaling:'0.8',volume:'0.3',cl_hud_color:'4',
+        settingDefaults:{cl_crosshairstyle:'2',cl_crosshaircolor:'1',cl_crosshaircolor_g:'250',
+            cl_crosshair_dynamic_maxdist_splitratio:'0.35',snd_menumusic_volume:'1',hud_scaling:'0.8',volume:'0.3',cl_hud_color:'4',
             cl_crosshair_drawoutline:'0',cl_crosshair_outlinethickness:'2'}});
     const dialog=page.locator('#PopupManager #TitleLabel');
     await dialog.waitFor();
@@ -72,6 +74,15 @@ async function exercise(browser,site,width,language,aspect) {
     await page.evaluate(r=>Controls.readSettings({...Host.state,
         settings:{...Host.state.settings,hud_scaling:'0.82'}},r),revision);
     assert.equal(await scale.inputValue(),'0.78');
+    const style=page.locator('select[aria-label="cl_crosshairstyle"]');
+    assert(!await page.locator('#XhairSplitRatio').isVisible());
+    await style.selectOption('2');
+    assert(await page.locator('#XhairSplitRatio').isVisible());
+    const green=page.locator('input[aria-label="cl_crosshaircolor_g"]');
+    await green.fill('100');
+    await green.press('Enter');
+    assert.equal(await page.evaluate(()=>Host.state.settings.cl_crosshaircolor),'5');
+    await page.locator('#GameSettings .vscroll').evaluate(p=>p.scrollTop=0);
     const reset=page.locator('.SettingsMenuTab.Active #SettingsRestoreKbMouse');
     await reset.click();
     await click('Button1');
@@ -79,6 +90,8 @@ async function exercise(browser,site,width,language,aspect) {
     await reset.click();
     await click('Button0');
     assert.equal(await scale.inputValue(),'0.80');
+    assert.equal(await page.evaluate(()=>Host.state.settings.cl_crosshaircolor),'1');
+    assert.equal(await page.locator('#XhairSplitRatio input[type=text]').inputValue(),'0.35');
     assert.equal(await page.evaluate(()=>Host.state.settings.volume),'0.7');
     assert.equal(await page.evaluate(()=>Host.state.settings.cl_hud_color),'4');
     assert(await page.locator('input[aria-label="cl_crosshair_outlinethickness"]').isDisabled());

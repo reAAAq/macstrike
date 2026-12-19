@@ -43,7 +43,8 @@ const Controls = {
             const tabs=panel.scope.GetParent().Children();
             for(const tab of tabs){
                 if(tab===panel.scope)continue;
-                for(const row of tab.querySelectorAll('.SettingsMenuDropdownContainer,.BindingRow')){
+                for(const row of tab.querySelectorAll('.SettingsMenuDropdownContainer,.BindingRow,p-csgosettingsslider')){
+                    if(row.closest('[hidden]'))continue;
                     const title=row.querySelector('p-label')?.text;
                     if(!title || !terms.every(term=>title.toLowerCase().includes(term)))continue;
                     const result=$.CreatePanel('Panel',results,'');
@@ -152,6 +153,7 @@ const Controls = {
             Host.state.settings[setting]=String(number);
             GameInterfaceAPI.SetSettingString(setting,String(number));
             Host.send('setting',setting,{number});
+            if(setting==='cl_crosshairstyle')p.scope.styleChanged?.();
         };
         if(p.paneltype==='CSGOSettingsEnumDropDown'){
             if(key==='ui_mainmenu_bkgnd_movie' && Game.scenes.length)return this.background(p,key);
@@ -201,7 +203,9 @@ const Controls = {
         const toggle=p.FindChildTraverse('Toggle');
         toggle.visible=false;
         title.text=attrs.text||'';
-        const precision=Number(attrs.displayprecision||0);
+        // The split ratio's actual default is 0.35. A tenths-only range
+        // rounds it on load and silently changes the value on reset.
+        const precision=key==='cl_crosshair_dynamic_maxdist_splitratio'?2:Number(attrs.displayprecision||0);
         const percent=attrs.percentage==='true';
         const format=v=>percent?Math.round(v*100)+'%':Number(v).toFixed(precision);
         const input=document.createElement('input');
@@ -235,9 +239,19 @@ const Controls = {
                 input.disabled=edit.disabled=!box.checked;
             }
         };
-        const apply=()=>{refresh();commit(input.valueAsNumber);};
+        const color=/^cl_crosshaircolor_[rgb]$/.test(key);
+        const apply=(reset=false)=>{
+            refresh();
+            commit(input.valueAsNumber);
+            if(color){
+                // The XML switches to custom RGB on user edits. Keep the
+                // native color mode and its component values in sync.
+                const mode=reset?Number(Host.state.settingDefaults?.cl_crosshaircolor):5;
+                if(mode!==Number(Host.state.settings.cl_crosshaircolor))commit(mode,'cl_crosshaircolor');
+            }
+        };
         input.addEventListener('input',refresh);
-        input.addEventListener('change',apply);
+        input.addEventListener('change',()=>apply());
         edit.addEventListener('focus',()=>edit.select());
         edit.addEventListener('keydown',event=>{
             event.stopPropagation();
@@ -259,7 +273,7 @@ const Controls = {
             const defaults=Host.state.settingDefaults;
             if(defaults?.[key]!=null){
                 input.value=defaults[key];
-                apply();
+                apply(true);
             }
             if(box && defaults?.[flag]!=null){
                 box.checked=Number(defaults[flag])!==0;
