@@ -2,7 +2,7 @@
 
 ## Architectural Principles
 
-1. **`cstrike15` Trunk + Native `arm64-apple-darwin` Platform Layer**: Preserve CS:GO's split-screen, Protobuf netmessages, and entity/weapon hierarchy (`Kisak-Strike` on branch `macos-arm64`), porting low-level platform primitives (`tier0`, ARMv8 `cntvct_el0` hardware timers, atomics, 16-byte memory alignment, `sse2neon` NEON SIMD, and 64-bit Squirrel VScript ARM64 MFP ABI) natively to Apple Silicon.
+1. **`cstrike15` Trunk + Native `arm64-apple-darwin` Platform Layer**: Preserve CS:GO's split-screen, Protobuf netmessages, and entity/weapon hierarchy in [`src/`](../src/), porting low-level platform primitives (`tier0`, ARMv8 `cntvct_el0` hardware timers, atomics, 16-byte memory alignment, `sse2neon` NEON SIMD, and 64-bit Squirrel VScript ARM64 MFP ABI) natively to Apple Silicon.
 2. **Unified Modular Subsystems (`bin/osx64`)**: Decouple macOS builds from legacy 32-bit Carbon/ATSUI APIs and static `_OSX` shader conglomeration so `csgo_osx64` and `srcds_osx` share a single clean, modular `game/bin/osx64/*.dylib` architecture matching 64-bit POSIX conventions.
 3. **Hardware-Accelerated Graphics Today + Pluggable Modern Backends**: Bring up full SM3.0 (`DXSupportLevel 95`) 3D rendering immediately via 64-bit `ToGL` (`libtogl_client.dylib` -> macOS `AppleMetalOpenGLRenderer`) + modular `shaderapidx9_client.dylib` & `stdshader_dx9_client.dylib` + isolated `RocketUI` (`RmlUi`), keeping `IShaderAPI` modular for future Vulkan/MoltenVK or pure-Metal backends.
 

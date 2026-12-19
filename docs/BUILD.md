@@ -9,7 +9,9 @@ brew install cmake ninja pkg-config sdl2 freetype fontconfig opus openal-soft op
 ./scripts/build_client.sh
 ~~~
 
-The build puts arm64 executables and libraries in the local game directory. The source lives in [Kisak-Strike](../Kisak-Strike/).
+The build writes executables and libraries to the local `game/` directory. Keep this separate from [src/game/](../src/game/), which contains the client, server and shared gameplay code.
+
+The [engine](../src/engine/), [Metal renderer](../src/tometal/) and [interface tools](../src/tools/panorama/) live under [src/](../src/). Client and dedicated server builds use separate CMake caches under `src/build-client-arm64/` and `src/build-kernel-arm64/`. Run the build scripts again after moving the source tree so CMake records the new paths.
 
 ## Prepare game files
 
@@ -27,7 +29,7 @@ The optional download helper expects a separately installed [DepotDownloader](ht
 ## Generate the interface and play
 
 ~~~sh
-cd Kisak-Strike
+cd src
 python3 -m venv build-client-arm64/pano-tools
 py=build-client-arm64/pano-tools/bin/python
 "$py" -m pip install -r tools/panorama/requirements.txt
@@ -36,8 +38,8 @@ py=build-client-arm64/pano-tools/bin/python
 tools/panorama/play.command
 ~~~
 
-The menu defaults to Simplified Chinese. See the [interface notes](../Kisak-Strike/tools/panorama/README.md) and [practice tests](../Kisak-Strike/tools/panorama/PRACTICE.md) for launch options and local testing.
+The menu defaults to Simplified Chinese. See the [interface notes](../src/tools/panorama/README.md) and [practice tests](../src/tools/panorama/PRACTICE.md) for launch options and local testing.
 
 ## Source and notices
 
-The port starts from [Kisak-Strike at 4c2fdc31](https://github.com/SwagSoftware/Kisak-Strike/tree/4c2fdc31432b4f5b911546c8c0d499a9cff68a85). The import omits precompiled libraries, tools and build caches. The [upstream README](../Kisak-Strike/README.md#licenses) includes the inherited terms. The [SDK license](../LICENSE) and [third-party notices](../thirdpartylegalnotices.txt) are from the [corresponding Source SDK revision](https://github.com/ValveSoftware/source-sdk-2013/tree/0d8dceea4310fde5706b3ce1c70609d72a38efdf). Individual dependencies retain their own notices.
+The port starts from [Kisak-Strike at 4c2fdc31](https://github.com/SwagSoftware/Kisak-Strike/tree/4c2fdc31432b4f5b911546c8c0d499a9cff68a85). The import omits precompiled libraries, tools and build caches. The [upstream README](upstream/Kisak-Strike.md#licenses) includes the inherited terms. The [SDK license](../LICENSE) and [third-party notices](../thirdpartylegalnotices.txt) are from the [corresponding Source SDK revision](https://github.com/ValveSoftware/source-sdk-2013/tree/0d8dceea4310fde5706b3ce1c70609d72a38efdf). Individual dependencies retain their own notices.

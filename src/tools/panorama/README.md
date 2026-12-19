@@ -6,7 +6,7 @@ macOS ARM64 客户端支持直接读取本机 2023 年 Legacy 包的 XML、CSS �
 
 ## 安装和更新
 
-从 Kisak-Strike 仓库根目录运行。以下命令假定已配置客户端构建目录，游戏已挂载在同级的 `game` 目录中，并且有可用的 Python 3.9 或更高版本。
+在 MacStrike 的 `src/` 目录下运行。以下命令假定已配置客户端构建目录，游戏已挂载在同级的 `game` 目录中，并且有可用的 Python 3.9 或更高版本。
 
 ```sh
 python3 -m venv build-client-arm64/pano-tools

@@ -4,11 +4,11 @@ The macOS client uses Metal by default. Pass `-gl` to run the existing OpenGL pa
 
 ## Local checks
 
-Run these commands from the parent workspace with the client configured and the local game assets mounted.
+Run these commands from the MacStrike repository root with the client configured and the local game assets mounted.
 
 ```sh
-ninja -C Kisak-Strike/build-client-arm64 -j8 libtogl_client shaderapidx9_client rocketui_client engine_client client_client launcher_client csgo_osx64 tometal_shader_test
-Kisak-Strike/build-client-arm64/togl/tometal_shader_test
+ninja -C src/build-client-arm64 -j8 libtogl_client shaderapidx9_client rocketui_client engine_client client_client launcher_client csgo_osx64 tometal_shader_test
+src/build-client-arm64/togl/tometal_shader_test
 ./scripts/smoke_test_dust2.sh
 ./scripts/benchmark_dust2.py -metal --capture
 ./scripts/benchmark_dust2.py -gl --capture
@@ -32,8 +32,8 @@ frame and scales it onto the supplied drawable using a second command queue.
 A texture stays reserved through the end of that GPU copy. The renderer skips a
 snapshot if every slot is busy. It never waits for a display callback.
 
-Open `Kisak-Strike/tools/panorama/play.command` for the menu or run
-`./scripts/play_csgo.sh de_dust2 10` from the workspace root for a local match.
+Open `src/tools/panorama/play.command` for the menu or run
+`./scripts/play_csgo.sh de_dust2 10` from the repository root for a local match.
 Both default to desktop fullscreen with `-metal_display_link -mat_vsync 0`
 and preserve the system display mode. The launcher uses the saved SDL display
 selection. Verify the window is on the intended screen. The older
@@ -42,7 +42,7 @@ launcher to use windowed drawable prefetch.
 
 ### Repeat the Mirage benchmark
 
-Run from the Kisak-Strike repository with the local Panorama prerequisites installed.
+Run from the `src/` directory with the local Panorama prerequisites installed.
 Keep the game in the foreground, leave ProMotion on and use `mat_vsync 0`.
 The test uses an isolated game copy, a 1280×800 back buffer, nine bots, a
 300 FPS engine cap and two 12-second turns by default. Bots are frozen for the
@@ -129,7 +129,7 @@ To repeat, close the client and save the desired `sdl_displayindex` in `game/csg
 
 With `-metal_async_present` and VSync off, one background request waits for the next drawable. The render thread submits every scene to the GPU. When a drawable is ready, the same command buffer also copies the current back buffer and presents it. Other frames skip the final copy and presentation. No older frames queue up for the display. GPU completion still controls reuse of the three frame slots. VSync-enabled games and direct binary launches without either presentation flag keep blocking presentation.
 
-From the workspace root, run the two benchmarks on the same display, or launch an interactive match with the last command.
+From the repository root, run the two benchmarks on the same display, or launch an interactive match with the last command.
 
 ```sh
 ./scripts/benchmark_dust2.py -metal -metal_stats

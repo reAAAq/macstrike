@@ -25,7 +25,7 @@
 
 ## 回归测试
 
-从仓库根目录运行。需要已挂载的 Legacy 游戏文件、已生成的 Panorama 资源、Python 和 Pillow。录像校验使用独立的 Go 模块，固定使用 demoinfocs v3.3.0。
+在 MacStrike 的 `src/` 目录下运行。需要已挂载的 Legacy 游戏文件、已生成的 Panorama 资源、Python 和 Pillow。录像校验使用独立的 Go 模块，固定使用 demoinfocs v3.3.0。
 
 ```sh
 ninja -C build-client-arm64 client_client server_client matchmaking_client matchmaking_ds_client

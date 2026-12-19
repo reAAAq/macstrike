@@ -15,7 +15,7 @@
 
 ## 下一轮只看这些
 
-1. **先验真实入口**。通过菜单进竞技和死斗，核实模式、玩家所在队、Bot 补位、购买与 HUD。尤其要查竞技人数。[菜单](../../Kisak-Strike/game/client/cstrike15/RocketUI/source_panorama.cpp#L186)在加载地图前设置 fill 和人数，竞技基础配置（`game/csgo/cfg/gamemode_competitive.cfg#L7`）写入 1 和 competitive。模式表（`game/csgo/gamemodes.txt#L119`）另有 exec_offline 覆盖文件（`game/csgo/cfg/gamemode_competitive_offline.cfg`），当前[配置执行循环](../../Kisak-Strike/game/shared/cstrike15/gametypes.cpp#L1726)只匹配 exec。专服手动设置前读回 1 和 competitive。尚未证实菜单启动时的人数有误。
+1. **先验真实入口**。通过菜单进竞技和死斗，核实模式、玩家所在队、Bot 补位、购买与 HUD。尤其要查竞技人数。[菜单](../../src/game/client/cstrike15/RocketUI/source_panorama.cpp#L186)在加载地图前设置 fill 和人数，竞技基础配置（`game/csgo/cfg/gamemode_competitive.cfg#L7`）写入 1 和 competitive。模式表（`game/csgo/gamemodes.txt#L119`）另有 exec_offline 覆盖文件（`game/csgo/cfg/gamemode_competitive_offline.cfg`），当前[配置执行循环](../../src/game/shared/cstrike15/gametypes.cpp#L1726)只匹配 exec。专服手动设置前读回 1 和 competitive。尚未证实菜单启动时的人数有误。
 2. **共享引擎和射击**。按历史顺序验证脚步和隔墙听声、手臂穿透和烟灭火、霰弹枪图案、曳光与后坐反馈、Negev 开火减速、颈部穿头判定和拾枪、MP5-SD 固定消音。优先解决影响命中、声音和操作的差异。底层有实现的路径先测试再动。
 3. **竞技闭环**。测试购买、下包、拆包、超时、整队阵亡、换边、下一局和最终结算。2018 年[半场连败奖励](GAPS-2018.md)尚有明确差异，首败实发 1400，目标 1900。
 4. **死斗闭环**。补测玩家出生保护解除、切换武器、奖励武器、计时到期结算、再次开局，随后切回竞技确认配置没有串用。经典死斗可以继续用当前 Bot。

@@ -2,7 +2,7 @@
 
 当前范围为[基础竞技和经典死斗](BASIC-MODES.md)，包括[两种模式的专服短测记录](basic-modes-events.csv)。下方历史索引用于查阅。
 
-[2019 年引擎与两种模式的缺口](GAPS-2019.md)包括[逐补丁索引](patch-index-2019.csv)、[101 次修订](revisions-2019.csv)、[年末配置专服实测](commands-2019.csv)和[武器数据对照](weapon-changes-2019.csv)。前一轮的模式加载、补人和护甲进度见[原生客户端回归记录](../../Kisak-Strike/tools/panorama/PRACTICE.md)。
+[2019 年引擎与两种模式的缺口](GAPS-2019.md)包括[逐补丁索引](patch-index-2019.csv)、[101 次修订](revisions-2019.csv)、[年末配置专服实测](commands-2019.csv)和[武器数据对照](weapon-changes-2019.csv)。前一轮的模式加载、补人和护甲进度见[原生客户端回归记录](../../src/tools/panorama/PRACTICE.md)。
 
 按时间补版本请从 [2017–2018 缺口与验收清单](GAPS-2018.md) 开始，另有[逐补丁索引](patch-index-2018.csv)与[2018 年配置命令核对](commands-2018.csv)。
 
@@ -10,11 +10,11 @@
 
 以 2017 年 5 月 18 日的 **1.35.8.0** 为对照，之后至 2018 年底，GameTracking 留下 **85 个不同补丁版本、140 个客户端修订**。其中 81 个修订的引擎字符串记录有变化，21 个涉及下文选定的命令或配置名称。公开数据无法给出 Valve 内部引擎源码的准确修改次数。
 
-对本项目最有用的三处差异是半场开局的连败奖励、霰弹枪弹丸分布和空间音频。Panorama 已另有兼容实现，详见[项目实机核对](../../Kisak-Strike/tools/panorama/REFERENCE.md)。
+对本项目最有用的三处差异是半场开局的连败奖励、霰弹枪弹丸分布和空间音频。Panorama 已另有兼容实现，详见[项目实机核对](../../src/tools/panorama/REFERENCE.md)。
 
 ## 基准与统计
 
-[Kisak-Strike 作者](https://lwss.github.io/Kisak-Strike/)将代码年代定为 2017 年。[上游 README](../../Kisak-Strike/README.md) 推荐的 731 资源清单为 `7043469183016184477`，[同一清单的安装记录](https://gitlab.com/blackletum/cstrike15_src-ci-fixes-from-kisak-strike)标为 Hydra 前的 5 月 18 日。因此用[当天的 steam.inf](https://raw.githubusercontent.com/SteamTracking/GameTracking-CS2/42288471be8289efd090cae322b1debd41f4a06a/csgo/steam.inf)作比较起点。它记录了 ClientVersion 500、SourceRevision 3971252。没有证据能把本地改过的所有源码精确对应到这一修订。
+[Kisak-Strike 作者](https://lwss.github.io/Kisak-Strike/)将代码年代定为 2017 年。[上游 README](../upstream/Kisak-Strike.md) 推荐的 731 资源清单为 `7043469183016184477`，[同一清单的安装记录](https://gitlab.com/blackletum/cstrike15_src-ci-fixes-from-kisak-strike)标为 Hydra 前的 5 月 18 日。因此用[当天的 steam.inf](https://raw.githubusercontent.com/SteamTracking/GameTracking-CS2/42288471be8289efd090cae322b1debd41f4a06a/csgo/steam.inf)作比较起点。它记录了 ClientVersion 500、SourceRevision 3971252。没有证据能把本地改过的所有源码精确对应到这一修订。
 
 本机资源（`game/csgo/steam.inf`）为 2023-10-12 的 1.38.8.1。下表按历史 `steam.inf` 的 VersionDate 归年。SteamDB 用 UTC 记录上线日期，所以[年末版本](https://raw.githubusercontent.com/SteamTracking/GameTracking-CS2/8628c4fedcd48655009478deb06182331510857b/csgo/steam.inf)写的是 12 月 21 日，[SteamDB](https://steamdb.info/patchnotes/3422056/)显示 22 日。
 
@@ -48,13 +48,13 @@
 
 ## 本地代码核对
 
-核对时 Kisak-Strike 提交为 `a3ead5b0`。以下是源码、配置和本地二进制的静态检查结果，尚未实测对局行为。
+核对时 MacStrike 提交为 `a3ead5b0`。以下是源码、配置和本地二进制的静态检查结果，尚未实测对局行为。
 
-1. **半场经济。** 竞技配置（`game/csgo/cfg/gamemode_competitive.cfg#L25`）已写入 `mp_starting_losses 1`。[规则初始化](../../Kisak-Strike/game/shared/cstrike15/cs_gamerules.cpp#L7895)把两队连败数清零，[基础金额](../../Kisak-Strike/game/shared/cstrike15/cs_gamerules.cpp#L14749)默认 1400。未找到该变量的注册。实测应控制击杀、下包与剩余资金，分开检查开局和换边。
-2. **霰弹枪。** [共享开火逻辑](../../Kisak-Strike/game/shared/cstrike15/fx_cs_shared.cpp#L461)按每颗弹丸随机取半径和角度，未找到 `weapon_accuracy_shotgun_spread_patterns`。建议固定武器、距离、姿态和弹序，比较多次弹着点分布。
-3. **声音。** [构建条件](../../Kisak-Strike/engine/engine_inc.cmake#L505)把 Valve HRTF 绑定到 Linux64 的可选库。当前 ARM64 构建未见这个定义。[源码](../../Kisak-Strike/engine/audio/private/snd_wave_source.cpp#L3475)仍保留旧缓存命令，也有[异步读取逻辑](../../Kisak-Strike/engine/audio/private/snd_wave_data.cpp#L94)。不能仅凭已有音频输出推断空间音频、缓存策略和遮挡行为一致。
-4. **MP5-SD。** [名称映射](../../Kisak-Strike/game/shared/cstrike15/cs_weapon_parse.cpp#L83)指向 MP5NAVY，底层仍注册[旧实体名](../../Kisak-Strike/game/shared/cstrike15/weapon_csbasegun.cpp#L63)。完整性需要通过装备槽互换、购买、掉落和拾取来确认。
-5. **联网。** [排队发包线程](../../Kisak-Strike/engine/net_ws_queued_packet_sender.cpp#L17)和[并行快照路径](../../Kisak-Strike/engine/sv_main.cpp#L2125)已存在。配置名称变化只能用来找检查入口，不能据此判定具体算法是否缺失。
+1. **半场经济。** 竞技配置（`game/csgo/cfg/gamemode_competitive.cfg#L25`）已写入 `mp_starting_losses 1`。[规则初始化](../../src/game/shared/cstrike15/cs_gamerules.cpp#L7895)把两队连败数清零，[基础金额](../../src/game/shared/cstrike15/cs_gamerules.cpp#L14749)默认 1400。未找到该变量的注册。实测应控制击杀、下包与剩余资金，分开检查开局和换边。
+2. **霰弹枪。** [共享开火逻辑](../../src/game/shared/cstrike15/fx_cs_shared.cpp#L461)按每颗弹丸随机取半径和角度，未找到 `weapon_accuracy_shotgun_spread_patterns`。建议固定武器、距离、姿态和弹序，比较多次弹着点分布。
+3. **声音。** [构建条件](../../src/engine/engine_inc.cmake#L505)把 Valve HRTF 绑定到 Linux64 的可选库。当前 ARM64 构建未见这个定义。[源码](../../src/engine/audio/private/snd_wave_source.cpp#L3475)仍保留旧缓存命令，也有[异步读取逻辑](../../src/engine/audio/private/snd_wave_data.cpp#L94)。不能仅凭已有音频输出推断空间音频、缓存策略和遮挡行为一致。
+4. **MP5-SD。** [名称映射](../../src/game/shared/cstrike15/cs_weapon_parse.cpp#L83)指向 MP5NAVY，底层仍注册[旧实体名](../../src/game/shared/cstrike15/weapon_csbasegun.cpp#L63)。完整性需要通过装备槽互换、购买、掉落和拾取来确认。
+5. **联网。** [排队发包线程](../../src/engine/net_ws_queued_packet_sender.cpp#L17)和[并行快照路径](../../src/engine/sv_main.cpp#L2125)已存在。配置名称变化只能用来找检查入口，不能据此判定具体算法是否缺失。
 
 ## 一键统计与数据范围
 

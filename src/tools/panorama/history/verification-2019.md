@@ -67,7 +67,7 @@
 
 ## 复现
 
-按[基础模式说明](../PRACTICE.md)准备客户端与本地资源。从仓库根目录顺序运行，最后一项需要按[首批复测命令](../PORT-2019.md#复测)生成的 GOTV 录像。测试产物保留在各场景输出目录，含 `trace.dem`、`console.log`、HTTP 的 `posts.json` 或相机截图。
+按[基础模式说明](../PRACTICE.md)准备客户端与本地资源。在 MacStrike 的 `src/` 目录下顺序运行，最后一项需要按[首批复测命令](../PORT-2019.md#复测)生成的 GOTV 录像。测试产物保留在各场景输出目录，含 `trace.dem`、`console.log`、HTTP 的 `posts.json` 或相机截图。
 
 ```sh
 py=build-client-arm64/pano-tools/bin/python
