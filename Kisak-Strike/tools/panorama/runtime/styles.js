@@ -30,16 +30,19 @@ const Styles = (() => {
                          (_,s)=>image(s)?'url("'+image(s)+'")':'none');
     }
     function rule(k,value) {
-        let v=resolve(value.trim());
+        let v=resolve(value.trim()).replace(/(fill-parent-flow|height-percentage|width-percentage)\s+\(/,'$1(');
         const vs=v.toLowerCase(), parts=v.split(/\s+/);
         if(v.startsWith('gradient('))return 'background-image:'+gradient(v);
+        if(v==='100%' && (k==='width'||k==='height'))return k+':100%;--fit-'+k+':1';
         if(v==='fit-children')v='max-content';
         if(v.startsWith('fill-parent-flow('))return k+':100%;flex-basis:0px;flex-grow:'+(parseFloat(v.slice(17))||1);
         if(v.startsWith('height-percentage(')||v.startsWith('width-percentage('))return 'aspect-ratio:'+(k==='width'?parseFloat(v.split('(')[1])/100:100/parseFloat(v.split('(')[1]));
         switch(k) {
         case 'horizontal-align': return 'justify-self:'+axes[vs]+';--across:'+axes[vs];
         case 'vertical-align': return 'align-self:'+axes[vs]+';--down:'+axes[vs];
-        case 'flow-children': return flow[vs]?'display:flex;flex-direction:'+flow[vs]+';--flow:'+vs:'display:grid;--flow:none';
+        case 'flow-children':
+            if(vs.endsWith('-wrap'))return rule(k,vs.slice(0,-5))+';flex-wrap:wrap;align-content:flex-start';
+            return flow[vs]?'display:flex;flex-direction:'+flow[vs]+';--flow:'+vs:'display:grid;--flow:none';
         case 'align':return rule('horizontal-align',parts[0])+';'+rule('vertical-align',parts[1]);
         case 'position':return '--x:'+parts[0]+';--y:'+(parts[1]||0);
         case 'brightness':return 'filter:brightness('+v+')';
@@ -104,5 +107,5 @@ const Styles = (() => {
             if(!direction && p.dataset.flow)delete p.dataset.flow;
         });
     }
-    return {image,include,declarations,layout};
+    return {resolve,image,include,declarations,layout};
 })();
