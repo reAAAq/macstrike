@@ -12,6 +12,10 @@ static ConVar rocket_hud_panorama( "rocket_hud_panorama", "4", FCVAR_NONE,
 static ConVar rocket_hud_panorama_scale( "rocket_hud_panorama_scale", "1", FCVAR_NONE,
     "Scale the converted panels relative to the 1080p design.", true, 0.5f, true, 1.5f );
 #ifndef INCLUDE_SCALEFORM
+static ConVar safezonex( "safezonex", "1", FCVAR_ARCHIVE, "Fraction of screen width available to the HUD",
+    true, .85f, true, 1.f );
+static ConVar safezoney( "safezoney", "1", FCVAR_ARCHIVE, "Fraction of screen height available to the HUD",
+    true, .85f, true, 1.f );
 static ConVar hud_scaling( "hud_scaling", "0.85", FCVAR_ARCHIVE, "Scales HUD elements",
     true, 0.5f, true, 0.95f );
 #endif
@@ -144,6 +148,36 @@ void LevelArtwork( Rml::ElementDocument *doc )
         image->SetAttribute( "src", name );
 }
 
+// Match the centered rectangle in popup_hud_edge_positions.xml. Only
+// edge-anchored panels opt in, leaving the crosshair and damage origin fixed.
+static void ApplySafeZone( Rml::ElementDocument *doc )
+{
+#ifndef INCLUDE_SCALEFORM
+    if( auto *area = doc->GetElementById( "hud-safe-zone" ) )
+    {
+        float width = 100 * safezonex.GetFloat(), height = 100 * safezoney.GetFloat();
+        auto percent = []( float n ) { return Rml::Property( n, Rml::Property::PERCENT ); };
+        area->SetProperty( Rml::PropertyId::Left, percent( (100 - width) * .5f ) );
+        area->SetProperty( Rml::PropertyId::Top, percent( (100 - height) * .5f ) );
+        area->SetProperty( Rml::PropertyId::Width, percent( width ) );
+        area->SetProperty( Rml::PropertyId::Height, percent( height ) );
+    }
+#endif
+}
+
+void SyncSafeZone()
+{
+#ifndef INCLUDE_SCALEFORM
+    static float x, y;
+    if( x == safezonex.GetFloat() && y == safezoney.GetFloat() ) return;
+    x = safezonex.GetFloat();
+    y = safezoney.GetFloat();
+    auto *ctx = RocketUI()->AccessHudContext();
+    for( int i = 0; i < ctx->GetNumDocuments(); ++i )
+        ApplySafeZone( ctx->GetDocument( i ) );
+#endif
+}
+
 // Auxiliary documents use their owner's reload callback.
 Rml::ElementDocument *LoadPanel( const char *name, bool requireModel )
 {
@@ -157,6 +191,7 @@ Rml::ElementDocument *LoadPanel( const char *name, bool requireModel )
             if( root && (!requireModel || root->GetDataModel()) )
             {
                 Localize( doc );
+                ApplySafeZone( doc );
                 return doc;
             }
             doc->Close();

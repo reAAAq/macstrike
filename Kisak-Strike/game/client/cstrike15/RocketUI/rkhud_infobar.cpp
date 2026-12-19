@@ -446,6 +446,7 @@ void RkHudInfoBar::UnloadPanels()
 
 void RkHudInfoBar::SyncPanels( bool visible )
 {
+    LegacyUI::SyncSafeZone();
     auto alignUnderRadar = [&]( LegacyUI::Overlay &panel, const char *name, float &top ) {
         const bool opening = !panel.document;
         if( !panel.Sync( name, visible ) )

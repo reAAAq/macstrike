@@ -108,6 +108,9 @@ div, img { position: absolute; }
 .digits { white-space: nowrap; line-height: 1.1; font-effect: shadow(1px 1px #0009); }
 """
         body = ET.SubElement(self.doc, "body")
+        if name in {"hudradar", "hudmoney", "hudgameicons", "hudteamcounter", "hudweaponselection",
+                    "hudhealtharmor", "hudweaponpanel", "huddeathnotice", "hudvoicestatus"}:
+            body = ET.SubElement(body, "div", id="hud-safe-zone", style="width: 100%; height: 100%;")
         self.root = ET.SubElement(body, "div", {"id": name})
         if model:
             self.root.set("data-model", model)

@@ -39,6 +39,7 @@ static const SettingRange options[] = {
     { "snd_mapobjective_volume", 0, 1 }, { "snd_tensecondwarning_volume", 0, 1 },
     { "snd_deathcamera_volume", 0, 1 }, { "snd_mute_losefocus", 0, 1 },
     { "gameinstructor_enable", 0, 1 }, { "con_enable", 0, 1 }, { "cl_hud_color", 0, 11 },
+    { "safezonex", .85f, 1 }, { "safezoney", .85f, 1 },
     { "hud_scaling", .5f, .95f }, { "cl_hud_background_alpha", 0, 1 },
     { "cl_hud_healthammo_style", 0, 1 }, { "cl_hud_bomb_under_radar", 0, 1 },
     { "cl_hud_playercount_pos", 0, 1 }, { "cl_hud_playercount_showcount", 0, 1 },
