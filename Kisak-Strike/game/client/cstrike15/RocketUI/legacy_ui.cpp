@@ -165,16 +165,19 @@ static void ApplySafeZone( Rml::ElementDocument *doc )
 #endif
 }
 
-void SyncSafeZone()
+bool SyncSafeZone()
 {
 #ifndef INCLUDE_SCALEFORM
     static float x, y;
-    if( x == safezonex.GetFloat() && y == safezoney.GetFloat() ) return;
+    if( x == safezonex.GetFloat() && y == safezoney.GetFloat() ) return false;
     x = safezonex.GetFloat();
     y = safezoney.GetFloat();
     auto *ctx = RocketUI()->AccessHudContext();
     for( int i = 0; i < ctx->GetNumDocuments(); ++i )
         ApplySafeZone( ctx->GetDocument( i ) );
+    return true;
+#else
+    return false;
 #endif
 }
 

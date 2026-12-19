@@ -10,7 +10,7 @@ namespace LegacyUI
     bool Enabled();
     bool MatchEnded();
     float Size();
-    void SyncSafeZone();
+    bool SyncSafeZone();
     bool Equipment( const char *weapon, char *path, int size );
     Rml::ElementDocument *Menu( RocketDesinationContext_t context, const char *name, const char *fallback,
                                 LoadDocumentFn load, UnloadDocumentFn unload );

@@ -419,12 +419,22 @@ static void ReserveChatSpace( float size )
         {
             // The stock chat document uses top: 79% and auto margins. A bottom
             // anchor includes those margins and can push the chat over the radar.
-            const float y = 0.79f * RocketUI()->AccessHudContext()->GetDimensions().y - 0.66f * size;
+            float top = .79f;
+            if( chat->m_pInstance->GetElementById( "hudchat" ) )
+            {
+                static ConVarRef safeX( "safezonex" ), safeY( "safezoney" );
+                const float left = 1.f + 50.f * ( 1.f - safeX.GetFloat() );
+                top -= .5f * ( 1.f - safeY.GetFloat() );
+                chat->m_pInstance->SetProperty( Rml::PropertyId::Left, Rml::Property( left, Rml::Property::PERCENT ) );
+            }
+            const float y = top * RocketUI()->AccessHudContext()->GetDimensions().y - 0.66f * size;
             chat->m_pInstance->SetProperty( Rml::PropertyId::Top, Rml::Property( y, Rml::Property::PX ) );
         }
         else
         {
             chat->m_pInstance->RemoveProperty( Rml::PropertyId::Top );
+            if( chat->m_pInstance->GetElementById( "hudchat" ) )
+                chat->m_pInstance->RemoveProperty( Rml::PropertyId::Left );
         }
     }
 }
@@ -446,7 +456,7 @@ void RkHudInfoBar::UnloadPanels()
 
 void RkHudInfoBar::SyncPanels( bool visible )
 {
-    LegacyUI::SyncSafeZone();
+    const bool safeZoneChanged = LegacyUI::SyncSafeZone();
     auto alignUnderRadar = [&]( LegacyUI::Overlay &panel, const char *name, float &top ) {
         const bool opening = !panel.document;
         if( !panel.Sync( name, visible ) )
@@ -515,7 +525,7 @@ void RkHudInfoBar::SyncPanels( bool visible )
     };
     sync( m_healthPanel, 1 );
     sync( m_weaponPanel, 2 );
-    if( (changed & 1) || (m_healthPanel && (size != m_panelSize || visible != m_bVisible)) )
+    if( (changed & 1) || (m_healthPanel && (safeZoneChanged || size != m_panelSize || visible != m_bVisible)) )
         ReserveChatSpace( m_healthPanel ? size : 0 );
 
     // The original rightmost column lists equipment. Leave room for both
