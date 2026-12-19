@@ -53,6 +53,7 @@ class CMetalTexture;
 class CMetalShader;
 class CMetalQuery;
 class CMetalDrawablePrefetch;
+class CMetalDisplayPresenter;
 struct MetalPresentStats;
 struct IDirect3DVertexDeclaration9;
 
@@ -275,6 +276,7 @@ public:
 private:
 	void ConfigurePresentation();
 	std::unique_ptr<CMetalDrawablePrefetch> m_drawablePrefetch;
+	std::unique_ptr<CMetalDisplayPresenter> m_displayPresenter;
 	std::shared_ptr<MetalPresentStats> m_presentStats;
 
 	void InitDefaultD3DStates();

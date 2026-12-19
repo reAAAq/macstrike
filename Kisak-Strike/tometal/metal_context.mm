@@ -25,6 +25,7 @@
 
 #include "metal_context.h"
 #include "metal_present_stats.h"
+#include "metal_display_link.h"
 #include "metal_shader.h"
 
 CMetalContext *g_pMetalContext = nullptr;
@@ -212,7 +213,26 @@ private:
 
 void CMetalContext::ConfigurePresentation()
 {
-	if ( m_metalLayer && !m_presentCfg.bVsync && CommandLine()->FindParm( "-metal_async_present" ) )
+	if ( !m_metalLayer || m_presentCfg.bVsync )
+		return;
+
+	const bool displayLink = CommandLine()->FindParm( "-metal_display_link" ) != 0;
+	if ( displayLink )
+	{
+		const int hz = std::max( 24, std::min( 480, CommandLine()->ParmValue( "-metal_display_hz", 120 ) ) );
+		auto presenter = std::make_unique<CMetalDisplayPresenter>();
+		// Only the independent copy queue follows display sync.
+		m_metalLayer.displaySyncEnabled = YES;
+		if ( presenter->Start( m_metalLayer, hz, m_presentStats ) )
+		{
+			m_displayPresenter = std::move( presenter );
+			Msg( "[ToMetal] CAMetalDisplayLink enabled, requesting %d Hz\n", hz );
+			return;
+		}
+		m_metalLayer.displaySyncEnabled = NO;
+		Warning( "[ToMetal] CAMetalDisplayLink unavailable, using drawable prefetch\n" );
+	}
+	if ( displayLink || CommandLine()->FindParm( "-metal_async_present" ) )
 	{
 		m_drawablePrefetch.reset( new CMetalDrawablePrefetch( m_metalLayer ) );
 		Msg( "[ToMetal] Async presentation enabled (one prefetched drawable)\n" );
@@ -504,6 +524,7 @@ void CMetalContext::Shutdown()
 {
 	@autoreleasepool
 	{
+		m_displayPresenter.reset();
 		m_drawablePrefetch.reset();
 		FlushCommandBuffer( true );
 
@@ -567,6 +588,7 @@ bool CMetalContext::Reset( const MetalPresentConfig &cfg )
 	@autoreleasepool
 	{
 		// Discard any prefetched drawable before resizing or changing layers.
+		m_displayPresenter.reset();
 		m_drawablePrefetch.reset();
 		FlushCommandBuffer( true );
 		ReclaimRetiredBuffers();
@@ -869,7 +891,7 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 		EndRenderPass();
 
 		// Sync VSync mode dynamically if changed
-		if ( m_metalLayer && [m_metalLayer respondsToSelector:@selector(setDisplaySyncEnabled:)] )
+		if ( !m_displayPresenter && m_metalLayer && [m_metalLayer respondsToSelector:@selector(setDisplaySyncEnabled:)] )
 		{
 			BOOL wantSync = m_presentCfg.bVsync ? YES : NO;
 			if ( m_metalLayer.displaySyncEnabled != wantSync )
@@ -886,7 +908,7 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 		// buffer. Even a frame without a drawable must reach the GPU and signal
 		// its frame slot before we reuse the ring buffer.
 		id<MTLCommandBuffer> scene = m_currentCmdBuf;
-		if ( !m_drawablePrefetch && scene )
+		if ( !m_displayPresenter && !m_drawablePrefetch && scene )
 		{
 			m_currentCmdBuf = nil;
 			[scene addCompletedHandler:^( id<MTLCommandBuffer> _Nonnull completed ) {
@@ -898,16 +920,21 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 			[scene commit];
 		}
 		double start = m_collectStats ? Plat_FloatTime() : 0;
-		id<CAMetalDrawable> drawable = m_drawablePrefetch ? m_drawablePrefetch->TryTake() : [m_metalLayer nextDrawable];
+		id<CAMetalDrawable> drawable = nil;
+		if ( !m_displayPresenter )
+			drawable = m_drawablePrefetch ? m_drawablePrefetch->TryTake() : [m_metalLayer nextDrawable];
 		if ( m_collectStats )
 			m_drawableWaitMs += ( Plat_FloatTime() - start ) * 1000;
 		id<MTLCommandBuffer> cmd = EnsureCommandBuffer();
 
-		if ( drawable && cmd )
+		// Hand off an immutable snapshot. Never pass the D3D back buffer
+		// to the display queue, since the next scene can overwrite it.
+		id<MTLTexture> dstTex = ( m_displayPresenter && cmd )
+			? m_displayPresenter->AcquireTarget( cmd, m_nCurrentFrameId ) : drawable.texture;
+		if ( dstTex && cmd )
 		{
 			uint32_t srcW = 0, srcH = 0;
 			id<MTLTexture> srcTex = ToMetal_UnwrapBackBufferTexture( pBackBufferTex, &srcW, &srcH );
-			id<MTLTexture> dstTex = drawable.texture;
 			const uint32_t dstW = (uint32_t)dstTex.width;
 			const uint32_t dstH = (uint32_t)dstTex.height;
 
@@ -943,8 +970,11 @@ void CMetalContext::Present( CMetalTexture *pBackBufferTex )
 				[enc endEncoding];
 			}
 
-			MetalPresentStats::Track( m_presentStats, drawable, m_nCurrentFrameId );
-			[cmd presentDrawable:drawable];
+			if ( drawable )
+			{
+				MetalPresentStats::Track( m_presentStats, drawable, m_nCurrentFrameId );
+				[cmd presentDrawable:drawable];
+			}
 		}
 
 		dispatch_semaphore_t sem = (__bridge dispatch_semaphore_t)m_frameSemaphore;
