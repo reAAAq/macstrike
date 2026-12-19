@@ -10,6 +10,8 @@ const Game = (()=>{
     const name=id=>player(id)?.name||'';
     const model=t=>'models/player/custom_player/legacy/'+(t==='ct'?'ctm_sas':'tm_phoenix')+'.mdl';
     const settings={...state.cvars,...state.settings,player_botdifflast_s:'3', ui_playsettings_custom_preset:'mg_de_dust2',ui_playsettings_mode_listen:'casual',ui_playsettings_onboarding_poll:'1',
+        // GameModeFlags in the shipped play menu: long competitive and classic deathmatch.
+        ui_playsettings_flags_listen_competitive:'16',ui_playsettings_flags_listen_deathmatch:'32',
         ui_playsettings_maps_listen_casual:'mg_de_dust2',ui_playsettings_launch_warmup_map_name:'de_dust2',
         ui_playsettings_mode_official_v20:'casual',ui_playsettings_btn_play_state:'listen',ui_vanitysetting_team:'ct',ui_vanitysetting_loadoutslot_ct:'rifle1',
         ui_vanitysetting_loadoutslot_t:'rifle1',ui_mainmenu_bkgnd_movie:'anubis'};
