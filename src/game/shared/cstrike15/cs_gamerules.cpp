@@ -633,6 +633,7 @@ BEGIN_NETWORK_TABLE_NOBASE( CCSGameRules, DT_CSGameRules )
         RecvPropBool( RECVINFO( m_bMapHasRescueZone ) ),
         RecvPropBool( RECVINFO( m_bMapHasBuyZone ) ),
 		RecvPropBool( RECVINFO( m_bIsQueuedMatchmaking ) ),
+		RecvPropInt( RECVINFO( m_nQueuedMatchmakingMode ) ),
 		RecvPropBool( RECVINFO( m_bIsValveDS ) ),
 		RecvPropBool( RECVINFO( m_bIsQuestEligible ) ),
         RecvPropBool( RECVINFO( m_bLogoMap ) ),
@@ -727,6 +728,7 @@ BEGIN_NETWORK_TABLE_NOBASE( CCSGameRules, DT_CSGameRules )
         SendPropBool( SENDINFO( m_bMapHasRescueZone ) ),
         SendPropBool( SENDINFO( m_bMapHasBuyZone ) ),
 		SendPropBool( SENDINFO( m_bIsQueuedMatchmaking ) ),
+		SendPropInt( SENDINFO( m_nQueuedMatchmakingMode ), 4, SPROP_UNSIGNED ),
 		SendPropBool( SENDINFO( m_bIsValveDS ) ),
 		SendPropBool( SENDINFO( m_bIsQuestEligible ) ),
         SendPropBool( SENDINFO( m_bLogoMap ) ),
@@ -3928,6 +3930,7 @@ ConVar cl_autohelp(
 		// Configure QMM settings
 		m_bIsQuestEligible = IsQuestEligible();
 		m_bIsQueuedMatchmaking = IsQueuedMatchmaking();
+		m_nQueuedMatchmakingMode = m_bIsQueuedMatchmaking ? g_pGameTypes->GetCurrentGameMode() : 0;
 		m_bIsValveDS = IsValveDS();
 		m_pQueuedMatchmakingReservationString = NULL;
 		m_eQueuedMatchmakingRematchState = k_EQueuedMatchmakingRematchState_MatchInProgress;

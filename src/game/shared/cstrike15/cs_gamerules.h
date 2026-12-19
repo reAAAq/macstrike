@@ -636,6 +636,7 @@ private:
 	CNetworkVar( bool, m_bMapHasRescueZone );
 	CNetworkVar( bool, m_bMapHasBuyZone );	
 	CNetworkVar( bool, m_bIsQueuedMatchmaking );	
+	CNetworkVar( int, m_nQueuedMatchmakingMode );
 	CNetworkVar( bool, m_bIsValveDS );
 	CNetworkVar( bool, m_bLogoMap );		 // If there's an info_player_logo entity, then it's a logo map.
 	CNetworkVar( int,  m_iNumGunGameProgressiveWeaponsCT );	// total number of CT gun game progressive weapons
