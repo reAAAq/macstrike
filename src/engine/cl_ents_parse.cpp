@@ -320,6 +320,12 @@ void CL_CopyNewEntity(
 
 	// Delete the entity.
 	ClientClass *pClass = GetBaseLocalClient().m_pServerClasses[iClass].m_pClientClass;
+	if ( !pClass )
+	{
+		Host_Error( "CL_CopyNewEntity: missing client class %s (%d).\n",
+			GetBaseLocalClient().m_pServerClasses[iClass].m_ClassName, iClass );
+		return;
+	}
 	bool bNew = false;
 	if ( ent )
 	{

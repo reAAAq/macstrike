@@ -535,7 +535,14 @@ bool RecvTable_RecvClassInfos( const CSVCMsg_SendTable& msg, int nDemoProtocol )
 	if ( !pSendTable )
 		return false;
 
-	bool ret = DataTable_SetupReceiveTableFromSendTable( pSendTable, msg.needs_decoder() );
+	// A demo carries the server's full class list, including modes the
+	// recording never uses. Keep these tables for hierarchy resolution,
+	// but only build decoders for classes the client can instantiate.
+	// Live SVCMsg_SendTable passes zero and retains strict validation.
+	bool needsDecoder = msg.needs_decoder();
+	if ( nDemoProtocol > 0 && needsDecoder && !FindRecvTable( pSendTable->GetName() ) )
+		needsDecoder = false;
+	bool ret = DataTable_SetupReceiveTableFromSendTable( pSendTable, needsDecoder );
 
 	RecvTable_FreeSendTable( pSendTable );
 
