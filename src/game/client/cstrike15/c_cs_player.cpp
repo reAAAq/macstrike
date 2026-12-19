@@ -1451,6 +1451,27 @@ bool __MsgFunc_ReloadEffect( const CCSUsrMsg_ReloadEffect &msg )
 }
 USER_MESSAGE_REGISTER( ReloadEffect );
 
+// Unlike the older ReloadEffect animation, each 2020 WeaponSound message
+// already names one timed event, including the origin outside the PVS.
+static bool __MsgFunc_WeaponSound( const CCSUsrMsg_WeaponSound &msg )
+{
+	const int index = msg.entidx();
+	if ( index <= 0 || index > gpGlobals->maxClients || msg.sound().empty() ||
+		!msg.has_origin_x() || !msg.has_origin_y() || !msg.has_origin_z() )
+		return true;
+
+	Vector origin( msg.origin_x(), msg.origin_y(), msg.origin_z() );
+	CSoundParameters sound;
+	if ( !origin.IsValid() || !IsFinite( msg.timestamp() ) ||
+		!C_BaseEntity::GetParametersForSound( msg.sound().c_str(), sound, NULL ) )
+		return true;
+
+	CLocalPlayerFilter filter;
+	C_BaseEntity::EmitSound( filter, index, msg.sound().c_str(), &origin, msg.timestamp() );
+	return true;
+}
+USER_MESSAGE_REGISTER( WeaponSound );
+
 BEGIN_RECV_TABLE_NOBASE( C_CSPlayer, DT_CSLocalPlayerExclusive )
 
 	// DEPRECATED; redundant origin positions. Kept for backwards demo compatible.
