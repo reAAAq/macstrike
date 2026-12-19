@@ -38,6 +38,8 @@ static ISteamHTTP *s_pSteamHTTP = NULL;
 
 ConVar tv_broadcast_keyframe_interval( "tv_broadcast_keyframe_interval", "3", FCVAR_RELEASE, "The frequency, in seconds, of sending keyframes and delta fragments to the broadcast relay server" );
 ConVar tv_broadcast_startup_resend_interval( "tv_broadcast_startup_resend_interval", "10", FCVAR_RELEASE, "The interval, in seconds, of re-sending startup data to the broadcast relay server (useful in case relay crashes, restarts or startup data http request fails)" );
+static ConVar tv_broadcast_server_info_message_size_kb( "tv_broadcast_server_info_message_size_kb", "512", FCVAR_RELEASE,
+	"Buffer size in KiB for the broadcast server info and string table baselines.", true, 256, true, 16384 );
 ConVar tv_broadcast_max_requests( "tv_broadcast_max_requests", "20", FCVAR_RELEASE, "Max number of broadcast http requests in flight. If there is a network issue, the requests may start piling up, degrading server performance. If more than the specified number of requests are in flight, the new requests are dropped." );
 ConVar tv_broadcast_drop_fragments( "tv_broadcast_drop_fragments", "0", FCVAR_RELEASE | FCVAR_HIDDEN, "Drop every Nth fragment" );
 ConVar tv_broadcast_terminate( "tv_broadcast_terminate", "1", FCVAR_RELEASE | FCVAR_HIDDEN, "Terminate every broadcast with a stop command" );
@@ -162,7 +164,8 @@ void CHLTVBroadcast::StopRecording( )
 void CHLTVBroadcast::WriteServerInfo( CMemoryStream &stream )
 {
 	stream.WriteCmdHeader( dem_signon, GetRecordingTick(), 0 );
-	CInStreamMsgWithSize msg( stream, "CHLTVBroadcast::WriteServerInfo" );
+	CInStreamMsgWithSize msg( stream, "CHLTVBroadcast::WriteServerInfo",
+		tv_broadcast_server_info_message_size_kb.GetInt() * 1024u );
 
 	// on the master demos are using sv object, on relays hltv
 	CBaseServer *pServer = m_pHltvServer->IsMasterProxy()?(CBaseServer*)(&sv):(CBaseServer*)(m_pHltvServer);
