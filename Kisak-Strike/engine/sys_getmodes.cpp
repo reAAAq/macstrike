@@ -1412,7 +1412,11 @@ void CVideoMode_Common::AdjustWindow( int nWidth, int nHeight, int nBPP, bool bW
 	// information, and so it thinks everything worked great. We need to get the resolution of the desktop
 	// back from the firehose, and calling into the material system from sdlmgr would insert a dependency
 	// on materialsystem into every dll we build (since sdlmgr lives in appframework).
-	if ( IsOSX() && !bWindowed && !bNoWindowBorder )
+	// Desktop fullscreen intentionally keeps the screen mode independent of
+	// the render size. Retrying it also rewrites the live launcher arguments.
+	const bool desktopFullscreen = CommandLine()->FindParm( "-noexclusivefs" ) &&
+		!CommandLine()->FindParm( "-exclusivefs" );
+	if ( IsOSX() && !bWindowed && !bNoWindowBorder && !desktopFullscreen )
 	{
 		// Did we set the size correctly?
 		materials->GetDisplayMode( vidMode );
