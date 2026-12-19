@@ -701,6 +701,9 @@ public:
 
 	CNetworkVar( bool,  m_bBombDropped );
 	CNetworkVar( bool,	m_bBombPlanted );
+	// Per-team loss bonus levels for the next round, including pistol credit.
+	CNetworkVar( int, m_iNumConsecutiveCTLoses );
+	CNetworkVar( int, m_iNumConsecutiveTerroristLoses );
 	CNetworkVar( int, m_iRoundWinStatus );	// 1 == CT's won last round, 2 == Terrorists did, 3 == Draw, no winner	
 	CNetworkVar( int, m_eRoundWinReason );	// see: e_RoundEndReason
 	CNetworkVar( bool, m_bTCantBuy );			// Who can and can't buy.
@@ -1352,8 +1355,6 @@ public:
 	int m_iAccountTerrorist;
 	int m_iAccountCT;
 
-	int m_iNumConsecutiveCTLoses;		//SupraFiend: the number of rounds the CTs have lost in a row.
-	int m_iNumConsecutiveTerroristLoses;//SupraFiend: the number of rounds the Terrorists have lost in a row.
 
 	int m_iSpawnPointCount_Terrorist;		// Number of Terrorist spawn points
 	int m_iSpawnPointCount_CT;				// Number of CT spawn points
@@ -1361,7 +1362,7 @@ public:
 	int m_iMaxNumTerrorists;
 	int m_iMaxNumCTs;
 
-	int m_iLoserBonus;			// SupraFiend: the amount of money the losing team gets. This scales up as they lose more rounds in a row
+	int m_iPreviousWinner;	// Tracks consecutive wins for mp_consecutive_loss_aversion 2.
 	float m_tmNextPeriodicThink;
 	
 	bool m_bVoiceWonMatchBragFired;

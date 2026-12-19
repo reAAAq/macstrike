@@ -631,6 +631,8 @@ BEGIN_NETWORK_TABLE_NOBASE( CCSGameRules, DT_CSGameRules )
         RecvPropInt( RECVINFO( m_iSpectatorSlotCount ) ),
         RecvPropBool( RECVINFO( m_bBombDropped ) ),
         RecvPropBool( RECVINFO( m_bBombPlanted ) ),
+        RecvPropInt( RECVINFO( m_iNumConsecutiveCTLoses ) ),
+        RecvPropInt( RECVINFO( m_iNumConsecutiveTerroristLoses ) ),
         RecvPropInt( RECVINFO( m_iRoundWinStatus ) ),
 		RecvPropInt( RECVINFO( m_eRoundWinReason ) ),
 		RecvPropFloat( RECVINFO( m_flDMBonusStartTime ) ),
@@ -721,6 +723,8 @@ BEGIN_NETWORK_TABLE_NOBASE( CCSGameRules, DT_CSGameRules )
         SendPropInt( SENDINFO( m_iSpectatorSlotCount ) ),
         SendPropBool( SENDINFO( m_bBombDropped ) ),
         SendPropBool( SENDINFO( m_bBombPlanted ) ),
+        SendPropInt( SENDINFO( m_iNumConsecutiveCTLoses ), 8, SPROP_UNSIGNED ),
+        SendPropInt( SENDINFO( m_iNumConsecutiveTerroristLoses ), 8, SPROP_UNSIGNED ),
         SendPropInt( SENDINFO( m_iRoundWinStatus ) ),
 		SendPropInt( SENDINFO( m_eRoundWinReason ) ),
 		SendPropFloat( SENDINFO( m_flDMBonusStartTime ) ),
@@ -1694,6 +1698,9 @@ ConVar mp_do_warmup_offine(
 
 ConVar mp_starting_losses( "mp_starting_losses", "0", FCVAR_REPLICATED | FCVAR_RELEASE,
 	"Initial loss bonus level for both teams at the start of a half.", true, 0, true, 255 );
+
+ConVar mp_consecutive_loss_aversion( "mp_consecutive_loss_aversion", "1", FCVAR_REPLICATED | FCVAR_RELEASE,
+	"On a win: 0 resets loss credit, 1 drops one level, 2 drops one only after consecutive wins.", true, 0, true, 2 );
 
 ConVar mp_consecutive_loss_max( "mp_consecutive_loss_max", "4", FCVAR_REPLICATED | FCVAR_RELEASE,
 	"Highest loss bonus level.", true, 0, true, 255 );
@@ -3859,7 +3866,7 @@ ConVar cl_autohelp(
 
 		m_bVoiceWonMatchBragFired = false;
 
-		m_iLoserBonus = 0;
+		m_iPreviousWinner = WINNER_NONE;
 
 		m_iHostagesRescued = 0;
 		m_iHostagesTouched = 0;
@@ -7521,29 +7528,30 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
 			}
 		}
 
-        // Pay the losing team at its pre-round level. Both teams can start
-        // a half with credit, so the winner's previous level is irrelevant.
+        // Pay the pre-round level before incrementing. Wins reduce the
+        // capped counter, even after a losing streak longer than the cap.
         if ( m_iRoundWinStatus == WINNER_TER || m_iRoundWinStatus == WINNER_CT )
         {
             const bool bTerroristsWon = m_iRoundWinStatus == WINNER_TER;
             const int nCap = mp_consecutive_loss_max.GetInt();
-            const int nLevel = clamp( bTerroristsWon ? m_iNumConsecutiveCTLoses : m_iNumConsecutiveTerroristLoses, 0, nCap );
-            m_iLoserBonus = TeamCashAwardValue( TeamCashAward::LOSER_BONUS )
-                + nLevel * TeamCashAwardValue( TeamCashAward::LOSER_BONUS_CONSECUTIVE_ROUNDS );
-            m_iNumConsecutiveCTLoses = bTerroristsWon ? MIN( nLevel + 1, nCap ) : 0;
-            m_iNumConsecutiveTerroristLoses = bTerroristsWon ? 0 : MIN( nLevel + 1, nCap );
-        }
+            const int nCT = clamp( m_iNumConsecutiveCTLoses.Get(), 0, nCap );
+            const int nT = clamp( m_iNumConsecutiveTerroristLoses.Get(), 0, nCap );
+            const int nLost = bTerroristsWon ? nCT : nT;
+            int nWon = bTerroristsWon ? nT : nCT;
+            const int nBonus = TeamCashAwardValue( TeamCashAward::LOSER_BONUS )
+                + nLost * TeamCashAwardValue( TeamCashAward::LOSER_BONUS_CONSECUTIVE_ROUNDS );
 
-        // assign the wining and losing bonuses
-        if (m_iRoundWinStatus == WINNER_TER) // terrorists won
-        {
-            AddTeamAccount( TEAM_TERRORIST, TeamCashAward::HOSTAGE_ALIVE, iRescuedHostageBonus );
-            AddTeamAccount( TEAM_CT, TeamCashAward::LOSER_BONUS, m_iLoserBonus );
-        }
-        else if (m_iRoundWinStatus == WINNER_CT) // CT Won
-        {
-            AddTeamAccount( TEAM_CT, TeamCashAward::HOSTAGE_ALIVE, iRescuedHostageBonus);
-			AddTeamAccount( TEAM_TERRORIST, TeamCashAward::LOSER_BONUS, m_iLoserBonus );
+            const int nAversion = mp_consecutive_loss_aversion.GetInt();
+            if ( nAversion == 0 )
+                nWon = 0;
+            else if ( nAversion == 1 || m_iPreviousWinner == m_iRoundWinStatus )
+                nWon = MAX( 0, nWon - 1 );
+
+            m_iPreviousWinner = m_iRoundWinStatus;
+            m_iNumConsecutiveCTLoses = bTerroristsWon ? MIN( nLost + 1, nCap ) : nWon;
+            m_iNumConsecutiveTerroristLoses = bTerroristsWon ? nWon : MIN( nLost + 1, nCap );
+            AddTeamAccount( bTerroristsWon ? TEAM_TERRORIST : TEAM_CT, TeamCashAward::HOSTAGE_ALIVE, iRescuedHostageBonus );
+            AddTeamAccount( bTerroristsWon ? TEAM_CT : TEAM_TERRORIST, TeamCashAward::LOSER_BONUS, nBonus );
         }
 
         //Update CT account based on number of hostages rescued
@@ -7897,7 +7905,7 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
             m_iAccountTerrorist = m_iAccountCT = 0; //No extra cash!.
 
             //We are starting fresh. So it's like no one has ever won or lost.
-            m_iLoserBonus					= TeamCashAwardValue( TeamCashAward::LOSER_BONUS );
+            m_iPreviousWinner = WINNER_NONE;
 
 		}
 
@@ -8730,7 +8738,7 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
 
             m_iNumConsecutiveTerroristLoses	= InitialLossCount();
             m_iNumConsecutiveCTLoses = InitialLossCount();
-            m_iLoserBonus = TeamCashAwardValue( TeamCashAward::LOSER_BONUS );
+            m_iPreviousWinner = WINNER_NONE;
         }	
 
         if ( !IsPlayingTraining() )
@@ -12886,7 +12894,7 @@ void ServerThinkReplayUploader()
 			m_iAccountTerrorist = bResetPlayerAccounts ? 0 : kvSaveFile->GetInt( "History/ExtraAccountTerrorist" );
 			m_iAccountCT = bResetPlayerAccounts ? 0 : kvSaveFile->GetInt( "History/ExtraAccountCT" );
 
-			m_iLoserBonus					= bResetPlayerAccounts ? TeamCashAwardValue( TeamCashAward::LOSER_BONUS ) : kvSaveFile->GetInt( "History/LoserBonus" );
+			m_iPreviousWinner = bResetPlayerAccounts ? WINNER_NONE : kvSaveFile->GetInt( "History/PreviousWinner", WINNER_NONE );
 
 			// Reset hostage spawn indices
 			m_arrSelectedHostageSpawnIndices.RemoveAll();
