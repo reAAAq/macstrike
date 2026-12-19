@@ -4,6 +4,7 @@
 //
 // $NoKeywords: $
 //=============================================================================//
+#include <vector>
 #include "host.h"
 #include "sysexternal.h"
 #include "networkstringtable.h"
@@ -1611,11 +1612,34 @@ void CNetworkStringTable::WriteStringTable( bf_write& buf )
 	}
 }
 
-bool CNetworkStringTable::ReadStringTable( bf_read& buf )
+bool CNetworkStringTable::ReadStringTable( bf_read& buf, bool namesOnly )
 {
+	int numstrings = buf.ReadWord();
+	if ( buf.IsOverflowed() || numstrings > GetMaxStrings() )
+		return false;
+
+	// Some POV recorders omit every payload in dem_stringtables. Retain
+	// signon data only for entries whose name and index both still match.
+	std::vector<std::vector<byte>> saved;
+	if ( namesOnly )
+	{
+		bf_read probe = buf;
+		saved.resize( MIN( GetNumStrings(), numstrings ) );
+		for ( int i = 0; i < (int)saved.size(); ++i )
+		{
+			char name[4096];
+			if ( !probe.ReadString( name, sizeof( name ) ) || probe.ReadOneBit() )
+				return false;
+			if ( V_strcmp( GetString( i ), name ) )
+				continue;
+			int size = 0;
+			const byte *data = static_cast<const byte *>( GetStringUserData( i, &size ) );
+			if ( data && size > 0 )
+				saved[i].assign( data, data + size );
+		}
+	}
 	DeleteAllStrings();
 
-	int numstrings = buf.ReadWord();
 	for ( int i = 0 ; i < numstrings; i++ )
 	{
 		char stringname[4096];
@@ -1640,6 +1664,10 @@ bool CNetworkStringTable::ReadStringTable( bf_read& buf )
 
 			Assert( buf.GetNumBytesLeft() > 10 );
 			
+		}
+		else if ( i < (int)saved.size() && !saved[i].empty() )
+		{
+			AddString( true, stringname, (int)saved[i].size(), saved[i].data() );
 		}
 		else
 		{
@@ -2015,8 +2043,40 @@ void CNetworkStringTableContainer::WriteStringTables( bf_write& buf )
 	}
 }
 
+// Check the complete demo snapshot before borrowing any signon data.
+// A single present payload signifies an ordinary replacement snapshot.
+static bool DemoHasNamesOnly( bf_read probe )
+{
+	bool hasRules = false;
+	int tables = probe.ReadByte();
+	for ( int t = 0; t < tables; ++t )
+	{
+		char name[4096];
+		if ( !probe.ReadString( name, sizeof( name ) ) )
+			return false;
+		const bool rules = !V_stricmp( name, "GameRulesCreation" );
+		for ( int side = 0; side < 2; ++side )
+		{
+			if ( side && !probe.ReadOneBit() )
+				break;
+			int count = probe.ReadWord();
+			for ( int i = 0; i < count; ++i )
+			{
+				if ( !probe.ReadString( name, sizeof( name ) ) || probe.ReadOneBit() )
+					return false;
+				if ( rules && !side && i == 0 && !V_strcmp( name, "classname" ) )
+					hasRules = true;
+			}
+		}
+	}
+	return hasRules && !probe.IsOverflowed();
+}
+
 bool CNetworkStringTableContainer::ReadStringTables( bf_read& buf )
 {
+	const bool namesOnly = DemoHasNamesOnly( buf );
+	if ( namesOnly )
+		DevMsg( "Demo string tables: preserving matching signon payloads\n" );
 	int numTables = buf.ReadByte();
 	for ( int i = 0 ; i < numTables; i++ )
 	{
@@ -2028,7 +2088,7 @@ bool CNetworkStringTableContainer::ReadStringTables( bf_read& buf )
 		Assert( table );
 
 		// Now read the data for the table
-		if ( !table->ReadStringTable( buf ) )
+		if ( !table || !table->ReadStringTable( buf, namesOnly ) )
 		{
 			Host_Error( "Error reading string table %s\n", tablename );
 		}

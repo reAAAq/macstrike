@@ -108,7 +108,7 @@ public:
 	void			CopyStringTable(CNetworkStringTable * table);
 	// buffer IO
 	void			WriteStringTable( bf_write& buf );
-	bool			ReadStringTable( bf_read& buf );
+	bool			ReadStringTable( bf_read& buf, bool namesOnly );
 
 	bool			WriteBaselines( CSVCMsg_CreateStringTable_t &msg );
 
