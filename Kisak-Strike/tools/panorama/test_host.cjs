@@ -57,13 +57,21 @@ async function exercise(browser,site,width,language,aspect) {
     await click('MainMenuNavBarSettings');
     await page.waitForSelector('#GameSettings.Active');
     const scale=page.locator('input[aria-label="hud_scaling"]');
+    const revision=Number((await messages('refresh')).at(-1).value);
+    await page.evaluate(r=>Controls.readSettings({...Host.state,
+        settings:{...Host.state.settings,hud_scaling:'0.82',cl_hud_color:'5'}},r),revision);
+    assert.equal(await scale.inputValue(),'0.82');
+    assert.equal(await page.locator('select[aria-label="cl_hud_color"]').inputValue(),'5');
     await scale.fill('0.7');
     await scale.press('Escape');
-    assert.equal(await scale.inputValue(),'0.85');
+    assert.equal(await scale.inputValue(),'0.82');
     assert.equal((await messages('setting')).length,0);
     await scale.fill('0.78');
     await scale.press('Enter');
     assert.equal((await messages('setting')).at(-1).number,.78);
+    await page.evaluate(r=>Controls.readSettings({...Host.state,
+        settings:{...Host.state.settings,hud_scaling:'0.82'}},r),revision);
+    assert.equal(await scale.inputValue(),'0.78');
     const reset=page.locator('.SettingsMenuTab.Active #SettingsRestoreKbMouse');
     await reset.click();
     await click('Button1');

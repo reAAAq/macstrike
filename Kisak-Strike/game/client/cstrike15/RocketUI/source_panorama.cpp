@@ -133,6 +133,37 @@ void ReadWeaponStats( State &state )
     }
 }
 
+static void ReadSettings( State &state )
+{
+    // Desktop fullscreen may use a render size smaller than the panel.
+    V_strncpy( state.background, cl_panorama_background.GetString(), sizeof( state.background ) );
+    engine->GetScreenSize( state.width, state.height );
+    const auto &video = materials->GetCurrentConfigForVideoCard();
+    const bool desktop = video.NoWindowBorder() ||
+        ( CommandLine()->FindParm( "-noexclusivefs" ) && !CommandLine()->FindParm( "-exclusivefs" ) );
+    state.displayMode = video.Windowed() ? 0 : ( desktop ? 2 : 1 );
+    state.samples = video.m_nAASamples;
+    state.filtering = Cvar( "mat_forceaniso" );
+    state.vsync = video.WaitForVSync() ? ( video.m_bWantTripleBuffered ? 2 : 1 ) : 0;
+    state.tv = video.m_bGammaTVEnabled;
+    state.motionBlur = video.MotionBlur();
+    // These are the renderer's active levels. Their restart variants
+    // and "auto" choices belong to the video configuration UI.
+    state.shadows = Cvar( "csm_quality_level" );
+    state.textureDetail = Cvar( "gpu_mem_level" );
+    state.effects = Cvar( "cpu_level" );
+    state.shaders = Cvar( "gpu_level" );
+    state.queueMode = Cvar( "mat_queue_mode" );
+    state.fxaa = Cvar( "mat_software_aa_strength" ) > 0;
+    static_assert( ARRAYSIZE( options ) <= ARRAYSIZE( state.settings ), "Too many menu settings" );
+    for( const auto &opt : options )
+    {
+        if( auto *v = cvar->FindVar( opt.name ) )
+            state.settings[state.numSettings++] = { opt.name, v->GetFloat(),
+                clamp( (float)V_atof( v->GetDefault() ), opt.low, opt.high ) };
+    }
+}
+
 bool Show( Page page, const char *level )
 {
     if( !cl_panorama_source.GetBool() || !LegacyUI::Enabled() ||
@@ -147,33 +178,7 @@ bool Show( Page page, const char *level )
     V_strncpy( state.game, engine->GetGameDirectory(), sizeof( state.game ) );
     if( page == Home )
     {
-        // Desktop fullscreen may use a render size smaller than the panel.
-        V_strncpy( state.background, cl_panorama_background.GetString(), sizeof( state.background ) );
-        engine->GetScreenSize( state.width, state.height );
-        const auto &video = materials->GetCurrentConfigForVideoCard();
-        const bool desktop = video.NoWindowBorder() ||
-            ( CommandLine()->FindParm( "-noexclusivefs" ) && !CommandLine()->FindParm( "-exclusivefs" ) );
-        state.displayMode = video.Windowed() ? 0 : ( desktop ? 2 : 1 );
-        state.samples = video.m_nAASamples;
-        state.filtering = Cvar( "mat_forceaniso" );
-        state.vsync = video.WaitForVSync() ? ( video.m_bWantTripleBuffered ? 2 : 1 ) : 0;
-        state.tv = video.m_bGammaTVEnabled;
-        state.motionBlur = video.MotionBlur();
-        // These are the renderer's active levels. Their restart variants
-        // and "auto" choices belong to the video configuration UI.
-        state.shadows = Cvar( "csm_quality_level" );
-        state.textureDetail = Cvar( "gpu_mem_level" );
-        state.effects = Cvar( "cpu_level" );
-        state.shaders = Cvar( "gpu_level" );
-        state.queueMode = Cvar( "mat_queue_mode" );
-        state.fxaa = Cvar( "mat_software_aa_strength" ) > 0;
-        static_assert( ARRAYSIZE( options ) <= ARRAYSIZE( state.settings ), "Too many menu settings" );
-        for( const auto &opt : options )
-        {
-            if( auto *v = cvar->FindVar( opt.name ) )
-                state.settings[state.numSettings++] = { opt.name, v->GetFloat(),
-                    clamp( (float)V_atof( v->GetDefault() ), opt.low, opt.high ) };
-        }
+        ReadSettings( state );
     }
     else if( page == Loading )
     {
@@ -266,6 +271,13 @@ void Frame()
     {
         if( !V_strcmp( a.type, "bindings" ) )
             ReadKeyboardSettings();
+        else if( !V_strcmp( a.type, "refresh" ) )
+        {
+            State current{};
+            current.page = Home;
+            ReadSettings( current );
+            UpdateSettings( current, V_atoi( a.value ) );
+        }
         else if( !V_strcmp( a.type, "save" ) )
         {
             // The packaged script requests a write on every tab switch.

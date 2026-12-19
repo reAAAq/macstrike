@@ -344,6 +344,8 @@ const Host = (() => {
             files.filter(path=>path.startsWith('scripts/common/')).forEach(script);
             files.forEach(script);
             if(node.hasAttribute('onload'))new Function(node.getAttribute('onload'))();
+            if(p.id==='GameSettings')
+                p.styleChanged=()=>inContext(p,SettingsMenuGameSettings.OnCrosshairStyleChange);
         });
         // The home view can be created before engine key bindings are loaded.
         if(p.id==='KeybdMouseSettings')send('bindings','');

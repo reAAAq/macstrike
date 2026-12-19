@@ -41,6 +41,7 @@ namespace SourcePanorama
     bool Present( const State &state );
     void Dismiss( Page page );
     Page Current();
+    void UpdateSettings( const State &state, int revision );
     void UpdateBindings( const KeyBinding *keys, int count );
     void Update( int seconds, int cash );
     bool Poll( Action &action );

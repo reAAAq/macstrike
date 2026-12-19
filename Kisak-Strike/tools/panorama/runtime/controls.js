@@ -5,6 +5,25 @@ function countdown(p,seconds) {
 }
 
 const Controls = {
+    revision:0,
+    requestSettings() {
+        // The home document may be created before config.cfg has run.
+        Host.send('refresh',String(++this.revision));
+    },
+    readSettings(snapshot,revision) {
+        if(revision!==this.revision)return;
+        const {settings,settingDefaults,background,display}=snapshot;
+        Object.assign(Host.state,{settings,settingDefaults,background,display});
+        for(const [key,value] of Object.entries(settings))GameInterfaceAPI.SetSettingString(key,value);
+        const scene=Game.resolveBackground(background);
+        if(scene!==GameInterfaceAPI.GetSettingString('ui_mainmenu_bkgnd_movie')){
+            GameInterfaceAPI.SetSettingString('ui_mainmenu_bkgnd_movie',scene);
+            $.DispatchEvent('CSGOMainInitBackgroundMovie');
+        }
+        for(const row of document.querySelectorAll('p-csgosettingsenumdropdown,p-csgosettingsslider'))
+            row.readSetting?.();
+        document.getElementById('GameSettings')?.styleChanged?.();
+    },
     search(panel,showRecent) {
         const input=document.createElement('input');
         input.type='search';
@@ -82,17 +101,19 @@ const Controls = {
         select.onchange=()=>{
             const value=select.value;
             display(value);
+            ++this.revision;
             GameInterfaceAPI.SetSettingString(key,value);
             $.DispatchEvent('CSGOMainInitBackgroundMovie');
             Host.send('background',value);
         };
-        display(GameInterfaceAPI.GetSettingString(key));
+        p.readSetting=()=>display(GameInterfaceAPI.GetSettingString(key));
+        p.readSetting();
     },
     displaySetting(p) {
         // Video controls without a convar are populated by the native client.
         // Use its render dimensions, independent of the WebKit viewport.
         const {width,height,samples,...values}=Host.state.display||{};
-        const options=p.Children();
+        const options=p.Children().filter(o=>o!==p.placeholder);
         let text, value=values[p.id];
         // The Mac renderer defaults both detail cvars to 3 (High), but
         // the two PC dropdowns stop at 2. Shader detail has a distinct 3.
@@ -111,8 +132,14 @@ const Controls = {
             text=samples>1?samples+'× MSAA':$.Localize('#SFUI_Settings_Disabled');
         p.selection=options.find(o=>o.getAttribute('value')===String(value));
         for(const child of options)child.visible=child===p.selection;
-        if(!p.selection)p.selection=$.CreatePanel('Label',p,'',{text:text||'—'});
+        if(!p.selection){
+            p.placeholder??=$.CreatePanel('Label',p,'');
+            p.placeholder.text=text||'—';
+            p.selection=p.placeholder;
+        }
+        if(p.placeholder)p.placeholder.visible=p.placeholder===p.selection;
         p.enabled=false;
+        p.readSetting=()=>this.displaySetting(p);
     },
     setting(p,attrs) {
         const key=p.id==='VoiceEnable'?'voice_enable':attrs.convar;
@@ -121,6 +148,7 @@ const Controls = {
         p.RestoreCVarDefault=()=>{};
         const commit=(number,setting=key)=>{
             if(Host.state.settings?.[setting]==null || !Number.isFinite(number))return;
+            ++this.revision;
             Host.state.settings[setting]=String(number);
             GameInterfaceAPI.SetSettingString(setting,String(number));
             Host.send('setting',setting,{number});
@@ -130,13 +158,16 @@ const Controls = {
             if(!key)return this.displaySetting(p);
             const entries=p.Children();
             if(!entries.length)return;
-            const selected=entries.findIndex(child=>child.getAttribute('value')===value);
+            const empty=document.createElement('span');
+            empty.textContent='—';
+            p.append(empty);
             const select=document.createElement('select');
             select.setAttribute('aria-label',key);
             for(const entry of entries)select.add(new Option(entry.text,entry.getAttribute('value')));
             const display=index=>{
                 entries.forEach((o,i)=>o.visible=i===index);
                 p.selection=entries[index];
+                empty.hidden=index>=0;
                 select.selectedIndex=index;
             };
             // Duck and walk appear on both the controller and keyboard tabs.
@@ -149,14 +180,8 @@ const Controls = {
                 display(select.selectedIndex);
                 commit(Number(select.value));
             });
-            display(selected);
-            // A missing engine value is not the first entry in the list.
-            if(selected<0){
-                const empty=document.createElement('span');
-                empty.textContent='—';
-                p.append(empty);
-                select.addEventListener('change',()=>empty.remove(),{once:true});
-            }
+            p.readSetting=()=>p.syncSelection(Host.state.settings?.[key]);
+            p.readSetting();
             if(value==null){
                 p.enabled=false;
                 return;
@@ -195,6 +220,16 @@ const Controls = {
         edit.setAttribute('aria-label',key);
         field.append(edit);
         const refresh=()=>edit.value=format(input.value);
+        p.readSetting=()=>{
+            if(edit!==document.activeElement){
+                input.value=Host.state.settings[key];
+                refresh();
+            }
+            if(box){
+                box.checked=Number(Host.state.settings[flag])!==0;
+                input.disabled=edit.disabled=!box.checked;
+            }
+        };
         const apply=()=>{refresh();commit(input.valueAsNumber);};
         input.addEventListener('input',refresh);
         input.addEventListener('change',apply);
@@ -290,6 +325,9 @@ const Controls = {
         if(p.paneltype==='CSGOMainMenu') {
             $('#MainMenuFullScreenBlackCoverPlaque').visible=false;
             $.DispatchEvent('CSGOShowMainMenu');
+            this.requestSettings();
+            p.FindChildTraverse('MainMenuNavBarSettings').addEventListener('click',
+                ()=>this.requestSettings(),{capture:true});
         }
         if(p.paneltype==='CSGOBuyMenu')BuyWheel.open();
         if(p.paneltype==='CSGOTeamSelectMenu')$.DispatchEvent('CSGOShowTeamSelectMenu',true);

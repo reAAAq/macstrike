@@ -33,7 +33,7 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         return;
     }
     // Restoring a settings tab can update every numeric control at once.
-    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"rebuy",@"autobuy",@"map",@"exit",@"setting",@"bindings",@"background",@"save"] containsObject:type])
+    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"rebuy",@"autobuy",@"map",@"exit",@"setting",@"bindings",@"background",@"save",@"refresh"] containsObject:type])
         [pending addObject:body];
 }
 - (void)webView:(WKWebView *)view decidePolicyForNavigationAction:(WKNavigationAction *)action
@@ -182,6 +182,17 @@ void SourcePanorama::Progress(float fraction, bool ready)
 }
 
 Page SourcePanorama::Current() { return active; }
+
+void SourcePanorama::UpdateSettings(const State &state, int revision)
+{
+    if (!surface || active != Home || !documentReady) return;
+    @autoreleasepool {
+        NSString *script = [NSString stringWithFormat:@"Controls.readSettings(%@,%d)",StateJSON(state),revision];
+        [surface evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
+            if (error) fprintf(stderr,"[Panorama] input failed %s\n",error.description.UTF8String);
+        }];
+    }
+}
 
 void SourcePanorama::UpdateBindings(const KeyBinding *bindings, int count)
 {
