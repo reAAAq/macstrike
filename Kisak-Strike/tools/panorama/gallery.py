@@ -11,6 +11,7 @@ SCREENS = (
     ("source_quit.png", "退出确认", "取消后返回首页"),
     ("source_watch.png", "观战", "本地赛事记录、冠军队伍和前八名"),
     ("source_video.png", "视频设置", "当前渲染分辨率、画幅与显示模式"),
+    ("source_desktop.png", "桌面全屏", "保留内屏模式，视频页显示游戏渲染分辨率"),
     ("source_controller.png", "控制器", "手柄选项与当前引擎数值"),
     ("source_settings.png", "游戏设置", "HUD 比例、颜色和队伍计分板"),
     ("source_audio.png", "音频设置", "音量百分比与音乐滑块"),
@@ -31,7 +32,7 @@ SCREENS = (
 
 def collect(source, output, before=None):
     optional = {"source_news.png", "source_welcome.png", "source_watch.png", "source_video.png",
-                "source_controller.png", "source_wingman.png"}
+                "source_controller.png", "source_wingman.png", "source_desktop.png"}
     screens = [screen for screen in SCREENS if screen[0] not in optional
                or (source / screen[0]).is_file()]
     for filename, _, _ in screens:
@@ -64,7 +65,7 @@ body{background:#111519;color:#f2f4f6;margin:4vw auto;padding:0 4vw;max-width:14
      font:16px/1.6 system-ui,sans-serif}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:24px}
 figure{margin:0;background:#1c2229;border-radius:8px;overflow:hidden}
-figure:first-child{grid-column:1/-1} img{width:100%;display:block;aspect-ratio:8/5}
+figure:first-child{grid-column:1/-1} img{width:100%;display:block;aspect-ratio:auto 8/5}
 p,figcaption{color:#bac4ca} figcaption{padding:12px 16px;display:flex;align-items:center;
     justify-content:space-between;gap:1em} b{color:#fff}
 button{cursor:pointer;white-space:nowrap;background:#263e54;color:#d6ebff;font:inherit;
