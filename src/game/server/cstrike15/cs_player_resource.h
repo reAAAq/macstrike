@@ -12,10 +12,12 @@
 #endif
 
 #include "player_resource.h"
+#include "cs_match_totals.h"
 
 extern Vector g_vecDefuserPosition;
 extern CBaseEntity* g_pDefuserEntity;
 
+class CCSPlayer;
 class CCSPlayerResource : public CPlayerResource
 {
 	DECLARE_CLASS( CCSPlayerResource, CPlayerResource );
@@ -27,6 +29,7 @@ public:
 	CCSPlayerResource();
 
 	virtual void UpdatePlayerData( void );
+	void RecordLifetime( int slot, bool spawned );
 	virtual void Spawn( void );
 
 	const Vector	GetBombsiteAPosition();
@@ -45,6 +48,7 @@ public:
 	void			UpdateAssassinationTargets( const CEconQuestDefinition * pQuest );
 
 protected:
+	void UpdateMatchTotals( int slot, CCSPlayer *player );
 
 	CNetworkVar( int, m_iPlayerC4 );  // entity index of C4 carrier or 0
 	CNetworkVar( int, m_iPlayerVIP ); // entity index of VIP player or 0
@@ -63,6 +67,15 @@ protected:
 	CNetworkArray( bool, m_bHasHelmet, MAX_PLAYERS + 1);
 	CNetworkArray( int, m_iScore, MAX_PLAYERS + 1 );	
 	CNetworkArray( int, m_iCompetitiveRanking, MAX_PLAYERS + 1 );
+	CNetworkArray( int, m_iCompetitiveRankType, MAX_PLAYERS + 1 );
+	CNetworkArray( int, m_iLifetimeStart, MAX_PLAYERS + 1 );
+	CNetworkArray( int, m_iLifetimeEnd, MAX_PLAYERS + 1 );
+	CNetworkArray( int, m_nCharacterDefIndex, MAX_PLAYERS + 1 );
+	CNetworkArray( int, m_iGunGameLevel, MAX_PLAYERS + 1 );
+	CNetworkArray( int, m_bHasCommunicationAbuseMute, MAX_PLAYERS + 1 );
+#define DECLARE_TOTAL(stat) CNetworkArray( int, m_iMatchStats_##stat##_Total, MAX_PLAYERS + 1 );
+	CS_MATCH_COUNTERS( DECLARE_TOTAL )
+#undef DECLARE_TOTAL
 	CNetworkArray( int, m_iCompetitiveWins, MAX_PLAYERS + 1 );
 	CNetworkArray( int, m_iCompTeammateColor, MAX_PLAYERS + 1 );
 

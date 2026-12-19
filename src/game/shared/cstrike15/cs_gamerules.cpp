@@ -8615,6 +8615,7 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
 					for ( int r = 0; r < MAX_MATCH_STATS_ROUNDS; r++ )
 					{
 
+						pPlayer->m_iMatchStats_Kills.GetForModify( r ) = 0;
 						pPlayer->m_iMatchStats_Damage.GetForModify( r ) = 0;
 						pPlayer->m_iMatchStats_EquipmentValue.GetForModify( r ) = 0;
 						pPlayer->m_iMatchStats_MoneySaved.GetForModify( r ) = 0;	

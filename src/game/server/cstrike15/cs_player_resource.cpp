@@ -38,6 +38,15 @@ IMPLEMENT_SERVERCLASS_ST(CCSPlayerResource, DT_CSPlayerResource)
 	SendPropArray3( SENDINFO_ARRAY3(m_bHasHelmet), SendPropInt( SENDINFO_ARRAY(m_bHasHelmet), 1, SPROP_UNSIGNED ) ),
 	SendPropArray3( SENDINFO_ARRAY3(m_iScore), SendPropInt( SENDINFO_ARRAY(m_iScore), 32) ),	
 	SendPropArray3( SENDINFO_ARRAY3(m_iCompetitiveRanking), SendPropInt( SENDINFO_ARRAY(m_iCompetitiveRanking), 32) ),	
+	SendPropArray3( SENDINFO_ARRAY3( m_iCompetitiveRankType ), SendPropInt( SENDINFO_ARRAY( m_iCompetitiveRankType ), 8 ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_iLifetimeStart ), SendPropInt( SENDINFO_ARRAY( m_iLifetimeStart ), 32 ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_iLifetimeEnd ), SendPropInt( SENDINFO_ARRAY( m_iLifetimeEnd ), 32 ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_nCharacterDefIndex ), SendPropInt( SENDINFO_ARRAY( m_nCharacterDefIndex ), 32 ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_iGunGameLevel ), SendPropInt( SENDINFO_ARRAY( m_iGunGameLevel ), 32 ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_bHasCommunicationAbuseMute ), SendPropInt( SENDINFO_ARRAY( m_bHasCommunicationAbuseMute ), 32 ) ),
+#define NETWORK_TOTAL(stat) SendPropArray3( SENDINFO_ARRAY3( m_iMatchStats_##stat##_Total ), SendPropInt( SENDINFO_ARRAY( m_iMatchStats_##stat##_Total ), 32 ) ),
+	CS_MATCH_COUNTERS( NETWORK_TOTAL )
+#undef NETWORK_TOTAL
 	SendPropArray3( SENDINFO_ARRAY3(m_iCompetitiveWins), SendPropInt( SENDINFO_ARRAY(m_iCompetitiveWins), 32) ),	
 	SendPropArray3( SENDINFO_ARRAY3( m_iCompTeammateColor ), SendPropInt( SENDINFO_ARRAY( m_iCompTeammateColor ), 32 ) ),
 	
@@ -85,6 +94,41 @@ CCSPlayerResource::CCSPlayerResource( void )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
+void CCSPlayerResource::RecordLifetime( int slot, bool spawned )
+{
+	if ( slot <= 0 || slot > MAX_PLAYERS )
+		return;
+	if ( spawned )
+		m_iLifetimeStart.Set( slot, (int)gpGlobals->curtime );
+	m_iLifetimeEnd.Set( slot, spawned ? -1 : (int)gpGlobals->curtime );
+}
+
+void CCSPlayerResource::UpdateMatchTotals( int slot, CCSPlayer *player )
+{
+	// Recompute from the authoritative round arrays. This also handles
+	// backups, side switches and restarts without double counting events.
+#define COUNTER(stat) int total##stat = 0;
+	CS_MATCH_COUNTERS( COUNTER )
+#undef COUNTER
+	if ( player )
+	{
+		const int rounds = MIN( CSGameRules()->GetTotalRoundsPlayed() + 1, MAX_MATCH_STATS_ROUNDS );
+		for ( int round = 0; round < rounds; ++round )
+		{
+#define ADD_ROUND(stat) total##stat += player->m_iMatchStats_##stat.Get( round );
+			CS_ROUND_COUNTERS( ADD_ROUND )
+#undef ADD_ROUND
+			const int kills = player->m_iMatchStats_Kills.Get( round );
+			total3k += kills == 3;
+			total4k += kills == 4;
+			total5k += kills >= 5;
+		}
+	}
+#define STORE_TOTAL(stat) m_iMatchStats_##stat##_Total.Set( slot, total##stat );
+	CS_MATCH_COUNTERS( STORE_TOTAL )
+#undef STORE_TOTAL
+}
+
 void CCSPlayerResource::UpdatePlayerData( void )
 {
 	int i;
@@ -116,6 +160,8 @@ void CCSPlayerResource::UpdatePlayerData( void )
 				m_iPlayerC4 = i;
 			}
 
+			UpdateMatchTotals( i, pPlayer );
+			m_iGunGameLevel.Set( i, pPlayer->GetPlayerGunGameWeaponIndex() );
 			m_iMVPs.Set( i, pPlayer->GetNumMVPs() );
 			m_bHasDefuser.Set( i, pPlayer->HasDefuser() );
 			m_bHasHelmet.Set( i, pPlayer->m_bHasHelmet );
@@ -192,6 +238,7 @@ void CCSPlayerResource::UpdatePlayerData( void )
 					{
 						m_iCompetitiveRanking.Set( i, CCSGameRules::sm_QueuedServerReservation.rankings( k ).rank_id() );
 						m_iCompetitiveWins.Set( i, CCSGameRules::sm_QueuedServerReservation.rankings( k ).wins() );
+						m_iCompetitiveRankType.Set( i, CCSGameRules::sm_QueuedServerReservation.rankings( k ).rank_type_id() );
 						bSetValidRanking = true;
 						break;
 					}
@@ -201,6 +248,12 @@ void CCSPlayerResource::UpdatePlayerData( void )
 		else
 		{
 			m_iMVPs.Set( i, 0 );
+			UpdateMatchTotals( i, NULL );
+			m_iLifetimeStart.Set( i, -1 );
+			m_iLifetimeEnd.Set( i, -1 );
+			m_nCharacterDefIndex.Set( i, 0 );
+			m_iGunGameLevel.Set( i, 0 );
+			m_bHasCommunicationAbuseMute.Set( i, 0 );
 			m_bHasDefuser.Set( i, false );
 			m_bHasHelmet.Set( i, false );
 			m_iArmor.Set( i, 0 );		
@@ -222,6 +275,7 @@ void CCSPlayerResource::UpdatePlayerData( void )
 
 		if ( !bSetValidRanking )
 		{
+			m_iCompetitiveRankType.Set( i, 0 );
 			m_iCompetitiveRanking.Set( i, 0 );
 			m_iCompetitiveWins.Set( i, 0 );
 		}
@@ -421,10 +475,17 @@ void CCSPlayerResource::Spawn( void )
 	for ( int i=0; i < MAX_PLAYERS+1; i++ )
 	{
 		m_iMVPs.Set( i, 0 );
+		UpdateMatchTotals( i, NULL );
+		m_iLifetimeStart.Set( i, -1 );
+		m_iLifetimeEnd.Set( i, -1 );
+		m_nCharacterDefIndex.Set( i, 0 );
+		m_iGunGameLevel.Set( i, 0 );
+		m_bHasCommunicationAbuseMute.Set( i, 0 );
 		m_bHasDefuser.Set( i, false );
 		m_bHasHelmet.Set( i, false );
 		m_iArmor.Set( i, 0 );		
 		m_iScore.Set( i, 0 );		
+		m_iCompetitiveRankType.Set( i, 0 );
 		m_iCompetitiveRanking.Set( i, 0 );
 		m_iCompetitiveWins.Set( i, 0 );
 		m_iCompTeammateColor.Set( i, -1 );

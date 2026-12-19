@@ -13,6 +13,7 @@
 
 #include "cs_shareddefs.h"
 #include "c_playerresource.h"
+#include "cs_match_totals.h"
 #include "cstrike15_item_inventory.h"
 
 #define MAX_DECORATED_PLAYER_NAME_LENGTH ( ( MAX_NETWORKID_LENGTH * 10 ) + 20 )
@@ -112,6 +113,15 @@ protected:
 	int		m_iArmor[ MAX_PLAYERS + 1 ];
 	int		m_iScore[ MAX_PLAYERS + 1 ];
 	int		m_iCompetitiveRanking[ MAX_PLAYERS + 1 ];
+	int m_iCompetitiveRankType[ MAX_PLAYERS + 1 ] = {};
+	int m_iLifetimeStart[ MAX_PLAYERS + 1 ] = {};
+	int m_iLifetimeEnd[ MAX_PLAYERS + 1 ] = {};
+	int m_nCharacterDefIndex[ MAX_PLAYERS + 1 ] = {};
+	int m_iGunGameLevel[ MAX_PLAYERS + 1 ] = {};
+	int m_bHasCommunicationAbuseMute[ MAX_PLAYERS + 1 ] = {};
+#define DECLARE_TOTAL(stat) int m_iMatchStats_##stat##_Total[ MAX_PLAYERS + 1 ] = {};
+	CS_MATCH_COUNTERS( DECLARE_TOTAL )
+#undef DECLARE_TOTAL
 	int		m_iCompetitiveWins[ MAX_PLAYERS + 1 ];
 	int		m_iCompTeammateColor[MAX_PLAYERS + 1];
 

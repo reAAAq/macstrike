@@ -1485,6 +1485,8 @@ void CCSPlayer::Spawn()
 
 
 	BaseClass::Spawn();
+	if ( CSPlayerResource() )
+		CSPlayerResource()->RecordLifetime( entindex(), true );
 
 	// After base class spawn strips our last-round items and grants defaults, give us our heavy armor if we've been chosen this round
 	if ( bStartsWithHeavyArmorThisRound )
@@ -2782,6 +2784,8 @@ void CCSPlayer::Event_Killed( const CTakeDamageInfo &info )
 
 	State_Transition( STATE_DEATH_ANIM );	// Transition into the dying state.
 	BaseClass::Event_Killed( subinfo );
+	if ( CSPlayerResource() )
+		CSPlayerResource()->RecordLifetime( entindex(), false );
 
 	if ( IsAssassinationTarget() )
 	{
@@ -5918,7 +5922,7 @@ void CCSPlayer::AddAccountAward( PlayerCashAward::Type reason, int amount, const
 			{
 				if ( CCSGameRules::CQMMPlayerData_t *pQMM = CSGameRules()->QueuedMatchmakingPlayersDataFind( m_uiAccountId ) )
 				{
-					pQMM->m_iMatchStats_KillReward[ currentround ] = m_iMatchStats_EquipmentValue.Get( currentround );
+					pQMM->m_iMatchStats_KillReward[ currentround ] = m_iMatchStats_KillReward.Get( currentround );
 				}
 			}
 		}

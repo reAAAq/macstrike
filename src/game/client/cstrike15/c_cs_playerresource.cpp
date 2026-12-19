@@ -39,6 +39,15 @@ IMPLEMENT_CLIENTCLASS_DT(C_CS_PlayerResource, DT_CSPlayerResource, CCSPlayerReso
 	RecvPropArray3( RECVINFO_ARRAY(m_bHasDefuser), RecvPropInt( RECVINFO(m_bHasDefuser[0]))),
 	RecvPropArray3( RECVINFO_ARRAY(m_iScore), RecvPropInt( RECVINFO(m_iScore[0]))),	
 	RecvPropArray3( RECVINFO_ARRAY(m_iCompetitiveRanking), RecvPropInt( RECVINFO(m_iCompetitiveRanking[0]))),	
+	RecvPropArray3( RECVINFO_ARRAY( m_iCompetitiveRankType ), RecvPropInt( RECVINFO( m_iCompetitiveRankType[0] ) ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_iLifetimeStart ), RecvPropInt( RECVINFO( m_iLifetimeStart[0] ) ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_iLifetimeEnd ), RecvPropInt( RECVINFO( m_iLifetimeEnd[0] ) ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_nCharacterDefIndex ), RecvPropInt( RECVINFO( m_nCharacterDefIndex[0] ) ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_iGunGameLevel ), RecvPropInt( RECVINFO( m_iGunGameLevel[0] ) ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_bHasCommunicationAbuseMute ), RecvPropInt( RECVINFO( m_bHasCommunicationAbuseMute[0] ) ) ),
+#define NETWORK_TOTAL(stat) RecvPropArray3( RECVINFO_ARRAY( m_iMatchStats_##stat##_Total ), RecvPropInt( RECVINFO( m_iMatchStats_##stat##_Total[0] ) ) ),
+	CS_MATCH_COUNTERS( NETWORK_TOTAL )
+#undef NETWORK_TOTAL
 	RecvPropArray3( RECVINFO_ARRAY(m_iCompetitiveWins), RecvPropInt( RECVINFO(m_iCompetitiveWins[0]))),	
 	RecvPropArray3( RECVINFO_ARRAY( m_iCompTeammateColor ), RecvPropInt( RECVINFO( m_iCompTeammateColor[0] ) ) ),
 #if CS_CONTROLLABLE_BOTS_ENABLED 
