@@ -44,6 +44,7 @@
 #include "replayhistorymanager.h"
 #endif
 #include "cl_demo.h"
+#include "cl_demoindex.h"
 
 #include "audio_pch.h"
 
@@ -759,11 +760,17 @@ bool CClientState::SVCMsg_EntityMsg( const CSVCMsg_EntityMsg& msg )
 }
 
 
-bool CClientState::SVCMsg_PacketEntities( const CSVCMsg_PacketEntities &msg )
+bool CClientState::SVCMsg_PacketEntities( const CSVCMsg_PacketEntities &wire )
 {
-	const bool filePlayback = demoplayer == g_pClientDemoPlayer && demoplayer->IsPlayingBack();
-	if ( filePlayback && msg.is_delta() && g_pClientDemoPlayer->CanSkipEntityDelta() )
+	const bool indexing = demoplayer == g_pClientDemoPlayer && demoplayer->IsPlayingBack() &&
+		g_pClientDemoPlayer->IndexingFrames();
+	if ( indexing && wire.is_delta() && g_pClientDemoPlayer->CanSkipEntityDelta() )
 		return true;
+
+	// Feed generated packets through normal full-update prediction, entity
+	// recreation and PVS notifications. Keep the original stream untouched.
+	const int tick = indexing ? g_pClientDemoPlayer->GetPacketTick() : -1;
+	const auto &msg = indexing ? DemoIndex::BeginFrame( wire, tick, g_pClientDemoPlayer->ResumeEntitiesHere() ) : wire;
 	CL_PreprocessEntities(); // setup client prediction
 
 	if ( !msg.is_delta() )
@@ -804,11 +811,19 @@ bool CClientState::SVCMsg_PacketEntities( const CSVCMsg_PacketEntities &msg )
 	}
 
 	if ( !CL_ProcessPacketEntities( msg ) )
+	{
+		if ( indexing )
+			DemoIndex::EndFrame( msg, tick, nullptr );
 		return false;
+	}
 
 	const bool applied = CBaseClientState::SVCMsg_PacketEntities( msg );
-	if ( applied && filePlayback && !msg.is_delta() )
-		g_pClientDemoPlayer->IndexFullFrame();
+	if ( indexing )
+	{
+		DemoIndex::EndFrame( msg, tick, applied ? GetClientFrame( GetServerTickCount() ) : nullptr );
+		if ( applied && !wire.is_delta() )
+			g_pClientDemoPlayer->IndexFullFrame();
+	}
 	return applied;
 }
 

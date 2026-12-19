@@ -9,6 +9,7 @@
 #include "enginestats.h"
 #include "iprediction.h"
 #include "cl_demo.h"
+#include "cl_demoindex.h"
 #include "checksum_engine.h"
 #include <vector>
 #include <algorithm>
@@ -79,7 +80,7 @@ static ConVar demo_quitafterplayback( "demo_quitafterplayback", "0",
 );
 extern ConVar demo_debug;
 static ConVar demo_index( "demo_index", "0", FCVAR_RELEASE | FCVAR_ARCHIVE,
-	"Index full entity updates for seeking. Set before opening a demo." );
+	"Generate and index full entity updates for seeking. Set before opening a demo." );
 static ConVar demo_index_max_other( "demo_index_max_other", "0", FCVAR_RELEASE | FCVAR_ARCHIVE,
 	"Number of additional demo indexes to keep in memory. Set before playback.", true, 0, true, 16 );
 
@@ -1188,6 +1189,11 @@ void CDemoPlayer::StopPlayback( void )
 		return;
 
 	demoaction->StopPlaying();
+	if ( m_indexFrames )
+		DemoIndex::Close();
+	m_indexFrames = false;
+	m_resumeEntitiesAt = -1;
+	m_nRestartFilePos = -1;
 
 	m_DemoFile.Close();
 	m_bPlayingBack = false;
@@ -1280,7 +1286,7 @@ void CDemoPlayer::SetPacketReadSuspended( bool bSuspendPacketReading )
 
 void CDemoPlayer::IndexFullFrame()
 {
-	if ( !m_indexFrames || m_nRestartFilePos < 0 || m_nPacketTick < 0 )
+	if ( !IndexingFrames() )
 		return;
 	auto &ticks = s_demoIndexes.front().ticks;
 	if ( ( ticks.empty() || ticks.back() < m_nPacketTick ) && ticks.size() < 65536 )
@@ -1343,9 +1349,11 @@ void CDemoPlayer::SkipToTick( int tick, bool bRelative, bool bPause )
 		{
 			const auto &ticks = s_demoIndexes.front().ticks;
 			auto pos = std::lower_bound( ticks.begin(), ticks.end(), tick );
-			if ( pos != ticks.begin() && *( pos - 1 ) > GetPlaybackTick() )
+			const int recorded = pos == ticks.begin() ? -1 : *( pos - 1 );
+			const int checkpoint = MAX( recorded, DemoIndex::Before( tick ) );
+			if ( checkpoint > GetPlaybackTick() )
 			{
-				m_resumeEntitiesAt = *( pos - 1 );
+				m_resumeEntitiesAt = checkpoint;
 				DevMsg( "Demo index: replay entities from tick %d\n", m_resumeEntitiesAt );
 			}
 		}
@@ -1556,7 +1564,7 @@ netpacket_t *CDemoPlayer::ReadPacket( void )
 
 	if ( ! m_DemoFile.IsOpen() )
 	{
-		m_bPlayingBack = false;
+		StopPlayback();
 		Host_EndGame( true, "Tried to read a demo message with no demo file\n" );
 		return NULL;
 	}
@@ -2258,6 +2266,7 @@ bool CDemoPlayer::StartPlayback( const char *filename, bool bAsTimeDemo, CDemoPl
 		return false;
 	}
 
+	m_nRestartFilePos = -1;
 	m_indexFrames = demo_index.GetBool() && !bAsTimeDemo && !pPlaybackParameters;
 	m_resumeEntitiesAt = -1;
 	if ( m_indexFrames )

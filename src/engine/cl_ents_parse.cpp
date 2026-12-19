@@ -20,6 +20,7 @@
 #include "netmessages.h"
 #include "ents_shared.h"
 #include "cl_ents_parse.h"
+#include "cl_demoindex.h"
 #include "serializedentity.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -373,6 +374,7 @@ void CL_CopyNewEntity(
 	else
 	{
 		RecvTable_ReadFieldList( pRecvTable, *u.m_pBuf, u.m_DecodeEntity, -1, true );
+		DemoIndex::Enter( u.m_nNewEntity, iClass, iSerialNum, pRecvTable, oldbaseline, u.m_DecodeEntity );
 
 		if ( u.m_bUpdateBaselines )
 		{
@@ -464,6 +466,7 @@ void CL_CopyExistingEntity( CEntityReadInfo &u )
 	}
 
 	RecvTable_ReadFieldList( pRecvTable, *u.m_pBuf, u.m_DecodeEntity, u.m_nNewEntity, true );
+	DemoIndex::Update( u.m_nNewEntity, pRecvTable, u.m_DecodeEntity );
 
 	// BUG: sometimes we get DeltaEnt packets with zero fields in them, for C_WeaponCSBaseGun-derived entities...
 	//      [CSGO, July 2 2012 - repro is to run a classic/hostage online listen server on X360]

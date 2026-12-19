@@ -64,6 +64,8 @@ public: // IDemoPlayer interface implementation:
 	void	RestartPlayback( void );
 	void IndexFullFrame();
 	bool CanSkipEntityDelta() const;
+	bool IndexingFrames() const { return m_indexFrames && m_nRestartFilePos >= 0 && m_nPacketTick >= 0; }
+	bool ResumeEntitiesHere() const { return m_resumeEntitiesAt == m_nPacketTick && m_nSkipToTick >= m_nPacketTick; }
 
 	int		GetPlaybackStartTick( void );
 	int		GetPlaybackTick( void );
