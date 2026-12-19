@@ -91,6 +91,7 @@ extern ConVar mp_buy_allow_grenades;
 extern ConVar mp_buy_anywhere;
 extern ConVar mp_buy_during_immunity;
 extern ConVar mp_free_armor;
+extern ConVar mp_max_armor;
 
 #define	CS_MASK_SHOOT (MASK_SOLID|CONTENTS_DEBRIS)
 #define MAX_PENETRATION_DISTANCE 90 // this is 7.5 feet
@@ -2842,7 +2843,7 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 	}
 	else if ( weaponId == ITEM_KEVLAR )
 	{
-		if ( acquireMethod == AcquireMethod::Buy && mp_free_armor.GetInt() >= 1 )
+		if ( acquireMethod == AcquireMethod::Buy && ( mp_free_armor.GetInt() >= 1 || mp_max_armor.GetInt() < 1 ) )
 			return AcquireResult::NotAllowedForPurchase;
 
 		if ( ArmorValue() >= 100 )
@@ -2852,7 +2853,7 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 	}
 	else if ( weaponId == ITEM_ASSAULTSUIT )
 	{
-		if ( acquireMethod == AcquireMethod::Buy && mp_free_armor.GetInt() >= 2 )
+		if ( acquireMethod == AcquireMethod::Buy && ( mp_free_armor.GetInt() >= 2 || mp_max_armor.GetInt() < 2 ) )
 			return AcquireResult::NotAllowedForPurchase;
 
 		if ( m_bHasHelmet && !m_bHasHeavyArmor /*&& ArmorValue() >= 100*/ )

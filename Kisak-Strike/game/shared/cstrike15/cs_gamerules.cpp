@@ -16957,6 +16957,7 @@ bool CCSGameRules::ForceSplitScreenPlayersOnToSameTeam( void )
 
 ConVar mp_solid_teammates("mp_solid_teammates", "1", FCVAR_REPLICATED | FCVAR_RELEASE, "Determines whether teammates are solid or not." );
 ConVar mp_free_armor("mp_free_armor", "0", FCVAR_REPLICATED | FCVAR_RELEASE, "Determines whether kevlar (1+) and/or helmet (2+) are given automatically." );
+ConVar mp_max_armor("mp_max_armor", "2", FCVAR_REPLICATED | FCVAR_RELEASE, "Determines the highest level of armor allowed to be purchased. (0) None, (1) Kevlar, (2) Helmet", true, 0, true, 2 );
 ConVar mp_halftime("mp_halftime", "0", FCVAR_REPLICATED | FCVAR_RELEASE, "Determines whether the match switches sides in a halftime event.");
 ConVar mp_randomspawn("mp_randomspawn", "0", FCVAR_REPLICATED | FCVAR_RELEASE, "Determines whether players are to spawn. 0 = default; 1 = both teams; 2 = Terrorists; 3 = CTs." );
 ConVar mp_randomspawn_los("mp_randomspawn_los", "1", FCVAR_REPLICATED | FCVAR_RELEASE, "If using mp_randomspawn, determines whether to test Line of Sight when spawning." );
