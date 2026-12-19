@@ -49,6 +49,7 @@ const Host = (() => {
         target.click();
     }
     function key(name) {
+        if(Toolkit.key(name))return;
         if(keys.has(name))keys.get(name)();
         else Controls.key(name);
     }
@@ -60,6 +61,8 @@ const Host = (() => {
     const fallbackChinese={
         sfui_loginlicenseassist_unsupportedtitle:'CS:GO 旧版客户端',
         sfui_loginlicenseassist_unsupportedtext:'旧版客户端已停止支持。库存、装备配置和官方匹配等在线功能需要使用新版《反恐精英》。',
+        sfui_mainmenu_outofdate_title_legacy:'你正在运行 CS:GO 旧版客户端',
+        legacy_support_text_desc:'这是 CS:GO 的旧版本。\n\n旧版支持已于 2024 年 1 月 1 日结束。\n\n如果你启动《反恐精英 2》后进入了这个版本，你的硬件可能不兼容《反恐精英 2》。详情请参阅 Steam 客服。',
         legacy_support_text_title:'CS:GO 旧版客户端',
         link_to_steam_support:'Steam 客服'
     };

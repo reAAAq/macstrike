@@ -208,6 +208,17 @@ const Controls = {
         if(p.paneltype==='CSGOMainMenu') {
             p.FindChildTraverse('MainMenuMovieParent').BLoadLayoutSnippet('MainMenuMovieSnippet');
             p.FindChildTraverse('MainMenuVanityParent').BLoadLayoutSnippet('MainMenuVanitySnippet');
+            const movie=p.FindChildTraverse('MainMenuMovie');
+            // When video textures are absent, use the corresponding installed
+            // map still or the local default. There is no ambient audio track.
+            movie.SetMovie=path=>{
+                const scene=path.split('/').pop().replace(/\.webm$/,'');
+                const image=key=>Styles.image('map_icons/screenshots/1080p/'+key+'.png');
+                const source=image(Host.state.background)||image(scene)||image('de_'+scene)||image('de_dust2')||image('default');
+                if(source)movie.style.background='center / cover url("'+source+'")';
+            };
+            movie.SetSound=()=>{};
+            movie.Play=()=>{};
         }
         if(p.paneltype==='CSGOTeamSelectMenu')Object.assign(p,{
             GetTeamNumber:()=>Host.state.team||0,GetPlayerItemCT:()=>Game.model('ct'),
@@ -218,11 +229,7 @@ const Controls = {
         if(Host.state.page==='loadingscreen')this.loading();
         if(p.paneltype==='CSGOMainMenu') {
             $('#MainMenuFullScreenBlackCoverPlaque').visible=false;
-            window.MainMenu?.OnInitFadeUp();
-            $('#MainMenuNavBarOverwatch').SetHasClass('mainmenu-navbar__btn-small--hidden',
-                !OverwatchAPI.GetAssignedCaseDescription());
-            const movie=$('#MainMenuMovie');
-            movie.style.background='center / cover url("'+Styles.image('map_icons/screenshots/1080p/'+(Host.state.background||'de_dust2')+'.png')+'")';
+            $.DispatchEvent('CSGOShowMainMenu');
         }
         if(p.paneltype==='CSGOBuyMenu')BuyWheel.open();
         if(p.paneltype==='CSGOTeamSelectMenu')$.DispatchEvent('CSGOShowTeamSelectMenu',true);
@@ -234,7 +241,6 @@ const Controls = {
             return;
         }
         if(Host.state.page==='mainmenu' && name==='key_escape'){
-            if(Toolkit.dismiss())return;
             return MainMenu.OnEscapeKeyPressed();
         }
         if(Host.state.page==='buymenu'){

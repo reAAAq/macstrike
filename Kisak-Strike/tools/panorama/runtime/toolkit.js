@@ -1,7 +1,7 @@
 // Toolkit panels are supplied in the client package. Their owner controls
 // placement, lifetime and callback ordering.
 const Toolkit=(()=>{
-    let tooltip,popup;
+    let tooltip,popup,accept;
     function hideText() {
         tooltip?.remove();
         tooltip=null;
@@ -29,14 +29,21 @@ const Toolkit=(()=>{
         parent.style.pointerEvents='';
         popup.remove();
         popup=null;
+        accept=null;
+        const menu=document.getElementById('MainMenuContainerPanel');
+        if(menu)menu.inert=false;
         parent.closest('p-csgomainmenu')?.RemoveClass('PopupBackgroundBlur');
         return true;
     }
     function show(title,message,style,...args) {
+        const welcome=title==='#legacy_support_text_title';
+        if(welcome && !Host.state.showLegacyNotice)return;
         hideText();
         dismiss();
         const layer=document.getElementById('PopupManager');
         if(!layer)return;
+        const menu=document.getElementById('MainMenuContainerPanel');
+        if(menu)menu.inert=true;
         layer.style.pointerEvents='auto';
         popup=Host.load('layout/popups/popup_generic.xml',layer);
         popup.FindChildTraverse('TitleLabel').text=title;
@@ -50,6 +57,8 @@ const Toolkit=(()=>{
                 if(typeof cb==='function')cb();
             });
         }
+        // Return can acknowledge a message but must never confirm quit/reset.
+        if(welcome || row.GetChildCount()===1)accept=row.Children().at(-1);
         popup.RemoveClass('Hidden');
         if(args.at(-1)==='dim')layer.closest('p-csgomainmenu')?.AddClass('PopupBackgroundBlur');
     }
@@ -61,5 +70,11 @@ const Toolkit=(()=>{
         ShowGenericPopupOk:(title,body,style,fn)=>show(title,body,style,'#UI_OK',fn),
         ShowTextTooltip:showText,HideTextTooltip:hideText
     });
-    return {dismiss};
+    function key(name) {
+        if(!popup)return false;
+        if(name==='key_escape')dismiss();
+        else if(name==='key_enter')accept?.click();
+        return true;
+    }
+    return {dismiss,key};
 })();

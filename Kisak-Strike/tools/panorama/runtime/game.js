@@ -47,6 +47,10 @@ const Game = (()=>{
     window.UiToolkitAPI={RegisterJSCallback:fn=>fn,IsPanoramaInECOMode:()=>false};
     window.TeammatesAPI={GetCount:()=>0};
     window.PartyBrowserAPI={GetResultsCount:()=>0,GetInvitesCount:()=>0};
+    // The installed Legacy branch has a newer client, with no local GC
+    // notifications, cooldown or account state to display.
+    window.NewsAPI={IsNewClientAvailable:()=>true};
+    window.CompetitiveMatchAPI={GetCooldownSecondsRemaining:()=>0};
     window.MatchListAPI={GetState:()=>'none',GetCount:()=>0,Refresh(){}};
     window.OverwatchAPI={GetAssignedCaseDescription:()=>'',GetEvidencePreparationError:()=>'',
         GetEvidencePreparationPercentage:()=>0};
@@ -87,7 +91,9 @@ const Game = (()=>{
         GetFriendLevel:()=>0,GetFriendPrimeEligible:()=>false,GetFriendXp:()=>0,
         GetFriendName:name,GetFriendDisplayItemDefCount:()=>0,GetFriendMedalRankByType:()=>0,
         RequestFriendProfileUpdateFromScript(){},GetCount:()=>0,GetFriendRequestsCount:()=>0,GetFriendRequestsNotificationNumber:()=>0,GetFriendDisplayItemDefFeatured:()=>0};
-    window.MyPersonaAPI={GetPipRankWins:()=>-1,HasPrestige:()=>false,GetCurrentLevel:()=>0,
+    window.MyPersonaAPI={
+        GetClientLogonFatalError:()=>'',GetTimePlayedTrackingState:()=>0,GetMyNotifications:()=>'',IsVacBanned:()=>0,
+        GetPipRankWins:()=>-1,HasPrestige:()=>false,GetCurrentLevel:()=>0,
         GetMyClanCount:()=>0,RequestAccountPrivacySettings(){},GetMyOfficialTeamName:()=>'',GetMyOfficialTournamentName:()=>'',GetMyOfficialTeamTag:()=>'',
         GetLicenseType:()=>'unsupported',GetSteamType:()=>'Steam',GetAntiAddictionTimeRemaining:()=>0,GetMyBetaEnrollmentStatus:()=>'',GetLauncherType:()=>"steam",IsInventoryValid:()=>true,GetXuid:local,GetName:()=>name(local())||state.name,IsConnectedToGC:()=>false};
     window.GameInterfaceAPI={
@@ -104,6 +110,7 @@ const Game = (()=>{
     };
     window.LoadoutAPI={GetItemID:item,GetDefaultItem:item,GetLoadoutSlotNames:()=>'["secondary0","rifle1"]'};
     window.InventoryAPI={
+        GetUnacknowledgeItemsCount:()=>0,
         GetFlairItemId:()=>'',GetItemInventoryImage:()=>'',GetItemTeam:id=>'Team_'+team(id).toUpperCase(),IsValidItemID:id=>!!id,
         GetItemDefinitionName:id=>'weapon_'+weapon(id),
         GetWeaponTypeString:id=>['m4a1','ak47'].includes(weapon(id))?'Rifle':'Pistol',

@@ -8,7 +8,7 @@ static WKWebView *surface;
 static Page active;
 static int previousTime, previousCash;
 static int percent;
-static bool levelReady, documentReady;
+static bool levelReady, documentReady, homeShown;
 static NSMutableArray<NSDictionary *> *pending;
 static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymenu", @"loadingscreen" };
 
@@ -26,6 +26,7 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
     if ([type isEqual:@"log"] || [type isEqual:@"ready"]) {
         if ([type isEqual:@"ready"]) {
             documentReady = true;
+            if (active == Home) homeShown = true;
             if (active == Loading) Progress(percent * .01f, levelReady);
         }
         fprintf(stderr, "[Panorama] %s %s\n", type.UTF8String, [body[@"value"] description].UTF8String);
@@ -75,7 +76,7 @@ static NSString *StateJSON(const State &s)
         defaults[String(s.settings[i].name)] = @(s.settings[i].defaultValue).stringValue;
     }
     NSDictionary *data = @{@"settings":settings,@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
-        @"settingDefaults":defaults,
+        @"settingDefaults":defaults,@"showLegacyNotice":@(s.page == Home && !homeShown),
         @"local":@(s.local),@"players":players,@"map":String(s.map),@"items":items,
         @"cash":@(s.cash),@"seconds":@(s.seconds),
         @"bindings":@{@"bind_cancelselect":String(s.cancel),@"bind_rebuy":String(s.rebuy),

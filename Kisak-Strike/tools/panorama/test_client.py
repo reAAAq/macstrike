@@ -192,6 +192,9 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
 
         wait_for("model JsMainmenu_Vanity")
         send("echo waiting_for_fade", 2)
+        if not practice:
+            snapshot("mainmenu", "welcome")
+        send("pano_activate Button1", .6)
         if practice:
             exercise_practice(practice, send, ready, wait_for, snapshot, game, output)
             sock.sendall(b"quit\r\n")

@@ -28,10 +28,23 @@ async function exercise(browser,site,width,language,aspect) {
     const click=id=>page.locator('#'+id).click();
     const key=name=>page.keyboard.press(name);
     const messages=type=>page.evaluate(t=>window.messages.filter(m=>m.type===t),type);
-    await open({page:'mainmenu',settings:{hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
+    await open({page:'mainmenu',showLegacyNotice:true,settings:{hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
             cl_crosshair_drawoutline:'1',cl_crosshair_outlinethickness:'1'},
         settingDefaults:{hud_scaling:'0.8',volume:'0.3',cl_hud_color:'4',
             cl_crosshair_drawoutline:'0',cl_crosshair_outlinethickness:'2'}});
+    const dialog=page.locator('#PopupManager #TitleLabel');
+    await dialog.waitFor();
+    assert(await page.locator('#MainMenuContainerPanel').evaluate(p=>p.inert));
+    await key('Enter');
+    await dialog.waitFor({state:'detached'});
+    await click('ClickableLinkButton');
+    await dialog.waitFor();
+    await key('Escape');
+    await click('MainMenuNavBarQuit');
+    await key('Enter');
+    assert(await dialog.isVisible());
+    assert.equal((await messages('exit')).length,0);
+    await click('Button1');
     await click('MainMenuNavBarSettings');
     await page.waitForSelector('#GameSettings.Active');
     const scale=page.locator('input[aria-label="hud_scaling"]');
