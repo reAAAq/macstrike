@@ -94,6 +94,9 @@ const Controls = {
         const {width,height,samples,...values}=Host.state.display||{};
         const options=p.Children();
         let text, value=values[p.id];
+        // The Mac renderer defaults both detail cvars to 3 (High), but
+        // the two PC dropdowns stop at 2. Shader detail has a distinct 3.
+        if((p.id==='ModelTextureDetail'||p.id==='EffectDetail') && value===3)value=2;
         if(p.id==='ResolutionEnum' && width && height)text=width+' × '+height;
         if(p.id==='AspectRatioEnum' && width && height){
             const ratios=[[4,3],[16,9],[16,10]];
