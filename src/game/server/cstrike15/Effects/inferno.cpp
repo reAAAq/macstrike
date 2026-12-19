@@ -30,6 +30,7 @@ IMPLEMENT_SERVERCLASS_ST( CInferno, DT_Inferno )
 	SendPropArray3( SENDINFO_ARRAY3(m_fireZDelta), SendPropInt( SENDINFO_ARRAY(m_fireZDelta), COORD_INTEGER_BITS+1, 0 ) ),
 	SendPropArray3( SENDINFO_ARRAY3(m_bFireIsBurning), SendPropBool( SENDINFO_ARRAY(m_bFireIsBurning) ) ),	
 	//SendPropArray3( SENDINFO_ARRAY3(m_BurnNormal), SendPropVector( SENDINFO_NOCHECK( m_BurnNormal ), 0, SPROP_NORMAL ) ),
+	SendPropInt( SENDINFO( m_nFireEffectTickBegin ), 32 ),
 	SendPropInt( SENDINFO(m_fireCount), 7, SPROP_UNSIGNED ),
 END_SEND_TABLE()
 
@@ -266,6 +267,7 @@ void CInferno::FireGameEvent( IGameEvent *event )
  */
 void CInferno::StartBurning( const Vector &pos, const Vector &normal, const Vector &velocity, int initialDepth )
 {
+	m_nFireEffectTickBegin = gpGlobals->tickcount;
 	m_startPos.x = pos.x + InfernoSurfaceOffset.GetFloat() * normal.x;
 	m_startPos.y = pos.y + InfernoSurfaceOffset.GetFloat() * normal.y;
 	m_startPos.z = pos.z;

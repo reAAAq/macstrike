@@ -48,6 +48,7 @@ private:
 	bool m_bFireIsBurning[ MAX_INFERNO_FIRES ];
 	Vector m_BurnNormal[ MAX_INFERNO_FIRES ];
 	int m_fireUniqueID[ MAX_INFERNO_FIRES ];
+	int m_nFireEffectTickBegin;
 	int m_fireCount;
 	int m_nInfernoType;
 	int m_lastFireCount;						///< used to detect changes

@@ -41,6 +41,7 @@ IMPLEMENT_CLIENTCLASS_DT( C_Inferno, DT_Inferno, CInferno )
 	RecvPropArray3( RECVINFO_ARRAY( m_fireZDelta ), RecvPropInt( RECVINFO(m_fireZDelta[0] ) ) ),
 	RecvPropArray3( RECVINFO_ARRAY( m_bFireIsBurning ), RecvPropBool( RECVINFO(m_bFireIsBurning[0] ) ) ),
 	//RecvPropArray3( RECVINFO_ARRAY( m_BurnNormal ), RecvPropVector( RECVINFO(m_BurnNormal[0] ) ) ),
+	RecvPropInt( RECVINFO( m_nFireEffectTickBegin ) ),
 	RecvPropInt( RECVINFO( m_fireCount ) ),
 END_RECV_TABLE()
 

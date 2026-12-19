@@ -99,6 +99,7 @@ private:
 	CNetworkArray( int, m_fireZDelta, MAX_INFERNO_FIRES );
 	CNetworkArray( bool, m_bFireIsBurning, MAX_INFERNO_FIRES );
 	CNetworkArray( Vector, m_BurnNormal, MAX_INFERNO_FIRES );
+	CNetworkVar( int, m_nFireEffectTickBegin );
 	CNetworkVar( int, m_fireCount );				// total number of flames spawned
 	CNetworkVar( int, m_nInfernoType );
 
