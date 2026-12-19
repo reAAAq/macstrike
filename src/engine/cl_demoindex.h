@@ -9,7 +9,9 @@ class CSVCMsg_PacketEntities;
 namespace DemoIndex
 {
 void Close();
-void BeginFrame( bool delta );
+int Before( int target );
+const CSVCMsg_PacketEntities &BeginFrame( const CSVCMsg_PacketEntities &wire, int tick, bool resume );
+void EndFrame( const CSVCMsg_PacketEntities &msg, int tick, const CClientFrame *frame );
 void Enter( int slot, int classID, int serial, RecvTable *table,
 	SerializedEntityHandle_t baseline, SerializedEntityHandle_t changes );
 void Update( int slot, RecvTable *table, SerializedEntityHandle_t changes );

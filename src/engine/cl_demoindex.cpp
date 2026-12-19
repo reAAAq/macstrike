@@ -4,6 +4,8 @@
 #include "cl_demoindex.h"
 #include "netmessages.h"
 #include "serializedentity.h"
+#include <deque>
+#include <map>
 #include <memory>
 #include <vector>
 
@@ -33,7 +35,7 @@ void Merge( Entity &entity, RecvTable *table, SerializedEntityHandle_t base, Ser
 	// next real full update if the upper bound exceeds the engine buffer.
 	auto *old = reinterpret_cast<CSerializedEntity *>( base );
 	auto *delta = reinterpret_cast<CSerializedEntity *>( changes );
-	if ( old && old->GetFieldDataBitCount() + delta->GetFieldDataBitCount() > MAX_PACKEDENTITY_DATA * 8 )
+	if ( ( old ? old->GetFieldDataBitCount() : 0 ) + delta->GetFieldDataBitCount() > MAX_PACKEDENTITY_DATA * 8 )
 	{
 		entities.reset();
 		return;
@@ -41,6 +43,87 @@ void Merge( Entity &entity, RecvTable *table, SerializedEntityHandle_t base, Ser
 	CSerializedEntity merged;
 	RecvTable_MergeDeltas( table, base, changes, Handle( merged ), -1, nullptr );
 	entity.fields.Swap( merged );
+}
+
+// POV recordings can refer to an old instance baseline long after the
+// corresponding entity left the PVS. Keep both banks, including dormant slots.
+struct Instance
+{
+	int bank, slot, classID;
+	CSerializedEntity fields;
+};
+
+struct Checkpoint
+{
+	int serverTick;
+	CSVCMsg_PacketEntities packet;
+	std::deque<Instance> instances;
+	size_t bytes = 0;
+	bool confirmed = false;
+
+	bool SaveInstances()
+	{
+		bytes = packet.entity_data().size() + sizeof( Checkpoint );
+		for ( int bank = 0; bank < 2; ++bank )
+		{
+			for ( int slot = 0; slot < MAX_EDICTS; ++slot )
+			{
+				auto *packed = GetBaseLocalClient().GetEntityBaseline( bank, slot );
+				if ( !packed )
+					continue;
+				auto *fields = reinterpret_cast<CSerializedEntity *>( packed->GetPackedData() );
+				if ( !fields || !packed->m_pClientClass )
+					return false;
+				int id = packed->m_pClientClass->m_ClassID;
+				if ( id < 0 || id >= GetBaseLocalClient().m_nServerClasses ||
+					 GetBaseLocalClient().GetClientClass( id ) != packed->m_pClientClass )
+					return false;
+				instances.emplace_back();
+				auto &saved = instances.back();
+				saved.bank = bank;
+				saved.slot = slot;
+				saved.classID = id;
+				saved.fields.Copy( *fields );
+				bytes += sizeof( Instance ) + 32 + fields->GetFieldCount() * 6 + Bits2Bytes( fields->GetFieldDataBitCount() );
+			}
+		}
+		return true;
+	}
+
+	void RestoreInstances()
+	{
+		auto &client = GetBaseLocalClient();
+		for ( auto &saved : instances )
+		{
+			auto copy = g_pSerializedEntities->CopySerializedEntity( Handle( saved.fields ), __FILE__, __LINE__ );
+			client.SetEntityBaseline( saved.bank, client.GetClientClass( saved.classID ), saved.slot, copy );
+		}
+	}
+};
+
+// Generated packets contain schema-specific field indices and never outlive
+// the active demo. Recorded full tick numbers stay in the separate file cache.
+std::map<int, Checkpoint> frames;
+int previousTick = -1, lastFull = -1, interval = 0;
+size_t used = 0;
+constexpr size_t budget = 64 * 1024 * 1024;
+
+void Thin()
+{
+	// Keep covering the whole match when the payload budget fills.
+	bool drop = true;
+	for ( auto it = frames.begin(); it != frames.end(); drop = !drop )
+	{
+		if ( drop )
+		{
+			used -= it->second.bytes;
+			it = frames.erase( it );
+		}
+		else
+			++it;
+	}
+	if ( interval <= INT_MAX / 2 )
+		interval *= 2;
 }
 
 bool Encode( const CClientFrame &frame, CSVCMsg_PacketEntities &msg )
@@ -87,12 +170,98 @@ bool Encode( const CClientFrame &frame, CSVCMsg_PacketEntities &msg )
 void Close()
 {
 	entities.reset();
+	frames.clear();
+	used = 0;
+	interval = 0;
+	previousTick = lastFull = -1;
 }
 
-void BeginFrame( bool delta )
+int Before( int target )
 {
-	if ( !delta )
+	auto it = frames.lower_bound( target );
+	while ( it != frames.begin() )
+	{
+		--it;
+		if ( it->second.confirmed )
+			return it->first;
+	}
+	return -1;
+}
+
+const CSVCMsg_PacketEntities &BeginFrame( const CSVCMsg_PacketEntities &wire, int tick, bool resume )
+{
+	if ( resume && wire.is_delta() )
+	{
+		auto it = frames.find( tick );
+		if ( it != frames.end() && it->second.confirmed &&
+			 it->second.serverTick == GetBaseLocalClient().GetServerTickCount() )
+		{
+			entities.reset( new Entity[MAX_EDICTS] );
+			return it->second.packet;
+		}
+	}
+	if ( !wire.is_delta() )
 		entities.reset( new Entity[MAX_EDICTS] );
+	return wire;
+}
+
+void EndFrame( const CSVCMsg_PacketEntities &msg, int tick, const CClientFrame *frame )
+{
+	if ( !frame )
+	{
+		entities.reset();
+		return;
+	}
+
+	// A delta referencing an older server frame cannot follow a synthetic
+	// full update. Publish the candidate only once its successor is known.
+	auto prev = frames.find( previousTick );
+	if ( prev != frames.end() && !prev->second.confirmed )
+	{
+		if ( tick > previousTick && msg.is_delta() && msg.delta_from() == prev->second.serverTick )
+			prev->second.confirmed = true;
+		else
+		{
+			used -= prev->second.bytes;
+			frames.erase( prev );
+			lastFull = -1;
+		}
+	}
+	int prior = previousTick;
+	previousTick = tick;
+	if ( !msg.is_delta() )
+	{
+		auto it = frames.find( tick );
+		if ( it != frames.end() && &it->second.packet == &msg )
+		{
+			it->second.RestoreInstances();
+			DevMsg( "Demo index: restored tick %d, %d entities, %d baselines\n",
+					tick, msg.updated_entries(), int( it->second.instances.size() ) );
+		}
+		lastFull = tick;
+		if ( !interval )
+			interval = MAX( 1, TIME_TO_TICKS( 2.0f ) );
+		return;
+	}
+
+	if ( !entities || tick <= prior || tick < 0 || int64( tick ) - lastFull < interval )
+		return;
+	lastFull = tick;
+	auto it = frames.find( tick );
+	if ( it != frames.end() )
+		return;
+	auto &entry = frames[tick];
+	entry.serverTick = frame->tick_count;
+	if ( !Encode( *frame, entry.packet ) || !entry.SaveInstances() || entry.bytes > budget )
+	{
+		frames.erase( tick );
+		return;
+	}
+	used += entry.bytes;
+	DevMsg( "Demo index: generated tick %d, %d entities, %d baselines\n",
+			tick, entry.packet.updated_entries(), int( entry.instances.size() ) );
+	while ( used > budget )
+		Thin();
 }
 
 void Enter( int slot, int classID, int serial, RecvTable *table,
