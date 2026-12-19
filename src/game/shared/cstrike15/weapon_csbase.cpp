@@ -421,6 +421,9 @@ LINK_ENTITY_TO_CLASS_ALIASED( weapon_cs_base, WeaponCSBase );
 	ConVar cl_crosshair_dynamic_maxdist_splitratio("cl_crosshair_dynamic_maxdist_splitratio", "0.35", FCVAR_CLIENTDLL | FCVAR_ARCHIVE | FCVAR_SS, "If using cl_crosshairstyle 2, this is the ratio used to determine how long the inner and outer xhair pips will be. [inner = cl_crosshairsize*(1-cl_crosshair_dynamic_maxdist_splitratio), outer = cl_crosshairsize*cl_crosshair_dynamic_maxdist_splitratio]  [0 - 1]", true, 0, true, 1);
 
 
+	ConVar cl_crosshair_t( "cl_crosshair_t", "0", FCVAR_ARCHIVE | FCVAR_SS, "Hide the top crosshair bar." );
+	ConVar cl_fixedcrosshairgap( "cl_fixedcrosshairgap", "3", FCVAR_ARCHIVE | FCVAR_SS, "Gap for the default static crosshair." );
+
 void DrawCrosshairRect( int r, int g, int b, int a, int x0, int y0, int x1, int y1, bool bAdditive )
 {
 	if ( cl_crosshair_drawoutline.GetBool() )
@@ -2049,6 +2052,8 @@ void CWeaponCSBase::DrawCrosshair()
 	int iBarThickness;
 
 	iCrosshairDistance = RoundFloatToInt((m_flCrosshairDistance * ScreenHeight() / 1200.0f) + cl_crosshairgap.GetFloat());
+	if ( cl_crosshairstyle.GetInt() == 1 )
+		iCrosshairDistance = RoundFloatToInt( YRES( cl_fixedcrosshairgap.GetFloat() ) );
 	iBarSize = RoundFloatToInt( YRES( cl_crosshairsize.GetFloat() ));
 	iBarThickness = MAX( 1, RoundFloatToInt( YRES( cl_crosshairthickness.GetFloat() )) );
 
@@ -2202,7 +2207,8 @@ void CWeaponCSBase::DrawCrosshair()
 		int iOuterBottom = iInnerBottom + iBarSizeOuter;
 		int x0 = iCenterX - iBarThickness / 2;
 		int x1 = x0 + iBarThickness;
-		DrawCrosshairRect(r, g, b, flLineAlphaOuter, x0, iOuterTop, x1, iInnerTop, bAdditive);
+		if ( !cl_crosshair_t.GetBool() )
+			DrawCrosshairRect(r, g, b, flLineAlphaOuter, x0, iOuterTop, x1, iInnerTop, bAdditive);
 		DrawCrosshairRect(r, g, b, flLineAlphaOuter, x0, iInnerBottom, x1, iOuterBottom, bAdditive);
 	}
 
@@ -2223,7 +2229,8 @@ void CWeaponCSBase::DrawCrosshair()
 	int iOuterBottom = iInnerBottom + iBarSizeInner;
 	int x0 = iCenterX - iBarThickness / 2;
 	int x1 = x0 + iBarThickness;
-	DrawCrosshairRect(r, g, b, flLineAlphaInner, x0, iOuterTop, x1, iInnerTop, bAdditive);
+	if ( !cl_crosshair_t.GetBool() )
+		DrawCrosshairRect(r, g, b, flLineAlphaInner, x0, iOuterTop, x1, iInnerTop, bAdditive);
 	DrawCrosshairRect(r, g, b, flLineAlphaInner, x0, iInnerBottom, x1, iOuterBottom, bAdditive);
 
 	// draw dot
