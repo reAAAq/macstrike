@@ -11,9 +11,9 @@ from test_year2019 import Scenario, economy, run
 
 
 class ServerProbe(Scenario):
-    def __init__(self, rate, cfg, deathmatch):
+    def __init__(self, rate, cfg, deathmatch, plain):
         super().__init__("probe", rate)
-        self.cfg, self.deathmatch = cfg, deathmatch
+        self.cfg, self.deathmatch, self.plain = cfg, deathmatch, plain
 
     def prepare(self, game):
         if self.cfg:
@@ -48,13 +48,13 @@ class ServerProbe(Scenario):
         if len([name for name in bots if name != "GOTV"]) != 4:
             raise RuntimeError(f"Expected four playing bots, got {bots}")
         print(f"Four bots joined at {self.rate} tick")
-        send("tv_record_full_frame_interval 2; tv_record trace", 2)
+        send("tv_record trace" if self.plain else "tv_record_full_frame_interval 2; tv_record trace", 2)
         send("mp_warmup_end; mp_freezetime 1; mp_restartgame 1", 9)
         send("tv_stoprecord", 1)
         send("quit", 3)
         shutil.copyfile(game / "csgo/trace.dem", output / "trace.dem")
         mode = "deathmatch" if self.deathmatch else "competitive"
-        subprocess.run(["go", "run", "./year2020", mode, output / "trace.dem"],
+        subprocess.run(["go", "run", "./year2020", mode + ("-plain" if self.plain else ""), output / "trace.dem"],
                        cwd=Path(__file__).resolve().parent / "practicecheck", check=True)
 
 
@@ -151,6 +151,7 @@ if __name__ == "__main__":
     parser.add_argument("case", choices=["competitive", "deathmatch", "seek", "donation", "turn", "movie"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     parser.add_argument("--cfg", type=Path, help="Optional 2020 cfg directory")
+    parser.add_argument("--plain", action="store_true", help="Record without periodic server full updates")
     parser.add_argument("--demo", type=Path)
     args = parser.parse_args()
     source, out = args.game.resolve(), args.output.resolve()
@@ -169,4 +170,4 @@ if __name__ == "__main__":
         subprocess.run(["go", "run", "./year2019", args.case, out / "trace.dem"],
                        cwd=Path(__file__).resolve().parent / "practicecheck", check=True)
     else:
-        economy(source, out, args.rate, False, ServerProbe(args.rate, args.cfg, args.case == "deathmatch"))
+        economy(source, out, args.rate, False, ServerProbe(args.rate, args.cfg, args.case == "deathmatch", args.plain))

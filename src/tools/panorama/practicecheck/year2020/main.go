@@ -5,15 +5,17 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"strings"
 
 	demo "github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs"
 	"github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs/common"
 	"github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs/events"
+	"github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs/msg"
 )
 
 func main() {
 	if len(os.Args) != 3 {
-		panic("usage: year2020 competitive|deathmatch|entities|feet|lan|decoy trace.dem")
+		panic("usage: year2020 competitive[-plain]|deathmatch[-plain]|entities|feet|lan|decoy trace.dem")
 	}
 	f, err := os.Open(os.Args[2])
 	if err != nil {
@@ -30,7 +32,8 @@ func main() {
 	if err != nil || h.MapName != level {
 		panic("unexpected recording level")
 	}
-	switch os.Args[1] {
+	mode := strings.TrimSuffix(os.Args[1], "-plain")
+	switch mode {
 	case "decoy":
 		verifyDecoy(p)
 		return
@@ -47,7 +50,15 @@ func main() {
 	default:
 		panic("unknown 2020 recording type")
 	}
-	competitive := os.Args[1] == "competitive"
+	competitive := mode == "competitive"
+	full, deltas := 0, 0
+	p.RegisterNetMessageHandler(func(m *msg.CSVCMsg_PacketEntities) {
+		if m.GetIsDelta() {
+			deltas++
+		} else {
+			full++
+		}
+	})
 	pairs, onMap := false, false
 	p.RegisterEventHandler(func(events.FrameDone) {
 		// The five arena spawns share one X per team, and one Y per pair.
@@ -87,6 +98,10 @@ func main() {
 		panic(err)
 	}
 	fmt.Printf("%s: two 1v1 arenas %t, four players on map %t\n", os.Args[1], pairs, onMap)
+	fmt.Printf("PacketEntities: %d full, %d deltas\n", full, deltas)
+	if mode != os.Args[1] && (full != 1 || deltas < 200) {
+		panic("expected a single initial full update and a long chain of deltas")
+	}
 	if pairs != competitive || !onMap {
 		os.Exit(1)
 	}
