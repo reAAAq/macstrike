@@ -459,6 +459,21 @@ const ::google::protobuf::internal::GeneratedMessageReflection*
 const ::google::protobuf::Descriptor* CMsgGCCStrike15_v2_GC2ClientRequestValidation_descriptor_ = NULL;
 const ::google::protobuf::internal::GeneratedMessageReflection*
   CMsgGCCStrike15_v2_GC2ClientRequestValidation_reflection_ = NULL;
+const ::google::protobuf::Descriptor* DeepPlayerStatsEntry_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  DeepPlayerStatsEntry_reflection_ = NULL;
+const ::google::protobuf::Descriptor* DeepPlayerMatchEvent_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  DeepPlayerMatchEvent_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CMsgGCCStrike15_ClientDeepStats_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CMsgGCCStrike15_ClientDeepStats_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_reflection_ = NULL;
 const ::google::protobuf::EnumDescriptor* ECsgoGCMsg_descriptor_ = NULL;
 const ::google::protobuf::EnumDescriptor* ECsgoSteamUserStat_descriptor_ = NULL;
 const ::google::protobuf::EnumDescriptor* EClientReportingVersion_descriptor_ = NULL;
@@ -3184,6 +3199,126 @@ void protobuf_AssignDesc_cstrike15_5fgcmessages_2eproto() {
       ::google::protobuf::DescriptorPool::generated_pool(),
       ::google::protobuf::MessageFactory::generated_factory(),
       sizeof(CMsgGCCStrike15_v2_GC2ClientRequestValidation));
+  DeepPlayerStatsEntry_descriptor_ = file->message_type(129);
+  static const int DeepPlayerStatsEntry_offsets_[28] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, accountid_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, match_id_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, mm_game_mode_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, mapid_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, b_starting_ct_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, match_outcome_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, rounds_won_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, rounds_lost_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, stat_score_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, stat_deaths_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, stat_mvps_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, enemy_kills_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, enemy_headshots_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, enemy_2ks_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, enemy_3ks_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, enemy_4ks_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, total_damage_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, engagements_entry_count_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, engagements_entry_wins_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, engagements_1v1_count_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, engagements_1v1_wins_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, engagements_1v2_count_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, engagements_1v2_wins_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, utility_count_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, utility_success_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, flash_count_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, flash_success_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, mates_),
+  };
+  DeepPlayerStatsEntry_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      DeepPlayerStatsEntry_descriptor_,
+      DeepPlayerStatsEntry::default_instance_,
+      DeepPlayerStatsEntry_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerStatsEntry, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(DeepPlayerStatsEntry));
+  DeepPlayerMatchEvent_descriptor_ = file->message_type(130);
+  static const int DeepPlayerMatchEvent_offsets_[14] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, accountid_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, match_id_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, event_id_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, event_type_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, b_playing_ct_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, user_pos_x_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, user_pos_y_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, user_pos_z_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, user_defidx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, other_pos_x_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, other_pos_y_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, other_pos_z_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, other_defidx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, event_data_),
+  };
+  DeepPlayerMatchEvent_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      DeepPlayerMatchEvent_descriptor_,
+      DeepPlayerMatchEvent::default_instance_,
+      DeepPlayerMatchEvent_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(DeepPlayerMatchEvent, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(DeepPlayerMatchEvent));
+  CMsgGCCStrike15_ClientDeepStats_descriptor_ = file->message_type(131);
+  static const int CMsgGCCStrike15_ClientDeepStats_offsets_[3] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats, account_id_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats, range_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats, matches_),
+  };
+  CMsgGCCStrike15_ClientDeepStats_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CMsgGCCStrike15_ClientDeepStats_descriptor_,
+      CMsgGCCStrike15_ClientDeepStats::default_instance_,
+      CMsgGCCStrike15_ClientDeepStats_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CMsgGCCStrike15_ClientDeepStats));
+  CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_descriptor_ = CMsgGCCStrike15_ClientDeepStats_descriptor_->nested_type(0);
+  static const int CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_offsets_[3] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats_DeepStatsRange, begin_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats_DeepStatsRange, end_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats_DeepStatsRange, frozen_),
+  };
+  CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_descriptor_,
+      CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::default_instance_,
+      CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats_DeepStatsRange, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats_DeepStatsRange, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CMsgGCCStrike15_ClientDeepStats_DeepStatsRange));
+  CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_descriptor_ = CMsgGCCStrike15_ClientDeepStats_descriptor_->nested_type(1);
+  static const int CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_offsets_[2] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch, player_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch, events_),
+  };
+  CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_descriptor_,
+      CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::default_instance_,
+      CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch));
   ECsgoGCMsg_descriptor_ = file->enum_type(0);
   ECsgoSteamUserStat_descriptor_ = file->enum_type(1);
   EClientReportingVersion_descriptor_ = file->enum_type(2);
@@ -3493,6 +3628,16 @@ void protobuf_RegisterTypes(const ::std::string&) {
     CMsgGCCStrike15_v2_GC2ClientRefuseSecureMode_descriptor_, &CMsgGCCStrike15_v2_GC2ClientRefuseSecureMode::default_instance());
   ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
     CMsgGCCStrike15_v2_GC2ClientRequestValidation_descriptor_, &CMsgGCCStrike15_v2_GC2ClientRequestValidation::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    DeepPlayerStatsEntry_descriptor_, &DeepPlayerStatsEntry::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    DeepPlayerMatchEvent_descriptor_, &DeepPlayerMatchEvent::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CMsgGCCStrike15_ClientDeepStats_descriptor_, &CMsgGCCStrike15_ClientDeepStats::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_descriptor_, &CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_descriptor_, &CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::default_instance());
 }
 
 }  // namespace
@@ -3792,6 +3937,16 @@ void protobuf_ShutdownFile_cstrike15_5fgcmessages_2eproto() {
   delete CMsgGCCStrike15_v2_GC2ClientRefuseSecureMode_reflection_;
   delete CMsgGCCStrike15_v2_GC2ClientRequestValidation::default_instance_;
   delete CMsgGCCStrike15_v2_GC2ClientRequestValidation_reflection_;
+  delete DeepPlayerStatsEntry::default_instance_;
+  delete DeepPlayerStatsEntry_reflection_;
+  delete DeepPlayerMatchEvent::default_instance_;
+  delete DeepPlayerMatchEvent_reflection_;
+  delete CMsgGCCStrike15_ClientDeepStats::default_instance_;
+  delete CMsgGCCStrike15_ClientDeepStats_reflection_;
+  delete CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::default_instance_;
+  delete CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_reflection_;
+  delete CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::default_instance_;
+  delete CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_reflection_;
 }
 
 void protobuf_AddDesc_cstrike15_5fgcmessages_2eproto() {
@@ -4344,132 +4499,165 @@ void protobuf_AddDesc_cstrike15_5fgcmessages_2eproto() {
     "\010\022\027\n\017show_trusted_ui\030\006 \001(\010\022 \n\030show_warni"
     "ng_not_trusted\030\007 \001(\010\"T\n-CMsgGCCStrike15_"
     "v2_GC2ClientRequestValidation\022\023\n\013full_re"
-    "port\030\001 \001(\010\022\016\n\006module\030\002 \001(\t*\246$\n\nECsgoGCMs"
-    "g\022\036\n\031k_EMsgGCCStrike15_v2_Base\020\214G\022*\n%k_E"
-    "MsgGCCStrike15_v2_MatchmakingStart\020\215G\022)\n"
-    "$k_EMsgGCCStrike15_v2_MatchmakingStop\020\216G"
-    "\0226\n1k_EMsgGCCStrike15_v2_MatchmakingClie"
-    "nt2ServerPing\020\217G\0224\n/k_EMsgGCCStrike15_v2"
-    "_MatchmakingGC2ClientUpdate\020\220G\022>\n9k_EMsg"
-    "GCCStrike15_v2_MatchmakingServerReservat"
-    "ionResponse\020\222G\0225\n0k_EMsgGCCStrike15_v2_M"
-    "atchmakingGC2ClientReserve\020\223G\0223\n.k_EMsgG"
-    "CCStrike15_v2_MatchmakingClient2GCHello\020"
-    "\225G\0223\n.k_EMsgGCCStrike15_v2_MatchmakingGC"
-    "2ClientHello\020\226G\0225\n0k_EMsgGCCStrike15_v2_"
-    "MatchmakingGC2ClientAbandon\020\230G\0227\n2k_EMsg"
-    "GCCStrike15_v2_MatchmakingGCOperationalS"
-    "tats\020\233G\022:\n5k_EMsgGCCStrike15_v2_Matchmak"
-    "ingOperator2GCBlogUpdate\020\235G\022:\n5k_EMsgGCC"
-    "Strike15_v2_ServerNotificationForUserPen"
-    "alty\020\236G\022,\n\'k_EMsgGCCStrike15_v2_ClientRe"
-    "portPlayer\020\237G\022,\n\'k_EMsgGCCStrike15_v2_Cl"
-    "ientReportServer\020\240G\022-\n(k_EMsgGCCStrike15"
-    "_v2_ClientCommendPlayer\020\241G\022.\n)k_EMsgGCCS"
-    "trike15_v2_ClientReportResponse\020\242G\0222\n-k_"
-    "EMsgGCCStrike15_v2_ClientCommendPlayerQu"
-    "ery\020\243G\022:\n5k_EMsgGCCStrike15_v2_ClientCom"
-    "mendPlayerQueryResponse\020\244G\022(\n#k_EMsgGCCS"
-    "trike15_v2_WatchInfoUsers\020\246G\0225\n0k_EMsgGC"
-    "CStrike15_v2_ClientRequestPlayersProfile"
-    "\020\247G\022(\n#k_EMsgGCCStrike15_v2_PlayersProfi"
-    "le\020\250G\0223\n.k_EMsgGCCStrike15_v2_PlayerOver"
-    "watchCaseUpdate\020\253G\0227\n2k_EMsgGCCStrike15_"
-    "v2_PlayerOverwatchCaseAssignment\020\254G\0223\n.k"
-    "_EMsgGCCStrike15_v2_PlayerOverwatchCaseS"
-    "tatus\020\255G\022*\n%k_EMsgGCCStrike15_v2_GC2Clie"
-    "ntTextMsg\020\256G\022*\n%k_EMsgGCCStrike15_v2_Cli"
-    "ent2GCTextMsg\020\257G\0220\n+k_EMsgGCCStrike15_v2"
-    "_MatchEndRunRewardDrops\020\260G\0229\n4k_EMsgGCCS"
-    "trike15_v2_MatchEndRewardDropsNotificati"
-    "on\020\261G\0228\n3k_EMsgGCCStrike15_v2_ClientRequ"
-    "estWatchInfoFriends2\020\262G\022#\n\036k_EMsgGCCStri"
-    "ke15_v2_MatchList\020\263G\022:\n5k_EMsgGCCStrike1"
-    "5_v2_MatchListRequestCurrentLiveGames\020\264G"
-    "\0229\n4k_EMsgGCCStrike15_v2_MatchListReques"
-    "tRecentUserGames\020\265G\0224\n/k_EMsgGCCStrike15"
-    "_v2_GC2ServerReservationUpdate\020\266G\0228\n3k_E"
-    "MsgGCCStrike15_v2_ClientVarValueNotifica"
-    "tionInfo\020\270G\0229\n4k_EMsgGCCStrike15_v2_Matc"
-    "hListRequestTournamentGames\020\272G\0226\n1k_EMsg"
-    "GCCStrike15_v2_MatchListRequestFullGameI"
-    "nfo\020\273G\0221\n,k_EMsgGCCStrike15_v2_GiftsLead"
-    "erboardRequest\020\274G\0222\n-k_EMsgGCCStrike15_v"
-    "2_GiftsLeaderboardResponse\020\275G\0228\n3k_EMsgG"
-    "CCStrike15_v2_ServerVarValueNotification"
-    "Info\020\276G\0220\n+k_EMsgGCCStrike15_v2_ClientSu"
-    "bmitSurveyVote\020\300G\0221\n,k_EMsgGCCStrike15_v"
-    "2_Server2GCClientValidate\020\301G\0229\n4k_EMsgGC"
-    "CStrike15_v2_MatchListRequestLiveGameFor"
-    "User\020\302G\022>\n9k_EMsgGCCStrike15_v2_Client2G"
-    "CEconPreviewDataBlockRequest\020\304G\022\?\n:k_EMs"
-    "gGCCStrike15_v2_Client2GCEconPreviewData"
-    "BlockResponse\020\305G\0220\n+k_EMsgGCCStrike15_v2"
-    "_AccountPrivacySettings\020\306G\022+\n&k_EMsgGCCS"
-    "trike15_v2_SetMyActivityInfo\020\307G\022\?\n:k_EMs"
-    "gGCCStrike15_v2_MatchListRequestTourname"
-    "ntPredictions\020\310G\022>\n9k_EMsgGCCStrike15_v2"
-    "_MatchListUploadTournamentPredictions\020\311G"
-    "\022&\n!k_EMsgGCCStrike15_v2_DraftSummary\020\312G"
-    "\0225\n0k_EMsgGCCStrike15_v2_ClientRequestJo"
-    "inFriendData\020\313G\0225\n0k_EMsgGCCStrike15_v2_"
-    "ClientRequestJoinServerData\020\314G\0221\n,k_EMsg"
-    "GCCStrike15_v2_ClientRequestNewMission\020\315"
-    "G\0221\n,k_EMsgGCCStrike15_v2_GC2ClientTourn"
-    "amentInfo\020\317G\022\"\n\035k_EMsgGC_GlobalGame_Subs"
-    "cribe\020\320G\022$\n\037k_EMsgGC_GlobalGame_Unsubscr"
-    "ibe\020\321G\022\035\n\030k_EMsgGC_GlobalGame_Play\020\322G\022,\n"
-    "\'k_EMsgGCCStrike15_v2_AcknowledgePenalty"
-    "\020\323G\0226\n1k_EMsgGCCStrike15_v2_Client2GCReq"
-    "uestPrestigeCoin\020\324G\022.\n)k_EMsgGCCStrike15"
-    "_v2_GC2ClientGlobalStats\020\325G\022/\n*k_EMsgGCC"
-    "Strike15_v2_Client2GCStreamUnlock\020\326G\0222\n-"
-    "k_EMsgGCCStrike15_v2_FantasyRequestClien"
-    "tData\020\327G\0221\n,k_EMsgGCCStrike15_v2_Fantasy"
-    "UpdateClientData\020\330G\0227\n2k_EMsgGCCStrike15"
-    "_v2_GCToClientSteamdatagramTicket\020\331G\0221\n,"
-    "k_EMsgGCCStrike15_v2_ClientToGCRequestTi"
-    "cket\020\332G\0222\n-k_EMsgGCCStrike15_v2_ClientTo"
-    "GCRequestElevate\020\333G\022$\n\037k_EMsgGCCStrike15"
-    "_v2_GlobalChat\020\334G\022.\n)k_EMsgGCCStrike15_v"
-    "2_GlobalChat_Subscribe\020\335G\0220\n+k_EMsgGCCSt"
-    "rike15_v2_GlobalChat_Unsubscribe\020\336G\022+\n&k"
-    "_EMsgGCCStrike15_v2_ClientAuthKeyCode\020\337G"
-    "\022(\n#k_EMsgGCCStrike15_v2_GotvSyncPacket\020"
-    "\340G\022/\n*k_EMsgGCCStrike15_v2_ClientPlayerD"
-    "ecalSign\020\341G\022/\n*k_EMsgGCCStrike15_v2_Clie"
-    "ntLogonFatalError\020\343G\022)\n$k_EMsgGCCStrike1"
-    "5_v2_ClientPollState\020\344G\022(\n#k_EMsgGCCStri"
-    "ke15_v2_Party_Register\020\345G\022*\n%k_EMsgGCCSt"
-    "rike15_v2_Party_Unregister\020\346G\022&\n!k_EMsgG"
-    "CCStrike15_v2_Party_Search\020\347G\022&\n!k_EMsgG"
-    "CCStrike15_v2_Party_Invite\020\350G\0220\n+k_EMsgG"
-    "CCStrike15_v2_Account_RequestCoPlays\020\351G\022"
-    ",\n\'k_EMsgGCCStrike15_v2_ClientGCRankUpda"
-    "te\020\352G\022-\n(k_EMsgGCCStrike15_v2_ClientRequ"
-    "estOffers\020\353G\022.\n)k_EMsgGCCStrike15_v2_Cli"
-    "entAccountBalance\020\354G\022.\n)k_EMsgGCCStrike1"
-    "5_v2_ClientPartyJoinRelay\020\355G\022,\n\'k_EMsgGC"
-    "CStrike15_v2_ClientPartyWarning\020\356G\022*\n%k_"
-    "EMsgGCCStrike15_v2_SetEventFavorite\020\360G\0223"
-    "\n.k_EMsgGCCStrike15_v2_GetEventFavorites"
-    "_Request\020\361G\022*\n%k_EMsgGCCStrike15_v2_Clie"
-    "ntPerfReport\020\362G\0224\n/k_EMsgGCCStrike15_v2_"
-    "GetEventFavorites_Response\020\363G\022/\n*k_EMsgG"
-    "CCStrike15_v2_ClientRequestSouvenir\020\364G\0220"
-    "\n+k_EMsgGCCStrike15_v2_ClientReportValid"
-    "ation\020\365G\0223\n.k_EMsgGCCStrike15_v2_GC2Clie"
-    "ntRefuseSecureMode\020\366G\0224\n/k_EMsgGCCStrike"
-    "15_v2_GC2ClientRequestValidation\020\367G*\230\001\n\022"
-    "ECsgoSteamUserStat\022&\n\"k_ECsgoSteamUserSt"
-    "at_XpEarnedGames\020\001\022-\n)k_ECsgoSteamUserSt"
-    "at_MatchWinsCompetitive\020\002\022+\n\'k_ECsgoStea"
-    "mUserStat_SurvivedDangerZone\020\003*\241\001\n\027EClie"
-    "ntReportingVersion\022(\n$k_EClientReporting"
-    "Version_OldVersion\020\000\022)\n%k_EClientReporti"
-    "ngVersion_BetaVersion\020\001\0221\n-k_EClientRepo"
-    "rtingVersion_SupportsTrustedMode\020\002B\005H\001\200\001"
-    "\000", 26641);
+    "port\030\001 \001(\010\022\016\n\006module\030\002 \001(\t\"\226\005\n\024DeepPlaye"
+    "rStatsEntry\022\021\n\taccountid\030\001 \001(\r\022\020\n\010match_"
+    "id\030\002 \001(\004\022\024\n\014mm_game_mode\030\003 \001(\r\022\r\n\005mapid\030"
+    "\004 \001(\r\022\025\n\rb_starting_ct\030\005 \001(\010\022\025\n\rmatch_ou"
+    "tcome\030\006 \001(\r\022\022\n\nrounds_won\030\007 \001(\r\022\023\n\013round"
+    "s_lost\030\010 \001(\r\022\022\n\nstat_score\030\t \001(\r\022\023\n\013stat"
+    "_deaths\030\014 \001(\r\022\021\n\tstat_mvps\030\r \001(\r\022\023\n\013enem"
+    "y_kills\030\016 \001(\r\022\027\n\017enemy_headshots\030\017 \001(\r\022\021"
+    "\n\tenemy_2ks\030\020 \001(\r\022\021\n\tenemy_3ks\030\021 \001(\r\022\021\n\t"
+    "enemy_4ks\030\022 \001(\r\022\024\n\014total_damage\030\023 \001(\r\022\037\n"
+    "\027engagements_entry_count\030\027 \001(\r\022\036\n\026engage"
+    "ments_entry_wins\030\030 \001(\r\022\035\n\025engagements_1v"
+    "1_count\030\031 \001(\r\022\034\n\024engagements_1v1_wins\030\032 "
+    "\001(\r\022\035\n\025engagements_1v2_count\030\033 \001(\r\022\034\n\024en"
+    "gagements_1v2_wins\030\034 \001(\r\022\025\n\rutility_coun"
+    "t\030\035 \001(\r\022\027\n\017utility_success\030\036 \001(\r\022\023\n\013flas"
+    "h_count\030  \001(\r\022\025\n\rflash_success\030! \001(\r\022\r\n\005"
+    "mates\030\" \003(\r\"\261\002\n\024DeepPlayerMatchEvent\022\021\n\t"
+    "accountid\030\001 \001(\r\022\020\n\010match_id\030\002 \001(\004\022\020\n\010eve"
+    "nt_id\030\003 \001(\r\022\022\n\nevent_type\030\004 \001(\r\022\024\n\014b_pla"
+    "ying_ct\030\005 \001(\010\022\022\n\nuser_pos_x\030\006 \001(\005\022\022\n\nuse"
+    "r_pos_y\030\007 \001(\005\022\022\n\nuser_pos_z\030\014 \001(\005\022\023\n\013use"
+    "r_defidx\030\010 \001(\r\022\023\n\013other_pos_x\030\t \001(\005\022\023\n\013o"
+    "ther_pos_y\030\n \001(\005\022\023\n\013other_pos_z\030\r \001(\005\022\024\n"
+    "\014other_defidx\030\013 \001(\r\022\022\n\nevent_data\030\016 \001(\005\""
+    "\325\002\n\037CMsgGCCStrike15_ClientDeepStats\022\022\n\na"
+    "ccount_id\030\001 \001(\r\022>\n\005range\030\002 \001(\0132/.CMsgGCC"
+    "Strike15_ClientDeepStats.DeepStatsRange\022"
+    "@\n\007matches\030\003 \003(\0132/.CMsgGCCStrike15_Clien"
+    "tDeepStats.DeepStatsMatch\032<\n\016DeepStatsRa"
+    "nge\022\r\n\005begin\030\001 \001(\r\022\013\n\003end\030\002 \001(\r\022\016\n\006froze"
+    "n\030\003 \001(\010\032^\n\016DeepStatsMatch\022%\n\006player\030\001 \001("
+    "\0132\025.DeepPlayerStatsEntry\022%\n\006events\030\002 \003(\013"
+    "2\025.DeepPlayerMatchEvent*\316$\n\nECsgoGCMsg\022\036"
+    "\n\031k_EMsgGCCStrike15_v2_Base\020\214G\022*\n%k_EMsg"
+    "GCCStrike15_v2_MatchmakingStart\020\215G\022)\n$k_"
+    "EMsgGCCStrike15_v2_MatchmakingStop\020\216G\0226\n"
+    "1k_EMsgGCCStrike15_v2_MatchmakingClient2"
+    "ServerPing\020\217G\0224\n/k_EMsgGCCStrike15_v2_Ma"
+    "tchmakingGC2ClientUpdate\020\220G\022>\n9k_EMsgGCC"
+    "Strike15_v2_MatchmakingServerReservation"
+    "Response\020\222G\0225\n0k_EMsgGCCStrike15_v2_Matc"
+    "hmakingGC2ClientReserve\020\223G\0223\n.k_EMsgGCCS"
+    "trike15_v2_MatchmakingClient2GCHello\020\225G\022"
+    "3\n.k_EMsgGCCStrike15_v2_MatchmakingGC2Cl"
+    "ientHello\020\226G\0225\n0k_EMsgGCCStrike15_v2_Mat"
+    "chmakingGC2ClientAbandon\020\230G\0227\n2k_EMsgGCC"
+    "Strike15_v2_MatchmakingGCOperationalStat"
+    "s\020\233G\022:\n5k_EMsgGCCStrike15_v2_Matchmaking"
+    "Operator2GCBlogUpdate\020\235G\022:\n5k_EMsgGCCStr"
+    "ike15_v2_ServerNotificationForUserPenalt"
+    "y\020\236G\022,\n\'k_EMsgGCCStrike15_v2_ClientRepor"
+    "tPlayer\020\237G\022,\n\'k_EMsgGCCStrike15_v2_Clien"
+    "tReportServer\020\240G\022-\n(k_EMsgGCCStrike15_v2"
+    "_ClientCommendPlayer\020\241G\022.\n)k_EMsgGCCStri"
+    "ke15_v2_ClientReportResponse\020\242G\0222\n-k_EMs"
+    "gGCCStrike15_v2_ClientCommendPlayerQuery"
+    "\020\243G\022:\n5k_EMsgGCCStrike15_v2_ClientCommen"
+    "dPlayerQueryResponse\020\244G\022(\n#k_EMsgGCCStri"
+    "ke15_v2_WatchInfoUsers\020\246G\0225\n0k_EMsgGCCSt"
+    "rike15_v2_ClientRequestPlayersProfile\020\247G"
+    "\022(\n#k_EMsgGCCStrike15_v2_PlayersProfile\020"
+    "\250G\0223\n.k_EMsgGCCStrike15_v2_PlayerOverwat"
+    "chCaseUpdate\020\253G\0227\n2k_EMsgGCCStrike15_v2_"
+    "PlayerOverwatchCaseAssignment\020\254G\0223\n.k_EM"
+    "sgGCCStrike15_v2_PlayerOverwatchCaseStat"
+    "us\020\255G\022*\n%k_EMsgGCCStrike15_v2_GC2ClientT"
+    "extMsg\020\256G\022*\n%k_EMsgGCCStrike15_v2_Client"
+    "2GCTextMsg\020\257G\0220\n+k_EMsgGCCStrike15_v2_Ma"
+    "tchEndRunRewardDrops\020\260G\0229\n4k_EMsgGCCStri"
+    "ke15_v2_MatchEndRewardDropsNotification\020"
+    "\261G\0228\n3k_EMsgGCCStrike15_v2_ClientRequest"
+    "WatchInfoFriends2\020\262G\022#\n\036k_EMsgGCCStrike1"
+    "5_v2_MatchList\020\263G\022:\n5k_EMsgGCCStrike15_v"
+    "2_MatchListRequestCurrentLiveGames\020\264G\0229\n"
+    "4k_EMsgGCCStrike15_v2_MatchListRequestRe"
+    "centUserGames\020\265G\0224\n/k_EMsgGCCStrike15_v2"
+    "_GC2ServerReservationUpdate\020\266G\0228\n3k_EMsg"
+    "GCCStrike15_v2_ClientVarValueNotificatio"
+    "nInfo\020\270G\0229\n4k_EMsgGCCStrike15_v2_MatchLi"
+    "stRequestTournamentGames\020\272G\0226\n1k_EMsgGCC"
+    "Strike15_v2_MatchListRequestFullGameInfo"
+    "\020\273G\0221\n,k_EMsgGCCStrike15_v2_GiftsLeaderb"
+    "oardRequest\020\274G\0222\n-k_EMsgGCCStrike15_v2_G"
+    "iftsLeaderboardResponse\020\275G\0228\n3k_EMsgGCCS"
+    "trike15_v2_ServerVarValueNotificationInf"
+    "o\020\276G\0220\n+k_EMsgGCCStrike15_v2_ClientSubmi"
+    "tSurveyVote\020\300G\0221\n,k_EMsgGCCStrike15_v2_S"
+    "erver2GCClientValidate\020\301G\0229\n4k_EMsgGCCSt"
+    "rike15_v2_MatchListRequestLiveGameForUse"
+    "r\020\302G\022>\n9k_EMsgGCCStrike15_v2_Client2GCEc"
+    "onPreviewDataBlockRequest\020\304G\022\?\n:k_EMsgGC"
+    "CStrike15_v2_Client2GCEconPreviewDataBlo"
+    "ckResponse\020\305G\0220\n+k_EMsgGCCStrike15_v2_Ac"
+    "countPrivacySettings\020\306G\022+\n&k_EMsgGCCStri"
+    "ke15_v2_SetMyActivityInfo\020\307G\022\?\n:k_EMsgGC"
+    "CStrike15_v2_MatchListRequestTournamentP"
+    "redictions\020\310G\022>\n9k_EMsgGCCStrike15_v2_Ma"
+    "tchListUploadTournamentPredictions\020\311G\022&\n"
+    "!k_EMsgGCCStrike15_v2_DraftSummary\020\312G\0225\n"
+    "0k_EMsgGCCStrike15_v2_ClientRequestJoinF"
+    "riendData\020\313G\0225\n0k_EMsgGCCStrike15_v2_Cli"
+    "entRequestJoinServerData\020\314G\0221\n,k_EMsgGCC"
+    "Strike15_v2_ClientRequestNewMission\020\315G\0221"
+    "\n,k_EMsgGCCStrike15_v2_GC2ClientTourname"
+    "ntInfo\020\317G\022\"\n\035k_EMsgGC_GlobalGame_Subscri"
+    "be\020\320G\022$\n\037k_EMsgGC_GlobalGame_Unsubscribe"
+    "\020\321G\022\035\n\030k_EMsgGC_GlobalGame_Play\020\322G\022,\n\'k_"
+    "EMsgGCCStrike15_v2_AcknowledgePenalty\020\323G"
+    "\0226\n1k_EMsgGCCStrike15_v2_Client2GCReques"
+    "tPrestigeCoin\020\324G\022.\n)k_EMsgGCCStrike15_v2"
+    "_GC2ClientGlobalStats\020\325G\022/\n*k_EMsgGCCStr"
+    "ike15_v2_Client2GCStreamUnlock\020\326G\0222\n-k_E"
+    "MsgGCCStrike15_v2_FantasyRequestClientDa"
+    "ta\020\327G\0221\n,k_EMsgGCCStrike15_v2_FantasyUpd"
+    "ateClientData\020\330G\0227\n2k_EMsgGCCStrike15_v2"
+    "_GCToClientSteamdatagramTicket\020\331G\0221\n,k_E"
+    "MsgGCCStrike15_v2_ClientToGCRequestTicke"
+    "t\020\332G\0222\n-k_EMsgGCCStrike15_v2_ClientToGCR"
+    "equestElevate\020\333G\022$\n\037k_EMsgGCCStrike15_v2"
+    "_GlobalChat\020\334G\022.\n)k_EMsgGCCStrike15_v2_G"
+    "lobalChat_Subscribe\020\335G\0220\n+k_EMsgGCCStrik"
+    "e15_v2_GlobalChat_Unsubscribe\020\336G\022+\n&k_EM"
+    "sgGCCStrike15_v2_ClientAuthKeyCode\020\337G\022(\n"
+    "#k_EMsgGCCStrike15_v2_GotvSyncPacket\020\340G\022"
+    "/\n*k_EMsgGCCStrike15_v2_ClientPlayerDeca"
+    "lSign\020\341G\022/\n*k_EMsgGCCStrike15_v2_ClientL"
+    "ogonFatalError\020\343G\022)\n$k_EMsgGCCStrike15_v"
+    "2_ClientPollState\020\344G\022(\n#k_EMsgGCCStrike1"
+    "5_v2_Party_Register\020\345G\022*\n%k_EMsgGCCStrik"
+    "e15_v2_Party_Unregister\020\346G\022&\n!k_EMsgGCCS"
+    "trike15_v2_Party_Search\020\347G\022&\n!k_EMsgGCCS"
+    "trike15_v2_Party_Invite\020\350G\0220\n+k_EMsgGCCS"
+    "trike15_v2_Account_RequestCoPlays\020\351G\022,\n\'"
+    "k_EMsgGCCStrike15_v2_ClientGCRankUpdate\020"
+    "\352G\022-\n(k_EMsgGCCStrike15_v2_ClientRequest"
+    "Offers\020\353G\022.\n)k_EMsgGCCStrike15_v2_Client"
+    "AccountBalance\020\354G\022.\n)k_EMsgGCCStrike15_v"
+    "2_ClientPartyJoinRelay\020\355G\022,\n\'k_EMsgGCCSt"
+    "rike15_v2_ClientPartyWarning\020\356G\022*\n%k_EMs"
+    "gGCCStrike15_v2_SetEventFavorite\020\360G\0223\n.k"
+    "_EMsgGCCStrike15_v2_GetEventFavorites_Re"
+    "quest\020\361G\022*\n%k_EMsgGCCStrike15_v2_ClientP"
+    "erfReport\020\362G\0224\n/k_EMsgGCCStrike15_v2_Get"
+    "EventFavorites_Response\020\363G\022/\n*k_EMsgGCCS"
+    "trike15_v2_ClientRequestSouvenir\020\364G\0220\n+k"
+    "_EMsgGCCStrike15_v2_ClientReportValidati"
+    "on\020\365G\0223\n.k_EMsgGCCStrike15_v2_GC2ClientR"
+    "efuseSecureMode\020\366G\0224\n/k_EMsgGCCStrike15_"
+    "v2_GC2ClientRequestValidation\020\367G\022&\n!k_EM"
+    "sgGCCStrike15_ClientDeepStats\020\372G*\230\001\n\022ECs"
+    "goSteamUserStat\022&\n\"k_ECsgoSteamUserStat_"
+    "XpEarnedGames\020\001\022-\n)k_ECsgoSteamUserStat_"
+    "MatchWinsCompetitive\020\002\022+\n\'k_ECsgoSteamUs"
+    "erStat_SurvivedDangerZone\020\003*\241\001\n\027EClientR"
+    "eportingVersion\022(\n$k_EClientReportingVer"
+    "sion_OldVersion\020\000\022)\n%k_EClientReportingV"
+    "ersion_BetaVersion\020\001\0221\n-k_EClientReporti"
+    "ngVersion_SupportsTrustedMode\020\002B\005H\001\200\001\000", 27998);
   ::google::protobuf::MessageFactory::InternalRegisterGeneratedFile(
     "cstrike15_gcmessages.proto", &protobuf_RegisterTypes);
   GameServerPing::default_instance_ = new GameServerPing();
@@ -4619,6 +4807,11 @@ void protobuf_AddDesc_cstrike15_5fgcmessages_2eproto() {
   CMsgGCCStrike15_v2_ClientReportValidation::default_instance_ = new CMsgGCCStrike15_v2_ClientReportValidation();
   CMsgGCCStrike15_v2_GC2ClientRefuseSecureMode::default_instance_ = new CMsgGCCStrike15_v2_GC2ClientRefuseSecureMode();
   CMsgGCCStrike15_v2_GC2ClientRequestValidation::default_instance_ = new CMsgGCCStrike15_v2_GC2ClientRequestValidation();
+  DeepPlayerStatsEntry::default_instance_ = new DeepPlayerStatsEntry();
+  DeepPlayerMatchEvent::default_instance_ = new DeepPlayerMatchEvent();
+  CMsgGCCStrike15_ClientDeepStats::default_instance_ = new CMsgGCCStrike15_ClientDeepStats();
+  CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::default_instance_ = new CMsgGCCStrike15_ClientDeepStats_DeepStatsRange();
+  CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::default_instance_ = new CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch();
   GameServerPing::default_instance_->InitAsDefaultInstance();
   DataCenterPing::default_instance_->InitAsDefaultInstance();
   DetailedSearchStatistic::default_instance_->InitAsDefaultInstance();
@@ -4766,6 +4959,11 @@ void protobuf_AddDesc_cstrike15_5fgcmessages_2eproto() {
   CMsgGCCStrike15_v2_ClientReportValidation::default_instance_->InitAsDefaultInstance();
   CMsgGCCStrike15_v2_GC2ClientRefuseSecureMode::default_instance_->InitAsDefaultInstance();
   CMsgGCCStrike15_v2_GC2ClientRequestValidation::default_instance_->InitAsDefaultInstance();
+  DeepPlayerStatsEntry::default_instance_->InitAsDefaultInstance();
+  DeepPlayerMatchEvent::default_instance_->InitAsDefaultInstance();
+  CMsgGCCStrike15_ClientDeepStats::default_instance_->InitAsDefaultInstance();
+  CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::default_instance_->InitAsDefaultInstance();
+  CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::default_instance_->InitAsDefaultInstance();
   ::google::protobuf::internal::OnShutdown(&protobuf_ShutdownFile_cstrike15_5fgcmessages_2eproto);
 }
 
@@ -4873,6 +5071,7 @@ bool ECsgoGCMsg_IsValid(int value) {
     case 9205:
     case 9206:
     case 9207:
+    case 9210:
       return true;
     default:
       return false;
@@ -57270,6 +57469,2882 @@ void CMsgGCCStrike15_v2_GC2ClientRequestValidation::Swap(CMsgGCCStrike15_v2_GC2C
   ::google::protobuf::Metadata metadata;
   metadata.descriptor = CMsgGCCStrike15_v2_GC2ClientRequestValidation_descriptor_;
   metadata.reflection = CMsgGCCStrike15_v2_GC2ClientRequestValidation_reflection_;
+  return metadata;
+}
+
+
+// ===================================================================
+
+#ifndef _MSC_VER
+const int DeepPlayerStatsEntry::kAccountidFieldNumber;
+const int DeepPlayerStatsEntry::kMatchIdFieldNumber;
+const int DeepPlayerStatsEntry::kMmGameModeFieldNumber;
+const int DeepPlayerStatsEntry::kMapidFieldNumber;
+const int DeepPlayerStatsEntry::kBStartingCtFieldNumber;
+const int DeepPlayerStatsEntry::kMatchOutcomeFieldNumber;
+const int DeepPlayerStatsEntry::kRoundsWonFieldNumber;
+const int DeepPlayerStatsEntry::kRoundsLostFieldNumber;
+const int DeepPlayerStatsEntry::kStatScoreFieldNumber;
+const int DeepPlayerStatsEntry::kStatDeathsFieldNumber;
+const int DeepPlayerStatsEntry::kStatMvpsFieldNumber;
+const int DeepPlayerStatsEntry::kEnemyKillsFieldNumber;
+const int DeepPlayerStatsEntry::kEnemyHeadshotsFieldNumber;
+const int DeepPlayerStatsEntry::kEnemy2KsFieldNumber;
+const int DeepPlayerStatsEntry::kEnemy3KsFieldNumber;
+const int DeepPlayerStatsEntry::kEnemy4KsFieldNumber;
+const int DeepPlayerStatsEntry::kTotalDamageFieldNumber;
+const int DeepPlayerStatsEntry::kEngagementsEntryCountFieldNumber;
+const int DeepPlayerStatsEntry::kEngagementsEntryWinsFieldNumber;
+const int DeepPlayerStatsEntry::kEngagements1V1CountFieldNumber;
+const int DeepPlayerStatsEntry::kEngagements1V1WinsFieldNumber;
+const int DeepPlayerStatsEntry::kEngagements1V2CountFieldNumber;
+const int DeepPlayerStatsEntry::kEngagements1V2WinsFieldNumber;
+const int DeepPlayerStatsEntry::kUtilityCountFieldNumber;
+const int DeepPlayerStatsEntry::kUtilitySuccessFieldNumber;
+const int DeepPlayerStatsEntry::kFlashCountFieldNumber;
+const int DeepPlayerStatsEntry::kFlashSuccessFieldNumber;
+const int DeepPlayerStatsEntry::kMatesFieldNumber;
+#endif  // !_MSC_VER
+
+DeepPlayerStatsEntry::DeepPlayerStatsEntry()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void DeepPlayerStatsEntry::InitAsDefaultInstance() {
+}
+
+DeepPlayerStatsEntry::DeepPlayerStatsEntry(const DeepPlayerStatsEntry& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void DeepPlayerStatsEntry::SharedCtor() {
+  _cached_size_ = 0;
+  accountid_ = 0u;
+  match_id_ = GOOGLE_ULONGLONG(0);
+  mm_game_mode_ = 0u;
+  mapid_ = 0u;
+  b_starting_ct_ = false;
+  match_outcome_ = 0u;
+  rounds_won_ = 0u;
+  rounds_lost_ = 0u;
+  stat_score_ = 0u;
+  stat_deaths_ = 0u;
+  stat_mvps_ = 0u;
+  enemy_kills_ = 0u;
+  enemy_headshots_ = 0u;
+  enemy_2ks_ = 0u;
+  enemy_3ks_ = 0u;
+  enemy_4ks_ = 0u;
+  total_damage_ = 0u;
+  engagements_entry_count_ = 0u;
+  engagements_entry_wins_ = 0u;
+  engagements_1v1_count_ = 0u;
+  engagements_1v1_wins_ = 0u;
+  engagements_1v2_count_ = 0u;
+  engagements_1v2_wins_ = 0u;
+  utility_count_ = 0u;
+  utility_success_ = 0u;
+  flash_count_ = 0u;
+  flash_success_ = 0u;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+DeepPlayerStatsEntry::~DeepPlayerStatsEntry() {
+  SharedDtor();
+}
+
+void DeepPlayerStatsEntry::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void DeepPlayerStatsEntry::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* DeepPlayerStatsEntry::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return DeepPlayerStatsEntry_descriptor_;
+}
+
+const DeepPlayerStatsEntry& DeepPlayerStatsEntry::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fgcmessages_2eproto();
+  return *default_instance_;
+}
+
+DeepPlayerStatsEntry* DeepPlayerStatsEntry::default_instance_ = NULL;
+
+DeepPlayerStatsEntry* DeepPlayerStatsEntry::New() const {
+  return new DeepPlayerStatsEntry;
+}
+
+void DeepPlayerStatsEntry::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    accountid_ = 0u;
+    match_id_ = GOOGLE_ULONGLONG(0);
+    mm_game_mode_ = 0u;
+    mapid_ = 0u;
+    b_starting_ct_ = false;
+    match_outcome_ = 0u;
+    rounds_won_ = 0u;
+    rounds_lost_ = 0u;
+  }
+  if (_has_bits_[8 / 32] & (0xffu << (8 % 32))) {
+    stat_score_ = 0u;
+    stat_deaths_ = 0u;
+    stat_mvps_ = 0u;
+    enemy_kills_ = 0u;
+    enemy_headshots_ = 0u;
+    enemy_2ks_ = 0u;
+    enemy_3ks_ = 0u;
+    enemy_4ks_ = 0u;
+  }
+  if (_has_bits_[16 / 32] & (0xffu << (16 % 32))) {
+    total_damage_ = 0u;
+    engagements_entry_count_ = 0u;
+    engagements_entry_wins_ = 0u;
+    engagements_1v1_count_ = 0u;
+    engagements_1v1_wins_ = 0u;
+    engagements_1v2_count_ = 0u;
+    engagements_1v2_wins_ = 0u;
+    utility_count_ = 0u;
+  }
+  if (_has_bits_[24 / 32] & (0xffu << (24 % 32))) {
+    utility_success_ = 0u;
+    flash_count_ = 0u;
+    flash_success_ = 0u;
+  }
+  mates_.Clear();
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool DeepPlayerStatsEntry::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional uint32 accountid = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &accountid_)));
+          set_has_accountid();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(16)) goto parse_match_id;
+        break;
+      }
+
+      // optional uint64 match_id = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_match_id:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint64, ::google::protobuf::internal::WireFormatLite::TYPE_UINT64>(
+                 input, &match_id_)));
+          set_has_match_id();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(24)) goto parse_mm_game_mode;
+        break;
+      }
+
+      // optional uint32 mm_game_mode = 3;
+      case 3: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_mm_game_mode:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &mm_game_mode_)));
+          set_has_mm_game_mode();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(32)) goto parse_mapid;
+        break;
+      }
+
+      // optional uint32 mapid = 4;
+      case 4: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_mapid:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &mapid_)));
+          set_has_mapid();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(40)) goto parse_b_starting_ct;
+        break;
+      }
+
+      // optional bool b_starting_ct = 5;
+      case 5: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_b_starting_ct:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   bool, ::google::protobuf::internal::WireFormatLite::TYPE_BOOL>(
+                 input, &b_starting_ct_)));
+          set_has_b_starting_ct();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(48)) goto parse_match_outcome;
+        break;
+      }
+
+      // optional uint32 match_outcome = 6;
+      case 6: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_match_outcome:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &match_outcome_)));
+          set_has_match_outcome();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(56)) goto parse_rounds_won;
+        break;
+      }
+
+      // optional uint32 rounds_won = 7;
+      case 7: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_rounds_won:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &rounds_won_)));
+          set_has_rounds_won();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(64)) goto parse_rounds_lost;
+        break;
+      }
+
+      // optional uint32 rounds_lost = 8;
+      case 8: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_rounds_lost:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &rounds_lost_)));
+          set_has_rounds_lost();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(72)) goto parse_stat_score;
+        break;
+      }
+
+      // optional uint32 stat_score = 9;
+      case 9: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_stat_score:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &stat_score_)));
+          set_has_stat_score();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(96)) goto parse_stat_deaths;
+        break;
+      }
+
+      // optional uint32 stat_deaths = 12;
+      case 12: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_stat_deaths:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &stat_deaths_)));
+          set_has_stat_deaths();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(104)) goto parse_stat_mvps;
+        break;
+      }
+
+      // optional uint32 stat_mvps = 13;
+      case 13: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_stat_mvps:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &stat_mvps_)));
+          set_has_stat_mvps();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(112)) goto parse_enemy_kills;
+        break;
+      }
+
+      // optional uint32 enemy_kills = 14;
+      case 14: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_enemy_kills:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &enemy_kills_)));
+          set_has_enemy_kills();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(120)) goto parse_enemy_headshots;
+        break;
+      }
+
+      // optional uint32 enemy_headshots = 15;
+      case 15: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_enemy_headshots:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &enemy_headshots_)));
+          set_has_enemy_headshots();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(128)) goto parse_enemy_2ks;
+        break;
+      }
+
+      // optional uint32 enemy_2ks = 16;
+      case 16: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_enemy_2ks:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &enemy_2ks_)));
+          set_has_enemy_2ks();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(136)) goto parse_enemy_3ks;
+        break;
+      }
+
+      // optional uint32 enemy_3ks = 17;
+      case 17: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_enemy_3ks:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &enemy_3ks_)));
+          set_has_enemy_3ks();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(144)) goto parse_enemy_4ks;
+        break;
+      }
+
+      // optional uint32 enemy_4ks = 18;
+      case 18: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_enemy_4ks:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &enemy_4ks_)));
+          set_has_enemy_4ks();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(152)) goto parse_total_damage;
+        break;
+      }
+
+      // optional uint32 total_damage = 19;
+      case 19: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_total_damage:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &total_damage_)));
+          set_has_total_damage();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(184)) goto parse_engagements_entry_count;
+        break;
+      }
+
+      // optional uint32 engagements_entry_count = 23;
+      case 23: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_engagements_entry_count:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &engagements_entry_count_)));
+          set_has_engagements_entry_count();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(192)) goto parse_engagements_entry_wins;
+        break;
+      }
+
+      // optional uint32 engagements_entry_wins = 24;
+      case 24: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_engagements_entry_wins:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &engagements_entry_wins_)));
+          set_has_engagements_entry_wins();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(200)) goto parse_engagements_1v1_count;
+        break;
+      }
+
+      // optional uint32 engagements_1v1_count = 25;
+      case 25: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_engagements_1v1_count:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &engagements_1v1_count_)));
+          set_has_engagements_1v1_count();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(208)) goto parse_engagements_1v1_wins;
+        break;
+      }
+
+      // optional uint32 engagements_1v1_wins = 26;
+      case 26: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_engagements_1v1_wins:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &engagements_1v1_wins_)));
+          set_has_engagements_1v1_wins();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(216)) goto parse_engagements_1v2_count;
+        break;
+      }
+
+      // optional uint32 engagements_1v2_count = 27;
+      case 27: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_engagements_1v2_count:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &engagements_1v2_count_)));
+          set_has_engagements_1v2_count();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(224)) goto parse_engagements_1v2_wins;
+        break;
+      }
+
+      // optional uint32 engagements_1v2_wins = 28;
+      case 28: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_engagements_1v2_wins:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &engagements_1v2_wins_)));
+          set_has_engagements_1v2_wins();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(232)) goto parse_utility_count;
+        break;
+      }
+
+      // optional uint32 utility_count = 29;
+      case 29: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_utility_count:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &utility_count_)));
+          set_has_utility_count();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(240)) goto parse_utility_success;
+        break;
+      }
+
+      // optional uint32 utility_success = 30;
+      case 30: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_utility_success:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &utility_success_)));
+          set_has_utility_success();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(256)) goto parse_flash_count;
+        break;
+      }
+
+      // optional uint32 flash_count = 32;
+      case 32: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_flash_count:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &flash_count_)));
+          set_has_flash_count();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(264)) goto parse_flash_success;
+        break;
+      }
+
+      // optional uint32 flash_success = 33;
+      case 33: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_flash_success:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &flash_success_)));
+          set_has_flash_success();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(272)) goto parse_mates;
+        break;
+      }
+
+      // repeated uint32 mates = 34;
+      case 34: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_mates:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadRepeatedPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 2, 272, input, this->mutable_mates())));
+        } else if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag)
+                   == ::google::protobuf::internal::WireFormatLite::
+                      WIRETYPE_LENGTH_DELIMITED) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPackedPrimitiveNoInline<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, this->mutable_mates())));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(272)) goto parse_mates;
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void DeepPlayerStatsEntry::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional uint32 accountid = 1;
+  if (has_accountid()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(1, this->accountid(), output);
+  }
+
+  // optional uint64 match_id = 2;
+  if (has_match_id()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt64(2, this->match_id(), output);
+  }
+
+  // optional uint32 mm_game_mode = 3;
+  if (has_mm_game_mode()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(3, this->mm_game_mode(), output);
+  }
+
+  // optional uint32 mapid = 4;
+  if (has_mapid()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(4, this->mapid(), output);
+  }
+
+  // optional bool b_starting_ct = 5;
+  if (has_b_starting_ct()) {
+    ::google::protobuf::internal::WireFormatLite::WriteBool(5, this->b_starting_ct(), output);
+  }
+
+  // optional uint32 match_outcome = 6;
+  if (has_match_outcome()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(6, this->match_outcome(), output);
+  }
+
+  // optional uint32 rounds_won = 7;
+  if (has_rounds_won()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(7, this->rounds_won(), output);
+  }
+
+  // optional uint32 rounds_lost = 8;
+  if (has_rounds_lost()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(8, this->rounds_lost(), output);
+  }
+
+  // optional uint32 stat_score = 9;
+  if (has_stat_score()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(9, this->stat_score(), output);
+  }
+
+  // optional uint32 stat_deaths = 12;
+  if (has_stat_deaths()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(12, this->stat_deaths(), output);
+  }
+
+  // optional uint32 stat_mvps = 13;
+  if (has_stat_mvps()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(13, this->stat_mvps(), output);
+  }
+
+  // optional uint32 enemy_kills = 14;
+  if (has_enemy_kills()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(14, this->enemy_kills(), output);
+  }
+
+  // optional uint32 enemy_headshots = 15;
+  if (has_enemy_headshots()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(15, this->enemy_headshots(), output);
+  }
+
+  // optional uint32 enemy_2ks = 16;
+  if (has_enemy_2ks()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(16, this->enemy_2ks(), output);
+  }
+
+  // optional uint32 enemy_3ks = 17;
+  if (has_enemy_3ks()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(17, this->enemy_3ks(), output);
+  }
+
+  // optional uint32 enemy_4ks = 18;
+  if (has_enemy_4ks()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(18, this->enemy_4ks(), output);
+  }
+
+  // optional uint32 total_damage = 19;
+  if (has_total_damage()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(19, this->total_damage(), output);
+  }
+
+  // optional uint32 engagements_entry_count = 23;
+  if (has_engagements_entry_count()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(23, this->engagements_entry_count(), output);
+  }
+
+  // optional uint32 engagements_entry_wins = 24;
+  if (has_engagements_entry_wins()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(24, this->engagements_entry_wins(), output);
+  }
+
+  // optional uint32 engagements_1v1_count = 25;
+  if (has_engagements_1v1_count()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(25, this->engagements_1v1_count(), output);
+  }
+
+  // optional uint32 engagements_1v1_wins = 26;
+  if (has_engagements_1v1_wins()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(26, this->engagements_1v1_wins(), output);
+  }
+
+  // optional uint32 engagements_1v2_count = 27;
+  if (has_engagements_1v2_count()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(27, this->engagements_1v2_count(), output);
+  }
+
+  // optional uint32 engagements_1v2_wins = 28;
+  if (has_engagements_1v2_wins()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(28, this->engagements_1v2_wins(), output);
+  }
+
+  // optional uint32 utility_count = 29;
+  if (has_utility_count()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(29, this->utility_count(), output);
+  }
+
+  // optional uint32 utility_success = 30;
+  if (has_utility_success()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(30, this->utility_success(), output);
+  }
+
+  // optional uint32 flash_count = 32;
+  if (has_flash_count()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(32, this->flash_count(), output);
+  }
+
+  // optional uint32 flash_success = 33;
+  if (has_flash_success()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(33, this->flash_success(), output);
+  }
+
+  // repeated uint32 mates = 34;
+  for (int i = 0; i < this->mates_size(); i++) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(
+      34, this->mates(i), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* DeepPlayerStatsEntry::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional uint32 accountid = 1;
+  if (has_accountid()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(1, this->accountid(), target);
+  }
+
+  // optional uint64 match_id = 2;
+  if (has_match_id()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt64ToArray(2, this->match_id(), target);
+  }
+
+  // optional uint32 mm_game_mode = 3;
+  if (has_mm_game_mode()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(3, this->mm_game_mode(), target);
+  }
+
+  // optional uint32 mapid = 4;
+  if (has_mapid()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(4, this->mapid(), target);
+  }
+
+  // optional bool b_starting_ct = 5;
+  if (has_b_starting_ct()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteBoolToArray(5, this->b_starting_ct(), target);
+  }
+
+  // optional uint32 match_outcome = 6;
+  if (has_match_outcome()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(6, this->match_outcome(), target);
+  }
+
+  // optional uint32 rounds_won = 7;
+  if (has_rounds_won()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(7, this->rounds_won(), target);
+  }
+
+  // optional uint32 rounds_lost = 8;
+  if (has_rounds_lost()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(8, this->rounds_lost(), target);
+  }
+
+  // optional uint32 stat_score = 9;
+  if (has_stat_score()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(9, this->stat_score(), target);
+  }
+
+  // optional uint32 stat_deaths = 12;
+  if (has_stat_deaths()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(12, this->stat_deaths(), target);
+  }
+
+  // optional uint32 stat_mvps = 13;
+  if (has_stat_mvps()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(13, this->stat_mvps(), target);
+  }
+
+  // optional uint32 enemy_kills = 14;
+  if (has_enemy_kills()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(14, this->enemy_kills(), target);
+  }
+
+  // optional uint32 enemy_headshots = 15;
+  if (has_enemy_headshots()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(15, this->enemy_headshots(), target);
+  }
+
+  // optional uint32 enemy_2ks = 16;
+  if (has_enemy_2ks()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(16, this->enemy_2ks(), target);
+  }
+
+  // optional uint32 enemy_3ks = 17;
+  if (has_enemy_3ks()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(17, this->enemy_3ks(), target);
+  }
+
+  // optional uint32 enemy_4ks = 18;
+  if (has_enemy_4ks()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(18, this->enemy_4ks(), target);
+  }
+
+  // optional uint32 total_damage = 19;
+  if (has_total_damage()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(19, this->total_damage(), target);
+  }
+
+  // optional uint32 engagements_entry_count = 23;
+  if (has_engagements_entry_count()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(23, this->engagements_entry_count(), target);
+  }
+
+  // optional uint32 engagements_entry_wins = 24;
+  if (has_engagements_entry_wins()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(24, this->engagements_entry_wins(), target);
+  }
+
+  // optional uint32 engagements_1v1_count = 25;
+  if (has_engagements_1v1_count()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(25, this->engagements_1v1_count(), target);
+  }
+
+  // optional uint32 engagements_1v1_wins = 26;
+  if (has_engagements_1v1_wins()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(26, this->engagements_1v1_wins(), target);
+  }
+
+  // optional uint32 engagements_1v2_count = 27;
+  if (has_engagements_1v2_count()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(27, this->engagements_1v2_count(), target);
+  }
+
+  // optional uint32 engagements_1v2_wins = 28;
+  if (has_engagements_1v2_wins()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(28, this->engagements_1v2_wins(), target);
+  }
+
+  // optional uint32 utility_count = 29;
+  if (has_utility_count()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(29, this->utility_count(), target);
+  }
+
+  // optional uint32 utility_success = 30;
+  if (has_utility_success()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(30, this->utility_success(), target);
+  }
+
+  // optional uint32 flash_count = 32;
+  if (has_flash_count()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(32, this->flash_count(), target);
+  }
+
+  // optional uint32 flash_success = 33;
+  if (has_flash_success()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(33, this->flash_success(), target);
+  }
+
+  // repeated uint32 mates = 34;
+  for (int i = 0; i < this->mates_size(); i++) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteUInt32ToArray(34, this->mates(i), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int DeepPlayerStatsEntry::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional uint32 accountid = 1;
+    if (has_accountid()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->accountid());
+    }
+
+    // optional uint64 match_id = 2;
+    if (has_match_id()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt64Size(
+          this->match_id());
+    }
+
+    // optional uint32 mm_game_mode = 3;
+    if (has_mm_game_mode()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->mm_game_mode());
+    }
+
+    // optional uint32 mapid = 4;
+    if (has_mapid()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->mapid());
+    }
+
+    // optional bool b_starting_ct = 5;
+    if (has_b_starting_ct()) {
+      total_size += 1 + 1;
+    }
+
+    // optional uint32 match_outcome = 6;
+    if (has_match_outcome()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->match_outcome());
+    }
+
+    // optional uint32 rounds_won = 7;
+    if (has_rounds_won()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->rounds_won());
+    }
+
+    // optional uint32 rounds_lost = 8;
+    if (has_rounds_lost()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->rounds_lost());
+    }
+
+  }
+  if (_has_bits_[8 / 32] & (0xffu << (8 % 32))) {
+    // optional uint32 stat_score = 9;
+    if (has_stat_score()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->stat_score());
+    }
+
+    // optional uint32 stat_deaths = 12;
+    if (has_stat_deaths()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->stat_deaths());
+    }
+
+    // optional uint32 stat_mvps = 13;
+    if (has_stat_mvps()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->stat_mvps());
+    }
+
+    // optional uint32 enemy_kills = 14;
+    if (has_enemy_kills()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->enemy_kills());
+    }
+
+    // optional uint32 enemy_headshots = 15;
+    if (has_enemy_headshots()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->enemy_headshots());
+    }
+
+    // optional uint32 enemy_2ks = 16;
+    if (has_enemy_2ks()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->enemy_2ks());
+    }
+
+    // optional uint32 enemy_3ks = 17;
+    if (has_enemy_3ks()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->enemy_3ks());
+    }
+
+    // optional uint32 enemy_4ks = 18;
+    if (has_enemy_4ks()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->enemy_4ks());
+    }
+
+  }
+  if (_has_bits_[16 / 32] & (0xffu << (16 % 32))) {
+    // optional uint32 total_damage = 19;
+    if (has_total_damage()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->total_damage());
+    }
+
+    // optional uint32 engagements_entry_count = 23;
+    if (has_engagements_entry_count()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->engagements_entry_count());
+    }
+
+    // optional uint32 engagements_entry_wins = 24;
+    if (has_engagements_entry_wins()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->engagements_entry_wins());
+    }
+
+    // optional uint32 engagements_1v1_count = 25;
+    if (has_engagements_1v1_count()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->engagements_1v1_count());
+    }
+
+    // optional uint32 engagements_1v1_wins = 26;
+    if (has_engagements_1v1_wins()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->engagements_1v1_wins());
+    }
+
+    // optional uint32 engagements_1v2_count = 27;
+    if (has_engagements_1v2_count()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->engagements_1v2_count());
+    }
+
+    // optional uint32 engagements_1v2_wins = 28;
+    if (has_engagements_1v2_wins()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->engagements_1v2_wins());
+    }
+
+    // optional uint32 utility_count = 29;
+    if (has_utility_count()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->utility_count());
+    }
+
+  }
+  if (_has_bits_[24 / 32] & (0xffu << (24 % 32))) {
+    // optional uint32 utility_success = 30;
+    if (has_utility_success()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->utility_success());
+    }
+
+    // optional uint32 flash_count = 32;
+    if (has_flash_count()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->flash_count());
+    }
+
+    // optional uint32 flash_success = 33;
+    if (has_flash_success()) {
+      total_size += 2 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->flash_success());
+    }
+
+  }
+  // repeated uint32 mates = 34;
+  {
+    int data_size = 0;
+    for (int i = 0; i < this->mates_size(); i++) {
+      data_size += ::google::protobuf::internal::WireFormatLite::
+        UInt32Size(this->mates(i));
+    }
+    total_size += 2 * this->mates_size() + data_size;
+  }
+
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void DeepPlayerStatsEntry::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const DeepPlayerStatsEntry* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const DeepPlayerStatsEntry*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void DeepPlayerStatsEntry::MergeFrom(const DeepPlayerStatsEntry& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  mates_.MergeFrom(from.mates_);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_accountid()) {
+      set_accountid(from.accountid());
+    }
+    if (from.has_match_id()) {
+      set_match_id(from.match_id());
+    }
+    if (from.has_mm_game_mode()) {
+      set_mm_game_mode(from.mm_game_mode());
+    }
+    if (from.has_mapid()) {
+      set_mapid(from.mapid());
+    }
+    if (from.has_b_starting_ct()) {
+      set_b_starting_ct(from.b_starting_ct());
+    }
+    if (from.has_match_outcome()) {
+      set_match_outcome(from.match_outcome());
+    }
+    if (from.has_rounds_won()) {
+      set_rounds_won(from.rounds_won());
+    }
+    if (from.has_rounds_lost()) {
+      set_rounds_lost(from.rounds_lost());
+    }
+  }
+  if (from._has_bits_[8 / 32] & (0xffu << (8 % 32))) {
+    if (from.has_stat_score()) {
+      set_stat_score(from.stat_score());
+    }
+    if (from.has_stat_deaths()) {
+      set_stat_deaths(from.stat_deaths());
+    }
+    if (from.has_stat_mvps()) {
+      set_stat_mvps(from.stat_mvps());
+    }
+    if (from.has_enemy_kills()) {
+      set_enemy_kills(from.enemy_kills());
+    }
+    if (from.has_enemy_headshots()) {
+      set_enemy_headshots(from.enemy_headshots());
+    }
+    if (from.has_enemy_2ks()) {
+      set_enemy_2ks(from.enemy_2ks());
+    }
+    if (from.has_enemy_3ks()) {
+      set_enemy_3ks(from.enemy_3ks());
+    }
+    if (from.has_enemy_4ks()) {
+      set_enemy_4ks(from.enemy_4ks());
+    }
+  }
+  if (from._has_bits_[16 / 32] & (0xffu << (16 % 32))) {
+    if (from.has_total_damage()) {
+      set_total_damage(from.total_damage());
+    }
+    if (from.has_engagements_entry_count()) {
+      set_engagements_entry_count(from.engagements_entry_count());
+    }
+    if (from.has_engagements_entry_wins()) {
+      set_engagements_entry_wins(from.engagements_entry_wins());
+    }
+    if (from.has_engagements_1v1_count()) {
+      set_engagements_1v1_count(from.engagements_1v1_count());
+    }
+    if (from.has_engagements_1v1_wins()) {
+      set_engagements_1v1_wins(from.engagements_1v1_wins());
+    }
+    if (from.has_engagements_1v2_count()) {
+      set_engagements_1v2_count(from.engagements_1v2_count());
+    }
+    if (from.has_engagements_1v2_wins()) {
+      set_engagements_1v2_wins(from.engagements_1v2_wins());
+    }
+    if (from.has_utility_count()) {
+      set_utility_count(from.utility_count());
+    }
+  }
+  if (from._has_bits_[24 / 32] & (0xffu << (24 % 32))) {
+    if (from.has_utility_success()) {
+      set_utility_success(from.utility_success());
+    }
+    if (from.has_flash_count()) {
+      set_flash_count(from.flash_count());
+    }
+    if (from.has_flash_success()) {
+      set_flash_success(from.flash_success());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void DeepPlayerStatsEntry::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void DeepPlayerStatsEntry::CopyFrom(const DeepPlayerStatsEntry& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool DeepPlayerStatsEntry::IsInitialized() const {
+
+  return true;
+}
+
+void DeepPlayerStatsEntry::Swap(DeepPlayerStatsEntry* other) {
+  if (other != this) {
+    std::swap(accountid_, other->accountid_);
+    std::swap(match_id_, other->match_id_);
+    std::swap(mm_game_mode_, other->mm_game_mode_);
+    std::swap(mapid_, other->mapid_);
+    std::swap(b_starting_ct_, other->b_starting_ct_);
+    std::swap(match_outcome_, other->match_outcome_);
+    std::swap(rounds_won_, other->rounds_won_);
+    std::swap(rounds_lost_, other->rounds_lost_);
+    std::swap(stat_score_, other->stat_score_);
+    std::swap(stat_deaths_, other->stat_deaths_);
+    std::swap(stat_mvps_, other->stat_mvps_);
+    std::swap(enemy_kills_, other->enemy_kills_);
+    std::swap(enemy_headshots_, other->enemy_headshots_);
+    std::swap(enemy_2ks_, other->enemy_2ks_);
+    std::swap(enemy_3ks_, other->enemy_3ks_);
+    std::swap(enemy_4ks_, other->enemy_4ks_);
+    std::swap(total_damage_, other->total_damage_);
+    std::swap(engagements_entry_count_, other->engagements_entry_count_);
+    std::swap(engagements_entry_wins_, other->engagements_entry_wins_);
+    std::swap(engagements_1v1_count_, other->engagements_1v1_count_);
+    std::swap(engagements_1v1_wins_, other->engagements_1v1_wins_);
+    std::swap(engagements_1v2_count_, other->engagements_1v2_count_);
+    std::swap(engagements_1v2_wins_, other->engagements_1v2_wins_);
+    std::swap(utility_count_, other->utility_count_);
+    std::swap(utility_success_, other->utility_success_);
+    std::swap(flash_count_, other->flash_count_);
+    std::swap(flash_success_, other->flash_success_);
+    mates_.Swap(&other->mates_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata DeepPlayerStatsEntry::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = DeepPlayerStatsEntry_descriptor_;
+  metadata.reflection = DeepPlayerStatsEntry_reflection_;
+  return metadata;
+}
+
+
+// ===================================================================
+
+#ifndef _MSC_VER
+const int DeepPlayerMatchEvent::kAccountidFieldNumber;
+const int DeepPlayerMatchEvent::kMatchIdFieldNumber;
+const int DeepPlayerMatchEvent::kEventIdFieldNumber;
+const int DeepPlayerMatchEvent::kEventTypeFieldNumber;
+const int DeepPlayerMatchEvent::kBPlayingCtFieldNumber;
+const int DeepPlayerMatchEvent::kUserPosXFieldNumber;
+const int DeepPlayerMatchEvent::kUserPosYFieldNumber;
+const int DeepPlayerMatchEvent::kUserPosZFieldNumber;
+const int DeepPlayerMatchEvent::kUserDefidxFieldNumber;
+const int DeepPlayerMatchEvent::kOtherPosXFieldNumber;
+const int DeepPlayerMatchEvent::kOtherPosYFieldNumber;
+const int DeepPlayerMatchEvent::kOtherPosZFieldNumber;
+const int DeepPlayerMatchEvent::kOtherDefidxFieldNumber;
+const int DeepPlayerMatchEvent::kEventDataFieldNumber;
+#endif  // !_MSC_VER
+
+DeepPlayerMatchEvent::DeepPlayerMatchEvent()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void DeepPlayerMatchEvent::InitAsDefaultInstance() {
+}
+
+DeepPlayerMatchEvent::DeepPlayerMatchEvent(const DeepPlayerMatchEvent& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void DeepPlayerMatchEvent::SharedCtor() {
+  _cached_size_ = 0;
+  accountid_ = 0u;
+  match_id_ = GOOGLE_ULONGLONG(0);
+  event_id_ = 0u;
+  event_type_ = 0u;
+  b_playing_ct_ = false;
+  user_pos_x_ = 0;
+  user_pos_y_ = 0;
+  user_pos_z_ = 0;
+  user_defidx_ = 0u;
+  other_pos_x_ = 0;
+  other_pos_y_ = 0;
+  other_pos_z_ = 0;
+  other_defidx_ = 0u;
+  event_data_ = 0;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+DeepPlayerMatchEvent::~DeepPlayerMatchEvent() {
+  SharedDtor();
+}
+
+void DeepPlayerMatchEvent::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void DeepPlayerMatchEvent::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* DeepPlayerMatchEvent::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return DeepPlayerMatchEvent_descriptor_;
+}
+
+const DeepPlayerMatchEvent& DeepPlayerMatchEvent::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fgcmessages_2eproto();
+  return *default_instance_;
+}
+
+DeepPlayerMatchEvent* DeepPlayerMatchEvent::default_instance_ = NULL;
+
+DeepPlayerMatchEvent* DeepPlayerMatchEvent::New() const {
+  return new DeepPlayerMatchEvent;
+}
+
+void DeepPlayerMatchEvent::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    accountid_ = 0u;
+    match_id_ = GOOGLE_ULONGLONG(0);
+    event_id_ = 0u;
+    event_type_ = 0u;
+    b_playing_ct_ = false;
+    user_pos_x_ = 0;
+    user_pos_y_ = 0;
+    user_pos_z_ = 0;
+  }
+  if (_has_bits_[8 / 32] & (0xffu << (8 % 32))) {
+    user_defidx_ = 0u;
+    other_pos_x_ = 0;
+    other_pos_y_ = 0;
+    other_pos_z_ = 0;
+    other_defidx_ = 0u;
+    event_data_ = 0;
+  }
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool DeepPlayerMatchEvent::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional uint32 accountid = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &accountid_)));
+          set_has_accountid();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(16)) goto parse_match_id;
+        break;
+      }
+
+      // optional uint64 match_id = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_match_id:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint64, ::google::protobuf::internal::WireFormatLite::TYPE_UINT64>(
+                 input, &match_id_)));
+          set_has_match_id();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(24)) goto parse_event_id;
+        break;
+      }
+
+      // optional uint32 event_id = 3;
+      case 3: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_event_id:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &event_id_)));
+          set_has_event_id();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(32)) goto parse_event_type;
+        break;
+      }
+
+      // optional uint32 event_type = 4;
+      case 4: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_event_type:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &event_type_)));
+          set_has_event_type();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(40)) goto parse_b_playing_ct;
+        break;
+      }
+
+      // optional bool b_playing_ct = 5;
+      case 5: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_b_playing_ct:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   bool, ::google::protobuf::internal::WireFormatLite::TYPE_BOOL>(
+                 input, &b_playing_ct_)));
+          set_has_b_playing_ct();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(48)) goto parse_user_pos_x;
+        break;
+      }
+
+      // optional int32 user_pos_x = 6;
+      case 6: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_user_pos_x:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &user_pos_x_)));
+          set_has_user_pos_x();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(56)) goto parse_user_pos_y;
+        break;
+      }
+
+      // optional int32 user_pos_y = 7;
+      case 7: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_user_pos_y:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &user_pos_y_)));
+          set_has_user_pos_y();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(64)) goto parse_user_defidx;
+        break;
+      }
+
+      // optional uint32 user_defidx = 8;
+      case 8: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_user_defidx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &user_defidx_)));
+          set_has_user_defidx();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(72)) goto parse_other_pos_x;
+        break;
+      }
+
+      // optional int32 other_pos_x = 9;
+      case 9: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_other_pos_x:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &other_pos_x_)));
+          set_has_other_pos_x();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(80)) goto parse_other_pos_y;
+        break;
+      }
+
+      // optional int32 other_pos_y = 10;
+      case 10: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_other_pos_y:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &other_pos_y_)));
+          set_has_other_pos_y();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(88)) goto parse_other_defidx;
+        break;
+      }
+
+      // optional uint32 other_defidx = 11;
+      case 11: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_other_defidx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &other_defidx_)));
+          set_has_other_defidx();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(96)) goto parse_user_pos_z;
+        break;
+      }
+
+      // optional int32 user_pos_z = 12;
+      case 12: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_user_pos_z:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &user_pos_z_)));
+          set_has_user_pos_z();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(104)) goto parse_other_pos_z;
+        break;
+      }
+
+      // optional int32 other_pos_z = 13;
+      case 13: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_other_pos_z:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &other_pos_z_)));
+          set_has_other_pos_z();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(112)) goto parse_event_data;
+        break;
+      }
+
+      // optional int32 event_data = 14;
+      case 14: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_event_data:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &event_data_)));
+          set_has_event_data();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void DeepPlayerMatchEvent::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional uint32 accountid = 1;
+  if (has_accountid()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(1, this->accountid(), output);
+  }
+
+  // optional uint64 match_id = 2;
+  if (has_match_id()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt64(2, this->match_id(), output);
+  }
+
+  // optional uint32 event_id = 3;
+  if (has_event_id()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(3, this->event_id(), output);
+  }
+
+  // optional uint32 event_type = 4;
+  if (has_event_type()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(4, this->event_type(), output);
+  }
+
+  // optional bool b_playing_ct = 5;
+  if (has_b_playing_ct()) {
+    ::google::protobuf::internal::WireFormatLite::WriteBool(5, this->b_playing_ct(), output);
+  }
+
+  // optional int32 user_pos_x = 6;
+  if (has_user_pos_x()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(6, this->user_pos_x(), output);
+  }
+
+  // optional int32 user_pos_y = 7;
+  if (has_user_pos_y()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(7, this->user_pos_y(), output);
+  }
+
+  // optional uint32 user_defidx = 8;
+  if (has_user_defidx()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(8, this->user_defidx(), output);
+  }
+
+  // optional int32 other_pos_x = 9;
+  if (has_other_pos_x()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(9, this->other_pos_x(), output);
+  }
+
+  // optional int32 other_pos_y = 10;
+  if (has_other_pos_y()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(10, this->other_pos_y(), output);
+  }
+
+  // optional uint32 other_defidx = 11;
+  if (has_other_defidx()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(11, this->other_defidx(), output);
+  }
+
+  // optional int32 user_pos_z = 12;
+  if (has_user_pos_z()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(12, this->user_pos_z(), output);
+  }
+
+  // optional int32 other_pos_z = 13;
+  if (has_other_pos_z()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(13, this->other_pos_z(), output);
+  }
+
+  // optional int32 event_data = 14;
+  if (has_event_data()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(14, this->event_data(), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* DeepPlayerMatchEvent::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional uint32 accountid = 1;
+  if (has_accountid()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(1, this->accountid(), target);
+  }
+
+  // optional uint64 match_id = 2;
+  if (has_match_id()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt64ToArray(2, this->match_id(), target);
+  }
+
+  // optional uint32 event_id = 3;
+  if (has_event_id()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(3, this->event_id(), target);
+  }
+
+  // optional uint32 event_type = 4;
+  if (has_event_type()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(4, this->event_type(), target);
+  }
+
+  // optional bool b_playing_ct = 5;
+  if (has_b_playing_ct()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteBoolToArray(5, this->b_playing_ct(), target);
+  }
+
+  // optional int32 user_pos_x = 6;
+  if (has_user_pos_x()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(6, this->user_pos_x(), target);
+  }
+
+  // optional int32 user_pos_y = 7;
+  if (has_user_pos_y()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(7, this->user_pos_y(), target);
+  }
+
+  // optional uint32 user_defidx = 8;
+  if (has_user_defidx()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(8, this->user_defidx(), target);
+  }
+
+  // optional int32 other_pos_x = 9;
+  if (has_other_pos_x()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(9, this->other_pos_x(), target);
+  }
+
+  // optional int32 other_pos_y = 10;
+  if (has_other_pos_y()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(10, this->other_pos_y(), target);
+  }
+
+  // optional uint32 other_defidx = 11;
+  if (has_other_defidx()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(11, this->other_defidx(), target);
+  }
+
+  // optional int32 user_pos_z = 12;
+  if (has_user_pos_z()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(12, this->user_pos_z(), target);
+  }
+
+  // optional int32 other_pos_z = 13;
+  if (has_other_pos_z()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(13, this->other_pos_z(), target);
+  }
+
+  // optional int32 event_data = 14;
+  if (has_event_data()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(14, this->event_data(), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int DeepPlayerMatchEvent::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional uint32 accountid = 1;
+    if (has_accountid()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->accountid());
+    }
+
+    // optional uint64 match_id = 2;
+    if (has_match_id()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt64Size(
+          this->match_id());
+    }
+
+    // optional uint32 event_id = 3;
+    if (has_event_id()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->event_id());
+    }
+
+    // optional uint32 event_type = 4;
+    if (has_event_type()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->event_type());
+    }
+
+    // optional bool b_playing_ct = 5;
+    if (has_b_playing_ct()) {
+      total_size += 1 + 1;
+    }
+
+    // optional int32 user_pos_x = 6;
+    if (has_user_pos_x()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->user_pos_x());
+    }
+
+    // optional int32 user_pos_y = 7;
+    if (has_user_pos_y()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->user_pos_y());
+    }
+
+    // optional int32 user_pos_z = 12;
+    if (has_user_pos_z()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->user_pos_z());
+    }
+
+  }
+  if (_has_bits_[8 / 32] & (0xffu << (8 % 32))) {
+    // optional uint32 user_defidx = 8;
+    if (has_user_defidx()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->user_defidx());
+    }
+
+    // optional int32 other_pos_x = 9;
+    if (has_other_pos_x()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->other_pos_x());
+    }
+
+    // optional int32 other_pos_y = 10;
+    if (has_other_pos_y()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->other_pos_y());
+    }
+
+    // optional int32 other_pos_z = 13;
+    if (has_other_pos_z()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->other_pos_z());
+    }
+
+    // optional uint32 other_defidx = 11;
+    if (has_other_defidx()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->other_defidx());
+    }
+
+    // optional int32 event_data = 14;
+    if (has_event_data()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->event_data());
+    }
+
+  }
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void DeepPlayerMatchEvent::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const DeepPlayerMatchEvent* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const DeepPlayerMatchEvent*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void DeepPlayerMatchEvent::MergeFrom(const DeepPlayerMatchEvent& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_accountid()) {
+      set_accountid(from.accountid());
+    }
+    if (from.has_match_id()) {
+      set_match_id(from.match_id());
+    }
+    if (from.has_event_id()) {
+      set_event_id(from.event_id());
+    }
+    if (from.has_event_type()) {
+      set_event_type(from.event_type());
+    }
+    if (from.has_b_playing_ct()) {
+      set_b_playing_ct(from.b_playing_ct());
+    }
+    if (from.has_user_pos_x()) {
+      set_user_pos_x(from.user_pos_x());
+    }
+    if (from.has_user_pos_y()) {
+      set_user_pos_y(from.user_pos_y());
+    }
+    if (from.has_user_pos_z()) {
+      set_user_pos_z(from.user_pos_z());
+    }
+  }
+  if (from._has_bits_[8 / 32] & (0xffu << (8 % 32))) {
+    if (from.has_user_defidx()) {
+      set_user_defidx(from.user_defidx());
+    }
+    if (from.has_other_pos_x()) {
+      set_other_pos_x(from.other_pos_x());
+    }
+    if (from.has_other_pos_y()) {
+      set_other_pos_y(from.other_pos_y());
+    }
+    if (from.has_other_pos_z()) {
+      set_other_pos_z(from.other_pos_z());
+    }
+    if (from.has_other_defidx()) {
+      set_other_defidx(from.other_defidx());
+    }
+    if (from.has_event_data()) {
+      set_event_data(from.event_data());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void DeepPlayerMatchEvent::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void DeepPlayerMatchEvent::CopyFrom(const DeepPlayerMatchEvent& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool DeepPlayerMatchEvent::IsInitialized() const {
+
+  return true;
+}
+
+void DeepPlayerMatchEvent::Swap(DeepPlayerMatchEvent* other) {
+  if (other != this) {
+    std::swap(accountid_, other->accountid_);
+    std::swap(match_id_, other->match_id_);
+    std::swap(event_id_, other->event_id_);
+    std::swap(event_type_, other->event_type_);
+    std::swap(b_playing_ct_, other->b_playing_ct_);
+    std::swap(user_pos_x_, other->user_pos_x_);
+    std::swap(user_pos_y_, other->user_pos_y_);
+    std::swap(user_pos_z_, other->user_pos_z_);
+    std::swap(user_defidx_, other->user_defidx_);
+    std::swap(other_pos_x_, other->other_pos_x_);
+    std::swap(other_pos_y_, other->other_pos_y_);
+    std::swap(other_pos_z_, other->other_pos_z_);
+    std::swap(other_defidx_, other->other_defidx_);
+    std::swap(event_data_, other->event_data_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata DeepPlayerMatchEvent::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = DeepPlayerMatchEvent_descriptor_;
+  metadata.reflection = DeepPlayerMatchEvent_reflection_;
+  return metadata;
+}
+
+
+// ===================================================================
+
+#ifndef _MSC_VER
+const int CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::kBeginFieldNumber;
+const int CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::kEndFieldNumber;
+const int CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::kFrozenFieldNumber;
+#endif  // !_MSC_VER
+
+CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::CMsgGCCStrike15_ClientDeepStats_DeepStatsRange()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::InitAsDefaultInstance() {
+}
+
+CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::CMsgGCCStrike15_ClientDeepStats_DeepStatsRange(const CMsgGCCStrike15_ClientDeepStats_DeepStatsRange& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::SharedCtor() {
+  _cached_size_ = 0;
+  begin_ = 0u;
+  end_ = 0u;
+  frozen_ = false;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::~CMsgGCCStrike15_ClientDeepStats_DeepStatsRange() {
+  SharedDtor();
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_descriptor_;
+}
+
+const CMsgGCCStrike15_ClientDeepStats_DeepStatsRange& CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fgcmessages_2eproto();
+  return *default_instance_;
+}
+
+CMsgGCCStrike15_ClientDeepStats_DeepStatsRange* CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::default_instance_ = NULL;
+
+CMsgGCCStrike15_ClientDeepStats_DeepStatsRange* CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::New() const {
+  return new CMsgGCCStrike15_ClientDeepStats_DeepStatsRange;
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    begin_ = 0u;
+    end_ = 0u;
+    frozen_ = false;
+  }
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional uint32 begin = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &begin_)));
+          set_has_begin();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(16)) goto parse_end;
+        break;
+      }
+
+      // optional uint32 end = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_end:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &end_)));
+          set_has_end();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(24)) goto parse_frozen;
+        break;
+      }
+
+      // optional bool frozen = 3;
+      case 3: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_frozen:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   bool, ::google::protobuf::internal::WireFormatLite::TYPE_BOOL>(
+                 input, &frozen_)));
+          set_has_frozen();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional uint32 begin = 1;
+  if (has_begin()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(1, this->begin(), output);
+  }
+
+  // optional uint32 end = 2;
+  if (has_end()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(2, this->end(), output);
+  }
+
+  // optional bool frozen = 3;
+  if (has_frozen()) {
+    ::google::protobuf::internal::WireFormatLite::WriteBool(3, this->frozen(), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional uint32 begin = 1;
+  if (has_begin()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(1, this->begin(), target);
+  }
+
+  // optional uint32 end = 2;
+  if (has_end()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(2, this->end(), target);
+  }
+
+  // optional bool frozen = 3;
+  if (has_frozen()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteBoolToArray(3, this->frozen(), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional uint32 begin = 1;
+    if (has_begin()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->begin());
+    }
+
+    // optional uint32 end = 2;
+    if (has_end()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->end());
+    }
+
+    // optional bool frozen = 3;
+    if (has_frozen()) {
+      total_size += 1 + 1;
+    }
+
+  }
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CMsgGCCStrike15_ClientDeepStats_DeepStatsRange* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CMsgGCCStrike15_ClientDeepStats_DeepStatsRange*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::MergeFrom(const CMsgGCCStrike15_ClientDeepStats_DeepStatsRange& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_begin()) {
+      set_begin(from.begin());
+    }
+    if (from.has_end()) {
+      set_end(from.end());
+    }
+    if (from.has_frozen()) {
+      set_frozen(from.frozen());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::CopyFrom(const CMsgGCCStrike15_ClientDeepStats_DeepStatsRange& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::IsInitialized() const {
+
+  return true;
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::Swap(CMsgGCCStrike15_ClientDeepStats_DeepStatsRange* other) {
+  if (other != this) {
+    std::swap(begin_, other->begin_);
+    std::swap(end_, other->end_);
+    std::swap(frozen_, other->frozen_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_descriptor_;
+  metadata.reflection = CMsgGCCStrike15_ClientDeepStats_DeepStatsRange_reflection_;
+  return metadata;
+}
+
+
+// -------------------------------------------------------------------
+
+#ifndef _MSC_VER
+const int CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::kPlayerFieldNumber;
+const int CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::kEventsFieldNumber;
+#endif  // !_MSC_VER
+
+CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::InitAsDefaultInstance() {
+  player_ = const_cast< ::DeepPlayerStatsEntry*>(&::DeepPlayerStatsEntry::default_instance());
+}
+
+CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch(const CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::SharedCtor() {
+  _cached_size_ = 0;
+  player_ = NULL;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::~CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch() {
+  SharedDtor();
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::SharedDtor() {
+  if (this != default_instance_) {
+    delete player_;
+  }
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_descriptor_;
+}
+
+const CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch& CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fgcmessages_2eproto();
+  return *default_instance_;
+}
+
+CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch* CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::default_instance_ = NULL;
+
+CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch* CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::New() const {
+  return new CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch;
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (has_player()) {
+      if (player_ != NULL) player_->::DeepPlayerStatsEntry::Clear();
+    }
+  }
+  events_.Clear();
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional .DeepPlayerStatsEntry player = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
+          DO_(::google::protobuf::internal::WireFormatLite::ReadMessageNoVirtual(
+               input, mutable_player()));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(18)) goto parse_events;
+        break;
+      }
+
+      // repeated .DeepPlayerMatchEvent events = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
+         parse_events:
+          DO_(::google::protobuf::internal::WireFormatLite::ReadMessageNoVirtual(
+                input, add_events()));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(18)) goto parse_events;
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional .DeepPlayerStatsEntry player = 1;
+  if (has_player()) {
+    ::google::protobuf::internal::WireFormatLite::WriteMessageMaybeToArray(
+      1, this->player(), output);
+  }
+
+  // repeated .DeepPlayerMatchEvent events = 2;
+  for (int i = 0; i < this->events_size(); i++) {
+    ::google::protobuf::internal::WireFormatLite::WriteMessageMaybeToArray(
+      2, this->events(i), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional .DeepPlayerStatsEntry player = 1;
+  if (has_player()) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteMessageNoVirtualToArray(
+        1, this->player(), target);
+  }
+
+  // repeated .DeepPlayerMatchEvent events = 2;
+  for (int i = 0; i < this->events_size(); i++) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteMessageNoVirtualToArray(
+        2, this->events(i), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional .DeepPlayerStatsEntry player = 1;
+    if (has_player()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::MessageSizeNoVirtual(
+          this->player());
+    }
+
+  }
+  // repeated .DeepPlayerMatchEvent events = 2;
+  total_size += 1 * this->events_size();
+  for (int i = 0; i < this->events_size(); i++) {
+    total_size +=
+      ::google::protobuf::internal::WireFormatLite::MessageSizeNoVirtual(
+        this->events(i));
+  }
+
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::MergeFrom(const CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  events_.MergeFrom(from.events_);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_player()) {
+      mutable_player()->::DeepPlayerStatsEntry::MergeFrom(from.player());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::CopyFrom(const CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::IsInitialized() const {
+
+  return true;
+}
+
+void CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::Swap(CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch* other) {
+  if (other != this) {
+    std::swap(player_, other->player_);
+    events_.Swap(&other->events_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_descriptor_;
+  metadata.reflection = CMsgGCCStrike15_ClientDeepStats_DeepStatsMatch_reflection_;
+  return metadata;
+}
+
+
+// -------------------------------------------------------------------
+
+#ifndef _MSC_VER
+const int CMsgGCCStrike15_ClientDeepStats::kAccountIdFieldNumber;
+const int CMsgGCCStrike15_ClientDeepStats::kRangeFieldNumber;
+const int CMsgGCCStrike15_ClientDeepStats::kMatchesFieldNumber;
+#endif  // !_MSC_VER
+
+CMsgGCCStrike15_ClientDeepStats::CMsgGCCStrike15_ClientDeepStats()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CMsgGCCStrike15_ClientDeepStats::InitAsDefaultInstance() {
+  range_ = const_cast< ::CMsgGCCStrike15_ClientDeepStats_DeepStatsRange*>(&::CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::default_instance());
+}
+
+CMsgGCCStrike15_ClientDeepStats::CMsgGCCStrike15_ClientDeepStats(const CMsgGCCStrike15_ClientDeepStats& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CMsgGCCStrike15_ClientDeepStats::SharedCtor() {
+  _cached_size_ = 0;
+  account_id_ = 0u;
+  range_ = NULL;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CMsgGCCStrike15_ClientDeepStats::~CMsgGCCStrike15_ClientDeepStats() {
+  SharedDtor();
+}
+
+void CMsgGCCStrike15_ClientDeepStats::SharedDtor() {
+  if (this != default_instance_) {
+    delete range_;
+  }
+}
+
+void CMsgGCCStrike15_ClientDeepStats::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CMsgGCCStrike15_ClientDeepStats::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CMsgGCCStrike15_ClientDeepStats_descriptor_;
+}
+
+const CMsgGCCStrike15_ClientDeepStats& CMsgGCCStrike15_ClientDeepStats::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fgcmessages_2eproto();
+  return *default_instance_;
+}
+
+CMsgGCCStrike15_ClientDeepStats* CMsgGCCStrike15_ClientDeepStats::default_instance_ = NULL;
+
+CMsgGCCStrike15_ClientDeepStats* CMsgGCCStrike15_ClientDeepStats::New() const {
+  return new CMsgGCCStrike15_ClientDeepStats;
+}
+
+void CMsgGCCStrike15_ClientDeepStats::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    account_id_ = 0u;
+    if (has_range()) {
+      if (range_ != NULL) range_->::CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::Clear();
+    }
+  }
+  matches_.Clear();
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CMsgGCCStrike15_ClientDeepStats::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional uint32 account_id = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint32, ::google::protobuf::internal::WireFormatLite::TYPE_UINT32>(
+                 input, &account_id_)));
+          set_has_account_id();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(18)) goto parse_range;
+        break;
+      }
+
+      // optional .CMsgGCCStrike15_ClientDeepStats.DeepStatsRange range = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
+         parse_range:
+          DO_(::google::protobuf::internal::WireFormatLite::ReadMessageNoVirtual(
+               input, mutable_range()));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(26)) goto parse_matches;
+        break;
+      }
+
+      // repeated .CMsgGCCStrike15_ClientDeepStats.DeepStatsMatch matches = 3;
+      case 3: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
+         parse_matches:
+          DO_(::google::protobuf::internal::WireFormatLite::ReadMessageNoVirtual(
+                input, add_matches()));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(26)) goto parse_matches;
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CMsgGCCStrike15_ClientDeepStats::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional uint32 account_id = 1;
+  if (has_account_id()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt32(1, this->account_id(), output);
+  }
+
+  // optional .CMsgGCCStrike15_ClientDeepStats.DeepStatsRange range = 2;
+  if (has_range()) {
+    ::google::protobuf::internal::WireFormatLite::WriteMessageMaybeToArray(
+      2, this->range(), output);
+  }
+
+  // repeated .CMsgGCCStrike15_ClientDeepStats.DeepStatsMatch matches = 3;
+  for (int i = 0; i < this->matches_size(); i++) {
+    ::google::protobuf::internal::WireFormatLite::WriteMessageMaybeToArray(
+      3, this->matches(i), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CMsgGCCStrike15_ClientDeepStats::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional uint32 account_id = 1;
+  if (has_account_id()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt32ToArray(1, this->account_id(), target);
+  }
+
+  // optional .CMsgGCCStrike15_ClientDeepStats.DeepStatsRange range = 2;
+  if (has_range()) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteMessageNoVirtualToArray(
+        2, this->range(), target);
+  }
+
+  // repeated .CMsgGCCStrike15_ClientDeepStats.DeepStatsMatch matches = 3;
+  for (int i = 0; i < this->matches_size(); i++) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteMessageNoVirtualToArray(
+        3, this->matches(i), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CMsgGCCStrike15_ClientDeepStats::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional uint32 account_id = 1;
+    if (has_account_id()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt32Size(
+          this->account_id());
+    }
+
+    // optional .CMsgGCCStrike15_ClientDeepStats.DeepStatsRange range = 2;
+    if (has_range()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::MessageSizeNoVirtual(
+          this->range());
+    }
+
+  }
+  // repeated .CMsgGCCStrike15_ClientDeepStats.DeepStatsMatch matches = 3;
+  total_size += 1 * this->matches_size();
+  for (int i = 0; i < this->matches_size(); i++) {
+    total_size +=
+      ::google::protobuf::internal::WireFormatLite::MessageSizeNoVirtual(
+        this->matches(i));
+  }
+
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CMsgGCCStrike15_ClientDeepStats::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CMsgGCCStrike15_ClientDeepStats* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CMsgGCCStrike15_ClientDeepStats*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CMsgGCCStrike15_ClientDeepStats::MergeFrom(const CMsgGCCStrike15_ClientDeepStats& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  matches_.MergeFrom(from.matches_);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_account_id()) {
+      set_account_id(from.account_id());
+    }
+    if (from.has_range()) {
+      mutable_range()->::CMsgGCCStrike15_ClientDeepStats_DeepStatsRange::MergeFrom(from.range());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CMsgGCCStrike15_ClientDeepStats::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CMsgGCCStrike15_ClientDeepStats::CopyFrom(const CMsgGCCStrike15_ClientDeepStats& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CMsgGCCStrike15_ClientDeepStats::IsInitialized() const {
+
+  return true;
+}
+
+void CMsgGCCStrike15_ClientDeepStats::Swap(CMsgGCCStrike15_ClientDeepStats* other) {
+  if (other != this) {
+    std::swap(account_id_, other->account_id_);
+    std::swap(range_, other->range_);
+    matches_.Swap(&other->matches_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CMsgGCCStrike15_ClientDeepStats::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CMsgGCCStrike15_ClientDeepStats_descriptor_;
+  metadata.reflection = CMsgGCCStrike15_ClientDeepStats_reflection_;
   return metadata;
 }
 
