@@ -105,6 +105,8 @@ static const char *GetTimestampString( void )
 
 #ifndef DEDICATED
 static ConVar con_trace( "con_trace", "0", FCVAR_MATERIAL_SYSTEM_THREAD, "Print console text to low level printout." );
+static ConVar con_allownotify( "con_allownotify", "1", FCVAR_ARCHIVE | FCVAR_RELEASE,
+	"Show the on-screen console notification area." );
 static ConVar con_notifytime( "con_notifytime","8", FCVAR_MATERIAL_SYSTEM_THREAD, "How long to display recent console text to the upper part of the game window" );
 static ConVar con_times("contimes", "8", FCVAR_MATERIAL_SYSTEM_THREAD, "Number of console lines to overlay for debugging." );
 static ConVar con_drawnotify( "con_drawnotify", IsGameConsole() ? "0" : "1", 0, "Disables drawing of notification area (for taking screenshots)." );
@@ -1577,6 +1579,8 @@ void CConPanel::Paint()
 {
 	VPROF( "CConPanel::Paint" );
 	
+	if ( !con_allownotify.GetBool() )
+		return;
 	DrawDebugAreas();
 
 	DrawNotify();	// only draw notify in game
