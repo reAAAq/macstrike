@@ -387,6 +387,8 @@ void RkHudChat::ShowPanel(bool bShow, bool force)
             m_bVisible = true;
             m_bGrabbingInput = true;
             RocketUI()->DenyInputToGame( true, "Hud_Chat" );
+            if( legacyChat )
+                m_elemChatLines->SetClass( "expired", false );
         }
 
         m_pInstance->SetProperty( "opacity", std::to_string(rocket_hud_chat_active_opacity.GetFloat()) );
@@ -406,7 +408,12 @@ void RkHudChat::ShowPanel(bool bShow, bool force)
         {
             const float alpha = cl_drawhud.GetBool() ? clamp( chatUntil - gpGlobals->curtime, 0.f, 1.f ) : 0.f;
             if( m_pInstance->GetProperty( "opacity" )->Get<float>() != alpha )
+            {
+                // The RmlUi font shadow uses its own color. At zero opacity
+                // hide the history too, otherwise a black text stencil remains.
+                m_elemChatLines->SetClass( "expired", alpha <= 0.f );
                 m_pInstance->SetProperty( Rml::PropertyId::Opacity, Rml::Property( alpha, Rml::Property::NUMBER ) );
+            }
             return;
         }
         // Do a fade out to the idle opacity level.
