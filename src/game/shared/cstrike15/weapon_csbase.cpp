@@ -35,6 +35,8 @@
 	#include "vgui/ISurface.h"
 	#include "vgui_controls/Controls.h"
 	#include "c_cs_player.h"
+	#include "c_cs_playerresource.h"
+	#include "igamesystem.h"
 	#include "predicted_viewmodel.h"
 	#include "hud_crosshair.h"
 	#include "c_te_effect_dispatch.h"
@@ -475,7 +477,7 @@ CON_COMMAND( apply_crosshair_code, "Apply a CS:GO v1 crosshair share code." )
 	}
 }
 
-CON_COMMAND( macstrike_crosshair_code, "Print the current CS:GO crosshair share code." )
+static void BuildCrosshairCode( char (&code)[35] )
 {
 	CrosshairCode::Payload payload = {};
 	payload.bytes[1] = 1;
@@ -487,8 +489,43 @@ CON_COMMAND( macstrike_crosshair_code, "Print the current CS:GO crosshair share 
 		const int value = RoundFloatToInt( clamp( scaled, float( low ), float( maximum ) ) );
 		payload.bytes[field.byte] |= ( value & 255 ) << field.shift;
 	}
-	char code[35];
 	payload.Encode( code );
+}
+
+static ConVar cl_sharedCrosshair( "CrosshairCode", "", FCVAR_USERINFO | FCVAR_HIDDEN );
+
+class CCrosshairPublisher : public CAutoGameSystemPerFrame
+{
+public:
+	CCrosshairPublisher() : CAutoGameSystemPerFrame( "CrosshairPublisher" ), m_nextUpdate( 0 ) {}
+
+	void Update( float ) OVERRIDE
+	{
+		if ( !engine->IsInGame() || engine->IsPlayingDemo() || gpGlobals->realtime < m_nextUpdate )
+			return;
+		// Coalesce slider edits. Only publish the owner's settings, even in spectator mode.
+		m_nextUpdate = gpGlobals->realtime + 0.25f;
+		char code[35];
+		BuildCrosshairCode( code );
+		if ( Q_strcmp( code, cl_sharedCrosshair.GetString() ) )
+			cl_sharedCrosshair.SetValue( code );
+	}
+
+private:
+	float m_nextUpdate;
+};
+static CCrosshairPublisher s_crosshairPublisher;
+
+CON_COMMAND( macstrike_crosshair_code, "Print the local crosshair code or a player's shared code by slot." )
+{
+	if ( args.ArgC() > 1 )
+	{
+		const char *shared = GetCSResources() ? GetCSResources()->GetCrosshairCode( Q_atoi( args[1] ) ) : "";
+		Msg( "Shared crosshair: %s\n", *shared ? shared : "unavailable" );
+		return;
+	}
+	char code[35];
+	BuildCrosshairCode( code );
 	Msg( "%s\n", code );
 }
 
