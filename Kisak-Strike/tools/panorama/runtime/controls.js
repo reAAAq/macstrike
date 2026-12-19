@@ -240,6 +240,11 @@ const Controls = {
         if(Host.state.page==='buymenu'){
             if(/^key_[1-6]$/.test(name))return BuyWheel.activate(Number(name.slice(-1))-1);
             if(name==='key_escape'||name==='key_b')return BuyWheel.back();
+            if(name==='key_up'||name==='key_down'||name==='key_enter')return BuyWheel.navigate(name);
+            for(const action of ['autobuy','rebuy']){
+                const key=Host.state.bindings?.['bind_'+action];
+                if(key && key!=='-' && name==='key_'+key.toLowerCase())GameInterfaceAPI.ConsoleCommand(action);
+            }
         }
         if(name==='key_escape')Host.send('close',Host.state.page);
     }
@@ -247,9 +252,15 @@ const Controls = {
 const BuyWheel = (() => {
     const categories=['Pistols','HeavyWeapons','SMGs','Rifles','Equipment','Grenades'];
     const t=Host.state.team===2?'t':'ct';
-    let category=-1, cash=Host.state.cash, wedges=[];
+    let category=-1, cash=Host.state.cash, wedges=[], focused=-1;
+    const icon=item=>'file://{images}/icons/equipment/'+item.gun+'.svg';
+    function hint(item) {
+        const missing=item?item.price-cash:0;
+        $('#PurchaseFailureLabel').text=missing>0?$.Localize('#SFUI_BuyMenu_Cannot_Afford').replace('%s1',missing):'';
+    }
     function updateCash(value) {
         cash=value;
+        if(category>=0 && focused>=0)hint(Host.state.items[category][focused]);
         for(const {button,item} of wedges){
             button.SetHasClass('buywheel-cant-afford',item.price>cash);
         }
@@ -266,6 +277,72 @@ const BuyWheel = (() => {
         const id=gun?t+':'+gun:LoadoutAPI.GetItemID(t,'secondary0');
         $.DispatchEvent('BuyMenu_UpdateCharacter',t==='ct'?'CT':'TERRORIST',id,0,true,true);
     }
+    function details(item) {
+        const panel=$('#PreviewPanelContainer');
+        panel.SwitchClass('mode','preview-container--details');
+        panel.SetDialogVariable('item_name',item.title);
+        const gun=item.clip>0;
+        $('#WeaponStats').visible=gun;
+        const desc=['#buymenu_infodescription_','#csgo_item_desc_'].map(prefix=>prefix+item.gun)
+            .find(token=>$.Localize(token)!==token);
+        $('#ItemDesc').visible=!gun && !!desc;
+        if(!gun){
+            panel.SetDialogVariable('desc',desc?$.Localize(desc):'');
+            return;
+        }
+        panel.SetDialogVariableInt('ammo_per_mag',item.clip);
+        panel.SetDialogVariableInt('ammo_total',item.reserve);
+        panel.SetDialogVariableInt('kill_reward',item.reward);
+        panel.SetDialogVariableInt('kill_reward_pct',item.rewardPercent);
+        // Use primary-fire values. Omit derived ratings that are unavailable
+        // in the local weapon database instead of filling in zeros.
+        const rate=item.cycleTime>0?1/item.cycleTime:0;
+        for(const [id,name,value,display] of [
+            ['DmgProgress','damage',item.damage,item.damage],
+            ['FireRateProgress','fire_rate',rate,Number(rate.toFixed(1))],
+            ['ArmorPenProgress','armor_pen',item.armorRatio*100,Math.round(item.armorRatio*50)+'%']
+        ]){
+            const bar=$('#'+id);
+            const min=Number(bar.getAttribute('min')), max=Number(bar.getAttribute('max'));
+            bar.GetParent().visible=value>0;
+            if(value>0){
+                panel.SetDialogVariable(name,display);
+                bar.value=(value-min)/(max-min);
+            }
+        }
+    }
+    function focus(i) {
+        const buttons=$('#BuyWheelContainer').GetChild(0).Children();
+        if(focused>=0)buttons[focused].RemoveClass('radial-select-hover');
+        focused=i;
+        const panel=$('#PreviewPanelContainer');
+        panel.visible=i>=0;
+        const item=Host.state.items?.[category]?.[i];
+        hint(item);
+        if(i<0)return;
+        buttons[i].AddClass('radial-select-hover');
+        if(item){
+            details(item);
+            if(PanoramaAssets.models.tracks[t+'-buy-'+item.gun])character(item.gun);
+        } else {
+            panel.SwitchClass('mode','preview-container--preview');
+            panel.SetDialogVariable('category',$.Localize('#BuyMenu_'+categories[i]));
+            const row=$('#CategoryPreview');
+            row.RemoveAndDeleteChildren();
+            for(const gun of Host.state.items?.[i]||[])
+                $.CreatePanel('Image',row,'',{src:icon(gun)});
+        }
+    }
+    function navigate(key) {
+        if(key==='key_enter'){
+            if(focused>=0)activate(focused);
+            return;
+        }
+        const count=category<0?6:Math.min(Host.state.items[category].length,6);
+        if(!count)return;
+        const next=key==='key_down'?focused+1:(focused<0?count:focused)-1;
+        focus((next+count)%count);
+    }
     function activate(i) {
         if(i<0 || i>=6)return;
         if(category<0){
@@ -273,12 +350,15 @@ const BuyWheel = (() => {
         }
         else if(Host.state.items?.[category]?.[i]){
             const item=Host.state.items[category][i];
-            if(item.price>cash)return;
+            if(item.price>cash)return focus(i);
             Host.send('buy',category*10+item.slot);
             populate(-1);
         }
     }
     function populate(index) {
+        focused=-1;
+        $('#PreviewPanelContainer').visible=false;
+        hint(null);
         category=index;
         const list=Host.state.items?.[category]||[];
         const holder=$('#BuyWheelContainer');
@@ -305,23 +385,24 @@ const BuyWheel = (() => {
                 wedges.push({button:w,item});
                 w.FindChildTraverse('ItemName').text=item.title;
                 w.FindChildTraverse('ItemPrice').text='$'+item.price;
-                w.FindChildTraverse('ItemIcon').SetImage('file://{images}/icons/equipment/'+item.gun+'.svg');
+                w.FindChildTraverse('ItemIcon').SetImage(icon(item));
             }
             w.FindChildTraverse('WedgeKeybinding').text=i+1;
             w.RemoveClass('no-hover');
             w.SetPanelEvent('onactivate',()=>activate(i));
-            w.SetPanelEvent('onmouseover',()=>{
-                w.AddClass('radial-select-hover');
-                if(item && PanoramaAssets.models.tracks[t+'-buy-'+item.gun])character(item.gun);
-            });
-            w.SetPanelEvent('onmouseout',()=>w.RemoveClass('radial-select-hover'));
+            w.SetPanelEvent('onmouseover',()=>focus(i));
+            w.SetPanelEvent('onmouseout',()=>{if(focused===i)focus(-1);});
         });
         updateCash(cash);
     }
     function open() {
         $('#TeamLogo').SetImage('file://{images}/icons/'+t+'_logo.svg');
         $('#BuyMenuMoney').BLoadLayout('layout/hud/hudmoney.xml');
-        $('#PreviewPanelContainer').visible=false;
+        const map=Styles.image('map_icons/screenshots/1080p/'+Host.state.map+'.png');
+        if(map)document.body.style.setProperty('--buy-map','url("'+map+'")');
+        $('#RangeProgress').GetParent().visible=false;
+        $('#AccuracyProgress').GetParent().visible=false;
+        $.RegisterForUnhandledEvent('BuyMenu_Back',back);
         populate(-1);
         const wheel=$('#BuyWheelContainer');
         const logo=$('#TeamLogo');
@@ -338,5 +419,5 @@ const BuyWheel = (() => {
         if(category>=0)populate(-1);
         else Host.send('close','buymenu');
     }
-    return {open,activate,back,updateCash};
+    return {open,activate,back,updateCash,navigate};
 })();

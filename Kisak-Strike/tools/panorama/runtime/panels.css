@@ -96,3 +96,24 @@ p-dropdown:has(> select)::after { content:""; width:8px; height:8px; position:ab
 #SettingsSearchTextEntry > input::placeholder { color:#dee5eb; }
 #SearchResultsContainer { width:100%; flex:1; padding:18px; background:#14141466; }
 #SearchResultsContainer > p-label { justify-self:center; align-self:center; }
+
+/* WebKit has no live scene texture. Put the installed map image behind
+   the wheel and keep the source preview panel clear of the bottom bar. */
+p-csgobuymenu::before { content:""; position:absolute; inset:-30px; z-index:-2;
+    background:center/cover var(--buy-map,none); filter:blur(18px) brightness(.38); }
+.buymenu__contents { height:100%; }
+.buymenu-right #PreviewPanelContainer { max-width:100%; margin:0; justify-self:center; top:-116px; }
+#PreviewPanelContainer .stat-display, #PreviewPanelContainer .category-preview {
+    width:min(580px,94%); height:auto; margin:0; background-color:rgba(15,20,26,.85); padding-bottom:12px; }
+#PreviewPanelContainer .category-preview__label { padding:12px; align-self:center; }
+#CategoryPreview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; height:auto; gap:12px; padding:0 22px; }
+#CategoryPreview > p-image { grid-area:auto; width:100%; height:64px; }
+#ItemStatsDisplay #WeaponStats, #ItemStatsDisplay #ItemDesc { width:100%; height:auto; }
+#ItemStatsDisplay #ItemDesc { padding:4px 16px 8px; font-size:18px; }
+#WeaponStats .stat-display__row { height:30px; align-items:center; justify-content:space-between; }
+#WeaponStats p-tooltippanel { height:34px; }
+#WeaponStats .stat-display__name, #WeaponStats .stat-display__value { font-size:17px; }
+#WeaponStats .ProgressBarLeft { flex-shrink:0; }
+.buymenu__fullscreen .buymenu-info { width:max-content; }
+.buymenu-left .buymenu__purchase-failure-container { top:260px; }
+#PurchaseFailureLabel { color:#ff9285; font-size:22px; }
