@@ -14,7 +14,7 @@ if [[ "${1:-}" == "--match" ]]; then
         -metal|-gl) ;;
         *) echo "Expected -metal or -gl after map and bot quota" >&2; exit 2 ;;
     esac
-    set -- +cl_crosshairstyle 4 +bot_quota_mode fill +bot_quota "$bot_count" \
+    set -- +bot_quota_mode fill +bot_quota "$bot_count" \
         +map "$map_name" +mp_warmup_end "${@:4}"
 elif [[ ! -r csgo/rocketui/legacy/index.html || ! -r csgo/rocketui/legacy/modes.js ]]; then
     echo "Missing local menu resources. Run tools/panorama/build_runtime.py first." >&2
@@ -53,5 +53,5 @@ elif [[ "$windowed" == false ]]; then
 fi
 exec ./csgo_osx64 -game "$game/csgo" "$backend" \
     -insecure -novid -nobreakpad -w 1280 -h 800 \
-    +con_enable 1 +sv_lan 1 +bot_join_after_player 0 \
+    +sv_lan 1 +bot_join_after_player 0 \
     +rocket_hud_panorama 4 +cl_panorama_source 1 "$@"
