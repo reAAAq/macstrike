@@ -3481,7 +3481,7 @@ void CL_PlayDemo_f( const CCommand &passed_args )
 
 	if ( args.ArgC() < 2 )
 	{
-		ConMsg ("playdemo <demoname> <steamid>: plays a demo file. If steamid is given, then play highlights of that player \n");
+		ConMsg ("playdemo <demoname> [<steamid> [lowlights | [nofastforward] anonsuspect]]\n");
 		return;
 	}
 
@@ -3503,9 +3503,17 @@ void CL_PlayDemo_f( const CCommand &passed_args )
 		nEndNameArg--;
 	}
 
+	// Read the optional suffix from right to left, preserving filenames with spaces.
+	const bool bAnonymous = nEndNameArg > 1 && !V_stricmp( args[ nEndNameArg ], "anonsuspect" );
+	if ( bAnonymous )
+		--nEndNameArg;
+	const bool bNoFastForward = bAnonymous && nEndNameArg > 1 && !V_stricmp( args[ nEndNameArg ], "nofastforward" );
+	if ( bNoFastForward )
+		--nEndNameArg;
+
 	// first check if last arg is "lowlights" and set flag
 	bool bLowlights = false;
-	if ( V_stricmp( args[ nEndNameArg ], "lowlights" ) == 0 )
+	if ( !bAnonymous && V_stricmp( args[ nEndNameArg ], "lowlights" ) == 0 )
 	{
 		bLowlights = true;
 		nEndNameArg--;
@@ -3513,6 +3521,11 @@ void CL_PlayDemo_f( const CCommand &passed_args )
 
 	// then check the last (or next to last if last was lowlights) to get the steam ID
 	// steam IDs  are numbers only, we just check for digits in all of it
+	if ( bAnonymous && nEndNameArg < 2 )
+	{
+		ConMsg( "anonsuspect requires a filename and SteamID.\n" );
+		return;
+	}
 	int nSteamIDArg = nEndNameArg;
 
 	bool bSteamID_self = !V_strcmp( args[ nSteamIDArg ], "self" );
@@ -3525,7 +3538,7 @@ void CL_PlayDemo_f( const CCommand &passed_args )
 	{
 		for ( int i = 0; i < V_strlen( args[ nSteamIDArg ] ); i++ )
 		{
-			if ( !V_isdigit( args[ nSteamIDArg ][ 0 ] ) )
+			if ( !V_isdigit( args[ nSteamIDArg ][ i ] ) )
 			{
 				nSteamIDArg = -1;
 				break;
@@ -3540,6 +3553,12 @@ void CL_PlayDemo_f( const CCommand &passed_args )
 			ConMsg( "Warning: lowlights argument given without valid steam id, ignoring.\n" );
 			bLowlights = false;
 		}
+	}
+
+	if ( bAnonymous && nSteamIDArg < 0 )
+	{
+		ConMsg( "anonsuspect requires a numeric SteamID or self.\n" );
+		return;
 	}
 
 	// now take all remaining args and build them back into a path (will be multiple args if it has spaces or contains a ':'
@@ -3604,12 +3623,18 @@ void CL_PlayDemo_f( const CCommand &passed_args )
 		{
 			steamID = CSteamID( args[ nSteamIDArg ] );
 		}
-		demoplayer->SetHighlightXuid( steamID.ConvertToUint64(), bLowlights );
+		if ( bAnonymous && !steamID.GetAccountID() )
+		{
+			ConMsg( "anonsuspect requires a nonzero account.\n" );
+			return;
+		}
+		demoplayer->SetHighlightXuid( bAnonymous ? 0 : steamID.ConvertToUint64(), bLowlights );
 
 		V_memset( &s_DemoPlaybackParams, 0, sizeof( s_DemoPlaybackParams ) );
 
 		s_DemoPlaybackParams.m_uiHeaderPrefixLength = 0;
-		s_DemoPlaybackParams.m_bAnonymousPlayerIdentity = false;
+		s_DemoPlaybackParams.m_bAnonymousPlayerIdentity = bAnonymous;
+		s_DemoPlaybackParams.m_bNoFastForward = bNoFastForward;
 		s_DemoPlaybackParams.m_uiLockFirstPersonAccountID = steamID.GetAccountID();
 		s_DemoPlaybackParams.m_numRoundSkip = 0;
 		s_DemoPlaybackParams.m_numRoundStop = 999;
@@ -3620,6 +3645,7 @@ void CL_PlayDemo_f( const CCommand &passed_args )
 	{
 		s_DemoPlaybackParams.m_uiHeaderPrefixLength = 0;
 		s_DemoPlaybackParams.m_bAnonymousPlayerIdentity = false;
+		s_DemoPlaybackParams.m_bNoFastForward = false;
 		s_DemoPlaybackParams.m_uiLockFirstPersonAccountID = 0;
 		s_DemoPlaybackParams.m_numRoundSkip = nStartRound - 1; 
 		s_DemoPlaybackParams.m_numRoundStop = 999;

@@ -1338,7 +1338,7 @@ void C_HLTVCamera::Update()
 			bool bLockedToRequestedAccount = false;
 			for ( int iLockAttempt = 0; iLockAttempt < 2; ++ iLockAttempt )
 			{
-				if ( m_iTarget1 >= 1 && m_iTarget1 < gpGlobals->maxClients )
+				if ( m_iTarget1 >= 1 && m_iTarget1 <= gpGlobals->maxClients )
 				{
 					CBaseEntity * target = UTIL_PlayerByIndex( m_iTarget1 );
 					if ( target && target->IsPlayer() )
@@ -1371,7 +1371,8 @@ void C_HLTVCamera::Update()
 					SetPrimaryTarget( 0 );
 			}
 
-			if ( !bLockedToRequestedAccount && ( spec_overwatch_skip_idle_ticks.GetInt() > numFastForwardTicks ) && pParameters->m_bAnonymousPlayerIdentity )
+			if ( !bLockedToRequestedAccount && pParameters->m_bAnonymousPlayerIdentity &&
+				!pParameters->m_bNoFastForward && spec_overwatch_skip_idle_ticks.GetInt() > numFastForwardTicks )
 			{
 				numFastForwardTicks = spec_overwatch_skip_idle_ticks.GetInt();
 			}

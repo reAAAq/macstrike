@@ -4846,9 +4846,9 @@ void CHLClient::PrepareSignedEvidenceData( void *pvData, int numBytes, CDemoPlay
 
 bool CHLClient::ShouldSkipEvidencePlayback( CDemoPlaybackParameters_t const *pPlaybackParameters )
 {
-	// Plain local playdemo has no playback parameters. Skipping here would
-	// consume the entire recording before the first HUD frame can render.
-	if ( !pPlaybackParameters )
+	// A local demo, including anonsuspect, has no evidence header. The
+	// GOTV camera handles idle ticks once it can see the subject.
+	if ( !pPlaybackParameters || !pPlaybackParameters->m_uiHeaderPrefixLength )
 		return false;
 
 	/* Removed for partner depot */

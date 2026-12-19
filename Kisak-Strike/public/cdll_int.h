@@ -84,6 +84,7 @@ struct CDemoPlaybackParameters_t
 	uint32 m_uiHeaderPrefixLength;
 	uint32 m_uiLockFirstPersonAccountID;
 	bool m_bAnonymousPlayerIdentity;
+	bool m_bNoFastForward; // Local playdemo only, in padding before the round fields.
 	uint32 m_numRoundSkip;
 	uint32 m_numRoundStop;
 	bool m_bSkipWarmup;
