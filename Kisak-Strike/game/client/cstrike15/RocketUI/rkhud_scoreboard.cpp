@@ -39,6 +39,7 @@ struct PlayerEntry
 struct ScoreboardData
 {
     Rml::String mapName, result;
+    Rml::String ctLossBonus, tLossBonus;
     int victor;
     int tScore;
     int ctScore;
@@ -130,6 +131,8 @@ static void LoadRkScoreboard()
     constructor.Bind("tplayers", &scoreboardData.tPlayers);
 
     // Bind the plain data
+    constructor.Bind("ct_loss_bonus", &scoreboardData.ctLossBonus);
+    constructor.Bind("t_loss_bonus", &scoreboardData.tLossBonus);
     constructor.Bind("ct_score", &scoreboardData.ctScore);
     constructor.Bind("t_score", &scoreboardData.tScore);
     constructor.Bind("num_specs", &scoreboardData.numSpecs);
@@ -251,6 +254,21 @@ void RkHudScoreboard::Update()
         } );
     m_dataModel.DirtyVariable( "map_name" );
     scoreboardData.ctScore = gr->GetTeamScore( TEAM_CT );
+    auto *rules = CSGameRules();
+    if ( rules && rules->IsPlayingAnyCompetitiveStrictRuleset() && rules->TeamCashAwardsEnabled() )
+    {
+        const int base = rules->TeamCashAwardValue( TeamCashAward::LOSER_BONUS );
+        const int step = rules->TeamCashAwardValue( TeamCashAward::LOSER_BONUS_CONSECUTIVE_ROUNDS );
+        scoreboardData.ctLossBonus = "Loss bonus  $" + std::to_string( base + rules->m_iNumConsecutiveCTLoses * step );
+        scoreboardData.tLossBonus = "Loss bonus  $" + std::to_string( base + rules->m_iNumConsecutiveTerroristLoses * step );
+    }
+    else
+    {
+        scoreboardData.ctLossBonus.clear();
+        scoreboardData.tLossBonus.clear();
+    }
+    m_dataModel.DirtyVariable( "ct_loss_bonus" );
+    m_dataModel.DirtyVariable( "t_loss_bonus" );
     scoreboardData.tScore = gr->GetTeamScore( TEAM_TERRORIST );
 
     if( matchEnded )
