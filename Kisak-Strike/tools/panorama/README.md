@@ -18,7 +18,7 @@ ninja -C build-client-arm64 rocketui_client client_client
 tools/panorama/play.command
 ```
 
-`play.command` 默认进入简体中文离线主菜单。用 `tools/panorama/play.command --match de_dust2 10` 或 `../scripts/play_csgo.sh de_dust2 10` 直接进图，控制台执行 `disconnect` 返回主菜单。
+`play.command` 默认进入简体中文离线主菜单。用 `tools/panorama/play.command --match de_dust2 10` 或 `../scripts/play_csgo.sh de_dust2 10` 直接进图，控制台执行 `disconnect` 返回主菜单。两个入口都保留配置中的控制台开关和准星样式。
 
 两个入口默认采用 Metal 无边框桌面全屏，按 1280×800 渲染，关闭游戏垂直同步并通过 `CAMetalDisplayLink` 请求 120 Hz。系统刷新率保持不变，显示器沿用 SDL 的选择。macOS 14 以下会回退到异步预取。[play_promotion.command](play_promotion.command) 仍可用。
 
@@ -39,7 +39,7 @@ tools/panorama/play.command
 - 加载页执行 `loadingscreen.js`，读取地图概览 DDS、出生点和包点。出现“继续”后点击或按回车进入选队。
 - 选队执行 `teamselectmenu.js`。可点击或按 1 / 2 选择阵营。悬停由 `characteranims.js` 切换人物动作。
 - 购买页用 `Radial_SixSlot`、`CategoryWedge` 和 `ItemWedge` 三个原版片段。客户端提供武器、金额、按键和剩余时间。脚本 `buymenu.js` 驱动预览。悬停或按上下键查看分类与武器详情，回车确认。金额不足时显示差额。按 Esc 返回上层，再按 Esc 关闭。
-- 设置页执行原脚本。可调数值限于 `source_panorama.cpp` 已接入且本机引擎已注册的变量。视频页可切换已安装地图的静态背景，其他已接入的视频参数只读。手柄页使用本机摇杆接口。支持中文搜索、分区跳转、滑块和数值输入。游戏和音频页的重置按钮只影响当前页已接入的选项。键位只读，横线代表未绑定或当前版本无法读取的数值。
+- 设置页执行原脚本。可调数值限于 `source_panorama.cpp` 已接入且本机引擎已注册的变量。视频页可切换已安装地图的静态背景，其他已接入的视频参数只读。手柄页使用本机摇杆接口。支持中文搜索、分区跳转、滑块和数值输入。游戏和音频页的重置按钮只影响当前页已接入的选项。键位只读，横线代表未绑定或当前版本无法读取的数值。每次打开设置时都从引擎刷新数值和键位。准星预览支持颜色、线条、轮廓、中心点和透明度，悬停模拟动态扩散。
 
 ## RocketUI 覆盖范围
 
@@ -95,7 +95,7 @@ CSGO_DIR=../game/csgo "$PY" -m unittest discover -s tools/panorama -p 'test_*.py
 "$PY" tools/panorama/gallery.py build-client-arm64/source-e2e ../game/csgo/screenshots/source_ui_review
 ```
 
-第一项逐份核对代码归档、概览图与模型骨骼数据。第二项在隔离副本中从首页点入 Mirage，确认加载和入队，再购买步枪并断开。它会保存页面 PNG、游戏内 JPEG 和日志。第三项将 20 张截图复制到本机截图目录，若有缓存新闻则共 21 张。打开 `index.html` 查看。加上 `--before ../game/csgo/screenshots/source_ui` 可以切换同名的历史截图。测试需要已挂载 `de_mirage`，并使用客户端的 `pano_activate` 和 `pano_key`。自动测试不覆盖手动物理输入或线上服务。
+第一项逐份核对代码归档、概览图与模型骨骼数据。第二项在隔离副本中从首页点入 Mirage，确认加载和入队，再购买步枪，检查暂停菜单、局内设置、控制台和返回首页。它会验证打开局内设置不会改写引擎参数，关闭时输入会返回上一级。第三项将 24 张截图复制到本机截图目录，若有缓存新闻则共 25 张。打开 `index.html` 查看。加上 `--before ../game/csgo/screenshots/source_ui` 可以切换同名的历史截图。测试需要已挂载 `de_mirage`，并使用客户端的 `pano_activate` 和 `pano_key`。自动测试不覆盖手动物理输入或线上服务。
 
 还可用本机 Chrome 和 Playwright Core 复验启动提示、离线入口、赛事详情返回、输入框、重置确认、中文搜索、模式切换、三种画幅和购买轮盘。以下测试只向本地模拟接口发送事件，不会保存游戏设置。
 
@@ -103,6 +103,16 @@ CSGO_DIR=../game/csgo "$PY" -m unittest discover -s tools/panorama -p 'test_*.py
 npm install --prefix build-client-arm64/native-pano playwright-core
 NODE_PATH="$PWD/build-client-arm64/native-pano/node_modules" node tools/panorama/test_host.cjs ../game/csgo/rocketui/legacy
 ```
+
+## 设置回归测试
+
+```sh
+build-client-arm64/pano-tools/bin/python tools/panorama/test_settings.py ../game build-client-arm64/settings-e2e
+```
+
+在临时游戏副本里启动两次客户端。第一轮对照菜单和引擎读数，逐项修改可写控件。第二轮核对重启后的值，确认游戏和音频页的重置范围，再测滑块上下限和下拉框每个选项。最后只在副本中重新分配测试键位，重新打开设置核对 52 个键鼠动作和 25 个手柄动作。结果保存在输出目录的 `result.json`、两份日志和两张准星截图中。
+
+本机可写项包括 56 个数值和 1 个背景。引擎未注册 `voice_positional`、`snd_dzmusic_volume`、`snd_mute_mvp_music_live_players` 和 `snd_mvp_volume`。主菜单视频页只有背景可写。测试使用静音模式和脚本事件，未验证实际声音、实体手柄或通过界面改键。
 
 ## RocketUI 回归测试
 
