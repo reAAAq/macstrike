@@ -5742,6 +5742,17 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
 		}
 
 		event->SetInt( "penetrated", info.GetObjectsPenetrated() );
+		if ( CCSPlayer *shooter = ToCSPlayer( pScorer ) )
+		{
+			event->SetBool( "attackerblind", shooter->IsBlind() );
+			if ( pInflictor == shooter && ( info.GetDamageType() & DMG_BULLET ) )
+			{
+				CWeaponCSBase *gun = shooter->GetActiveCSWeapon();
+				event->SetBool( "noscope", gun && gun->GetWeaponType() == WEAPONTYPE_SNIPER_RIFLE && !shooter->m_bIsScoped );
+				if ( TheCSBots() && info.GetDamagePosition() != vec3_origin )
+					event->SetBool( "thrusmoke", TheCSBots()->IsLineBlockedBySmoke( shooter->EyePosition(), info.GetDamagePosition() ) );
+			}
+		}
 
 		return event;
 	}
