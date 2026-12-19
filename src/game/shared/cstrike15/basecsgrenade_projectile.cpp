@@ -423,8 +423,9 @@ END_NETWORK_TABLE()
 			flSurfaceElasticity = 0.3f;
 
 			// and do slight damage to players on the opposite team
-			if ( GetTeamNumber() != pEntity->GetTeamNumber() )
+			if ( !m_bImpactApplied && GetTeamNumber() != pEntity->GetTeamNumber() )
 			{
+				m_bImpactApplied = true;
 				CTakeDamageInfo info( this, GetThrower(), 2, DMG_GENERIC );
 
 				pEntity->TakeDamage( info );

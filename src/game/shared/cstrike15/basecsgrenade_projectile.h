@@ -99,6 +99,7 @@ public:
 	uint8				m_unOGSExtraFlags;			// Misc flags about the grenade's effect in game to report to ogs
 
 	EHANDLE m_lastHitPlayer;
+	bool m_bImpactApplied = false;
 
 	void DetonateOnNextThink( void ) { m_flDetonateTime = 0.0f; }
 
