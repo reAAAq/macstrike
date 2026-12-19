@@ -279,8 +279,23 @@ bool Show( Page page, const char *level )
 
 void Hide( Page page ) { Dismiss( page ); }
 
+// A change in MSAA can recreate render targets, whose initialization
+// runs ConfigureCurrentSystemLevel again. Finish the explicit mip override
+// after the renderer processes the mode change, before replying to refresh.
+static int pendingMip = -2;
+
 void Frame()
 {
+    if( pendingMip >= -1 )
+    {
+        auto *mip = cvar->FindVar( "mat_picmip" );
+        if( mip && mip->GetInt() != pendingMip )
+        {
+            mip->SetValue( pendingMip );
+            engine->ClientCmd_Unrestricted( "mat_savechanges" );
+        }
+        pendingMip = -2;
+    }
     Page page = Current();
     if( page == None ) return;
     if( (page == Teams || page == Buy) && engine->IsInGame() )
@@ -363,6 +378,11 @@ void Frame()
             for( int i = 0; i < NumVideoOptions; ++i )
             {
                 if( !a.edited[i] ) continue;
+                if( !V_strcmp( videoOptions[i].name, "mat_picmip" ) )
+                {
+                    pendingMip = (int)a.video[i];
+                    continue;
+                }
                 auto *v = cvar->FindVar( videoOptions[i].name );
                 if( v && v->GetFloat() != a.video[i] )
                 {
