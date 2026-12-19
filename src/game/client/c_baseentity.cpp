@@ -635,6 +635,8 @@ BEGIN_RECV_TABLE_NOBASE(C_BaseEntity, DT_BaseEntity)
 	RecvPropFloat( RECVINFO( m_flUseLookAtAngle ) ),
 
 	RecvPropFloat( RECVINFO( m_flLastMadeNoiseTime ) ),
+	RecvPropFloat( RECVINFO( m_flMaxFallVelocity ) ),
+	RecvPropBool( RECVINFO( m_bEligibleForScreenHighlight ) ),
 
 END_RECV_TABLE()
 

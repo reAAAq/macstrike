@@ -277,7 +277,10 @@ IMPLEMENT_SERVERCLASS_ST(CBaseAnimating, DT_BaseAnimating)
 
 	SendPropInt( SENDINFO( m_ScaleType ) ),
 
-	SendPropBool( SENDINFO( m_bSuppressAnimSounds ) )
+	SendPropBool( SENDINFO( m_bSuppressAnimSounds ) ),
+	SendPropInt( SENDINFO( m_nHighlightColorR ), 8, SPROP_UNSIGNED ),
+	SendPropInt( SENDINFO( m_nHighlightColorG ), 8, SPROP_UNSIGNED ),
+	SendPropInt( SENDINFO( m_nHighlightColorB ), 8, SPROP_UNSIGNED ),
 
 END_SEND_TABLE()
 

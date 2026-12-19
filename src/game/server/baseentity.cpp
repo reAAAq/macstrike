@@ -636,6 +636,8 @@ IMPLEMENT_SERVERCLASS_ST_NOBASE( CBaseEntity, DT_BaseEntity )
 	SendPropFloat(SENDINFO( m_flUseLookAtAngle ) ),
 
 	SendPropFloat( SENDINFO( m_flLastMadeNoiseTime ) ),
+	SendPropFloat( SENDINFO( m_flMaxFallVelocity ) ),
+	SendPropBool( SENDINFO( m_bEligibleForScreenHighlight ) ),
 
 END_SEND_TABLE()
 

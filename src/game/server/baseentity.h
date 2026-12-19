@@ -1381,6 +1381,8 @@ public:
 
 	// keep track of other-player audible sounds.
 	CNetworkVar( float, m_flLastMadeNoiseTime );
+	CNetworkVar( float, m_flMaxFallVelocity );
+	CNetworkVar( bool, m_bEligibleForScreenHighlight );
 
 	// These files need to be listed in scripts/game_sounds_manifest.txt
 	static HSOUNDSCRIPTHASH PrecacheScriptSound( const char *soundname );

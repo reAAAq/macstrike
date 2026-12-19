@@ -211,7 +211,10 @@ IMPLEMENT_CLIENTCLASS_DT(C_BaseAnimating, DT_BaseAnimating, CBaseAnimating)
 
 	RecvPropFloat( RECVINFO( m_flFrozen ) ), 
 	RecvPropInt( RECVINFO( m_ScaleType ) ),
-	RecvPropBool( RECVINFO( m_bSuppressAnimSounds ) )
+	RecvPropBool( RECVINFO( m_bSuppressAnimSounds ) ),
+	RecvPropInt( RECVINFO( m_nHighlightColorR ) ),
+	RecvPropInt( RECVINFO( m_nHighlightColorG ) ),
+	RecvPropInt( RECVINFO( m_nHighlightColorB ) ),
 
 END_RECV_TABLE()
 

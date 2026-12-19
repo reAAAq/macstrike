@@ -452,6 +452,9 @@ protected:
 	CNetworkVar( int, m_nResetEventsParity );
 
 	CNetworkVar( bool, m_bSuppressAnimSounds );
+	CNetworkVar( unsigned char, m_nHighlightColorR );
+	CNetworkVar( unsigned char, m_nHighlightColorG );
+	CNetworkVar( unsigned char, m_nHighlightColorB );
 
 	// Incremented each time the entity is told to do a muzzle flash.
 	// The client picks up the change and draws the flash.

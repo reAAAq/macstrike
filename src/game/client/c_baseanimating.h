@@ -796,6 +796,9 @@ private:
 	static CBoneList				m_recordingBoneList;
 
 	bool							m_bSuppressAnimSounds;
+	unsigned char m_nHighlightColorR = 0;
+	unsigned char m_nHighlightColorG = 0;
+	unsigned char m_nHighlightColorB = 0;
 
 private:
 	mutable CStudioHdr				*m_pStudioHdr;

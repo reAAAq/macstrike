@@ -503,6 +503,8 @@ public:
 	string_t		m_iszScriptId;
 
 	float m_flLastMadeNoiseTime;
+	float m_flMaxFallVelocity = 0;
+	bool m_bEligibleForScreenHighlight = 0;
 
 
 // IClientUnknown overrides.
