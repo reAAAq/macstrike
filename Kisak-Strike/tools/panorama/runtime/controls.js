@@ -59,6 +59,8 @@ const Controls = {
     setting(p,attrs) {
         const key=attrs.convar;
         const value=Host.state.settings?.[key];
+        // The settings script visits every row, including unsupported cvars.
+        p.RestoreCVarDefault=()=>{};
         const commit=(number,setting=key)=>{
             if(Host.state.settings?.[setting]==null || !Number.isFinite(number))return;
             Host.state.settings[setting]=String(number);
@@ -90,8 +92,17 @@ const Controls = {
                 p.append(empty);
                 select.addEventListener('change',()=>empty.remove(),{once:true});
             }
-            if(value!=null)p.append(select);
-            else p.enabled=false;
+            if(value==null){
+                p.enabled=false;
+                return;
+            }
+            p.append(select);
+            p.RestoreCVarDefault=()=>{
+                const reset=Host.state.settingDefaults?.[key];
+                if(reset==null || !entries.some(o=>o.getAttribute('value')===reset))return;
+                select.value=reset;
+                select.dispatchEvent(new Event('change'));
+            };
             return;
         }
         p.BLoadLayout('layout/settings/settings_slider.xml');
@@ -138,8 +149,20 @@ const Controls = {
         });
         refresh();
         const flag=attrs.toggleconvar;
+        let box;
+        p.RestoreCVarDefault=()=>{
+            const defaults=Host.state.settingDefaults;
+            if(defaults?.[key]!=null){
+                input.value=defaults[key];
+                apply();
+            }
+            if(box && defaults?.[flag]!=null){
+                box.checked=Number(defaults[flag])!==0;
+                box.dispatchEvent(new Event('change'));
+            }
+        };
         if(flag && Host.state.settings[flag]!=null){
-            const box=document.createElement('input');
+            box=document.createElement('input');
             box.type='checkbox';
             box.checked=Number(Host.state.settings[flag])!==0;
             box.setAttribute('aria-label',flag);

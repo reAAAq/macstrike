@@ -258,6 +258,12 @@ const Host = (() => {
             });
             p.select=select;p.append(select);
         }
+        // The packaged layouts reuse this ID across tabs. Only game and
+        // audio have numeric resets. Device bindings and video are read-only.
+        if(p.id==='SettingsRestoreKbMouse'||p.id==='SettingsRestoreSteamInputControls'){
+            p.enabled=['GameSettings','AudioSettings'].includes(p.scope.id);
+            p.visible=p.enabled;
+        }
         if(p.paneltype==='CSGOSettingsKeyBinder')Controls.keyBinder(p,attrs);
         if(p.paneltype==='CSGOSettingsEnumDropDown'||p.paneltype==='CSGOSettingsSlider')
             Controls.setting(p,attrs);
