@@ -1,5 +1,6 @@
 #include "rkmenu_main.h"
 #include "legacy_ui.h"
+#include "source_panorama.h"
 #include "cdll_client_int.h"
 #include "filesystem.h"
 
@@ -63,6 +64,7 @@ void RocketMainMenuDocument::LoadDialog()
 
 void RocketMainMenuDocument::UnloadDialog()
 {
+    SourcePanorama::Hide( SourcePanorama::Home );
     if( m_pInstance )
     {
         m_pInstance->Close();
@@ -91,7 +93,10 @@ void RocketMainMenuDocument::ShowPanel(bool bShow, bool immediate)
         if( !m_pInstance )
             LoadDialog();
 
-        m_pInstance->Show();
+        if( SourcePanorama::Show( SourcePanorama::Home ) )
+            m_pInstance->Hide();
+        else
+            m_pInstance->Show();
 
         if( !grabbingInput )
         {
@@ -101,6 +106,7 @@ void RocketMainMenuDocument::ShowPanel(bool bShow, bool immediate)
     }
     else
     {
+        SourcePanorama::Hide( SourcePanorama::Home );
         if( m_pInstance )
             m_pInstance->Hide();
 

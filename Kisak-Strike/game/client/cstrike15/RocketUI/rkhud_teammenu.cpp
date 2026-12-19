@@ -1,5 +1,6 @@
 #include "rkhud_teammenu.h"
 #include "legacy_ui.h"
+#include "source_panorama.h"
 
 #include "cbase.h"
 #include "cdll_client_int.h" // extern globals to interfaces like engineclient
@@ -126,6 +127,7 @@ void RocketTeamMenuDocument::LoadDialog()
 
 void RocketTeamMenuDocument::UnloadDialog()
 {
+    SourcePanorama::Hide( SourcePanorama::Teams );
     if( m_bGrabbingInput )
     {
         RocketUI()->DenyInputToGame( false, "TeamMenu" );
@@ -155,7 +157,10 @@ void RocketTeamMenuDocument::ShowPanel(bool bShow, bool immediate)
             LoadDialog();
 
         LegacyUI::LevelArtwork( m_pInstance );
-        m_pInstance->Show();
+        if( SourcePanorama::Show( SourcePanorama::Teams ) )
+            m_pInstance->Hide();
+        else
+            m_pInstance->Show();
 
         if( !m_bGrabbingInput )
         {
@@ -165,6 +170,7 @@ void RocketTeamMenuDocument::ShowPanel(bool bShow, bool immediate)
     }
     else
     {
+        SourcePanorama::Hide( SourcePanorama::Teams );
         if( m_pInstance )
             m_pInstance->Hide();
 
