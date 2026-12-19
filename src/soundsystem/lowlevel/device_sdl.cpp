@@ -141,47 +141,31 @@ bool CAudioSDL::Init( const audio_device_init_params_t &params )
 		}
 	}
 
-#if 0
-	// setup the format structure
-	{
-		int nChannels = details.InputChannels;
-		if ( params.m_bOverrideSpeakerConfig )
-		{
-			nChannels = SpeakerConfigValueToChannelCount( params.m_nOverrideSpeakerConfig );
-			if ( params.m_nOverrideSpeakerConfig == 0 )
-			{
-				m_bIsHeadphone = true;
-			}
-		}
-		m_nChannels = nChannels;
-	}
-#endif
-
-	SDL_AudioSpec desired;
+	const int layout = params.m_bOverrideSpeakerConfig ? params.m_nOverrideSpeakerConfig : -1;
+	const int channels = layout < 0 ? 2 : SpeakerConfigValueToChannelCount( layout );
+	SDL_AudioSpec desired = {};
 	desired.freq = int(MIX_DEFAULT_SAMPLING_RATE);
 	desired.format = AUDIO_S16SYS;
-	desired.channels = 2;
+	desired.channels = channels;
 	desired.samples = 1024;
 	desired.callback = AudioCallback;
 	desired.userdata = this;
 
-	m_nDeviceID = SDL_OpenAudioDevice( m_nDeviceIndex == -1 ? NULL : SDL_GetAudioDeviceName( m_nDeviceIndex, 0 ), 0, &desired, &m_deviceSpec, SDL_AUDIO_ALLOW_ANY_CHANGE );
+	// The mixer hands SDL signed 16-bit PCM at a fixed rate and layout.
+	// Let SDL convert it for the physical device when necessary.
+	const char *device = m_nDeviceIndex == -1 ? NULL : SDL_GetAudioDeviceName( m_nDeviceIndex, 0 );
+	m_nDeviceID = SDL_OpenAudioDevice( device, 0, &desired, &m_deviceSpec, 0 );
+	if ( !m_nDeviceID )
+		return false;
 
 	const char *pDeviceNameUTF8 = m_nDeviceIndex == -1 ? DEFAULT_DEVICE_NAME : SDL_GetAudioDeviceName( m_nDeviceIndex, 0 );
 	Q_UTF8ToWString( pDeviceNameUTF8, m_deviceID, sizeof( m_deviceID ) );
-
-	// UNDONE: Have the device report MIX_DEFAULT_SAMPLING_RATE to the outside world
-	// and build an SDL_AudioCVT to convert from the engine's mix to the SDL device's audio output?
-
-	// BUGBUG: Assert this for now
-	Assert( m_deviceSpec.channels == 2 );
-	Assert( m_deviceSpec.freq == int(MIX_DEFAULT_SAMPLING_RATE) );
 
 	m_nChannels = m_deviceSpec.channels;
 	m_nSampleBits = SDL_AUDIO_BITSIZE( m_deviceSpec.format );
 	m_nSampleRate = m_deviceSpec.freq;
 	m_bIsActive = true;
-	m_bIsHeadphone = false;
+	m_bIsHeadphone = layout == 0;
 	m_pName = "SDL Audio";
 
 	//m_nBufferCount = params.m_nOutputBufferCount;
@@ -357,7 +341,7 @@ void CAudioSDL::FillAudioBuffer( Uint8 *buf, int len )
 				// changing abruptly.
 				static const float FadeTime = 0.5f;
 				static const int FadeTick = 16;
-				static const float FadeDelta = FadeTick / ( m_nChannels * m_nSampleRate * FadeTime );
+				const float FadeDelta = FadeTick / ( m_nChannels * m_nSampleRate * FadeTime );
 
 				if ( m_bSilenced )
 				{

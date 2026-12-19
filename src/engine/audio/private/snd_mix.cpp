@@ -5391,12 +5391,6 @@ void SND_WriteMovieBlock( CAudioMixBuffer *mix, int channels )
 	if ( !g_movieBlockFrames )
 		return;
 	short pcm[SOUND_DEVICE_MAX_CHANNELS * MIX_BUFFER_SIZE];
-	// IAudioDevice2 stores quad rear channels at indices 4 and 5.
-	if ( channels == 4 )
-	{
-		mix[2] = mix[4];
-		mix[3] = mix[5];
-	}
 	if ( channels < g_nMovieChannels )
 		memset( pcm, 0, sizeof( pcm ) );
 	else

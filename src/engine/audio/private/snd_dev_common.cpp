@@ -1246,6 +1246,12 @@ void IAudioDevice2::TransferSamples( uint32 )
 			mixBuffers[7].m_flData[i] = 0;
 		}
 	}
+	// Quad output packs the rear pair immediately after the front pair.
+	if ( ChannelCount() == 4 )
+	{
+		mixBuffers[2] = mixBuffers[4];
+		mixBuffers[3] = mixBuffers[5];
+	}
 	if ( cl_movieinfo.IsRecording() )
 	{
 		extern void SND_WriteMovieBlock( CAudioMixBuffer *, int );
