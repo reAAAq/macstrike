@@ -2251,6 +2251,9 @@ ConVar mp_death_drop_c4(
 	FCVAR_REPLICATED | FCVAR_RELEASE,
 	"Whether c4 is droppable" );
 
+ConVar sv_falldamage_scale( "sv_falldamage_scale", "1", FCVAR_REPLICATED | FCVAR_RELEASE,
+	"Multiplier for player fall damage", true, 0, false, 0 );
+
 ConVar mp_death_drop_grenade(
     "mp_death_drop_grenade",
     "2",
@@ -6326,7 +6329,7 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
     float CCSGameRules::FlPlayerFallDamage( CBasePlayer *pPlayer )
     {
         float fFallVelocity = pPlayer->m_Local.m_flFallVelocity - CS_PLAYER_MAX_SAFE_FALL_SPEED;
-        float fallDamage = fFallVelocity * CS_DAMAGE_FOR_FALL_SPEED;
+        float fallDamage = fFallVelocity * CS_DAMAGE_FOR_FALL_SPEED * sv_falldamage_scale.GetFloat();
 
         if ( fallDamage > 0.0f )
         {
