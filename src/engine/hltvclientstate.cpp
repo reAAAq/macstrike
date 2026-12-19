@@ -81,11 +81,18 @@ void CHLTVClientState::CopyNewEntity(
 	int iSerialNum
 	)
 {
+	if ( iClass < 0 || iClass >= m_nServerClasses )
+	{
+		Host_Error( "HLTV_CopyNewEntity: invalid class index %d.\n", iClass );
+		return;
+	}
 	ServerClass *pServerClass = SV_FindServerClass( iClass );
-	Assert( pServerClass );
-	
 	ClientClass *pClientClass = GetClientClass( iClass );
-	Assert( pClientClass );
+	if ( !pServerClass || !pClientClass || !pClientClass->m_pRecvTable )
+	{
+		Host_Error( "HLTV_CopyNewEntity: unavailable class %d.\n", iClass );
+		return;
+	}
 
 	const int ent = u.m_nNewEntity;
 

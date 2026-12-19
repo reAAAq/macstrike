@@ -312,7 +312,7 @@ void CL_CopyNewEntity(
 	// If it's new, make sure we have a slot for it.
 	IClientNetworkable *ent = entitylist->GetClientNetworkable( u.m_nNewEntity );
 
-	if( iClass >= GetBaseLocalClient().m_nServerClasses )
+	if ( iClass < 0 || iClass >= GetBaseLocalClient().m_nServerClasses )
 	{
 		Host_Error("CL_CopyNewEntity: invalid class index (%d).\n", iClass);
 		return;
@@ -320,7 +320,7 @@ void CL_CopyNewEntity(
 
 	// Delete the entity.
 	ClientClass *pClass = GetBaseLocalClient().m_pServerClasses[iClass].m_pClientClass;
-	if ( !pClass )
+	if ( !pClass || !pClass->m_pRecvTable )
 	{
 		Host_Error( "CL_CopyNewEntity: missing client class %s (%d).\n",
 			GetBaseLocalClient().m_pServerClasses[iClass].m_ClassName, iClass );

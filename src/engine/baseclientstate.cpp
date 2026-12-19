@@ -3235,9 +3235,9 @@ void CBaseClientState::UpdateInstanceBaseline( int nStringNumber )
 
 bool CBaseClientState::GetClassBaseline( int iClass, SerializedEntityHandle_t *pHandle )
 {
-	ErrorIfNot( 
-		iClass >= 0 && iClass < m_nServerClasses, 
-		("GetDynamicBaseline: invalid class index '%d'", iClass) );
+	*pHandle = SERIALIZED_ENTITY_HANDLE_INVALID;
+	if ( !m_pServerClasses || iClass < 0 || iClass >= m_nServerClasses )
+		return false;
 
 	// We lazily update these because if you connect to a server that's already got some dynamic baselines,
 	// you'll get the baselines BEFORE you get the class descriptions.
@@ -3245,7 +3245,8 @@ bool CBaseClientState::GetClassBaseline( int iClass, SerializedEntityHandle_t *p
 
 	INetworkStringTable *pBaselineTable = GetStringTable( INSTANCE_BASELINE_TABLENAME );
 
-	ErrorIfNot( pBaselineTable != NULL,	("GetDynamicBaseline: NULL baseline table" ) );
+	if ( !pBaselineTable || !pInfo->m_pClientClass || !pInfo->m_pClientClass->m_pRecvTable )
+		return false;
 
 	if ( pInfo->m_InstanceBaselineIndex == INVALID_STRING_INDEX )
 	{
@@ -3255,10 +3256,8 @@ bool CBaseClientState::GetClassBaseline( int iClass, SerializedEntityHandle_t *p
 
 		pInfo->m_InstanceBaselineIndex = pBaselineTable->FindStringIndex( str );
 
-		ErrorIfNot( 
-			pInfo->m_InstanceBaselineIndex != INVALID_STRING_INDEX,
-			("GetDynamicBaseline: FindStringIndex(%s-%s) failed.", str, pInfo->m_ClassName );
-			);
+		if ( pInfo->m_InstanceBaselineIndex == INVALID_STRING_INDEX )
+			return false;
 	}
 
 	int slot = m_BaselineHandles.Find( pInfo->m_InstanceBaselineIndex );
