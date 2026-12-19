@@ -1,0 +1,32 @@
+weapon,attribute,end_2019,april_10,year_end,assets_1_38_8_1
+weapon_aug,inaccuracy crouch,2.880000,3.680000,3.680000,3.680000
+weapon_aug,inaccuracy crouch alt,1.010000,3.110000,3.110000,3.110000
+weapon_aug,inaccuracy stand,9.310000,4.900000,4.900000,4.900000
+weapon_aug,inaccuracy stand alt,2.120000,3.680000,3.680000,3.680000
+weapon_awp,primary clip size,10,10,10,5
+weapon_bizon,armor ratio,1.150000,1.260000,1.260000,1.260000
+weapon_deagle,damage,63,63,63,53
+weapon_deagle,inaccuracy jump,371.549988,40.549999,40.549999,40.549999
+weapon_deagle,inaccuracy jump apex,,,331.549988,331.549988
+weapon_deagle,inaccuracy jump initial,217.270004,100.269997,548.820007,548.820007
+weapon_deagle,inaccuracy land,0.730000,0.043000,0.043000,0.043000
+weapon_deagle,range modifier,0.810000,0.810000,0.810000,0.850000
+weapon_elite,in game price,400,400,400,300
+weapon_m4a1_silencer,damage,33,33,33,38
+weapon_m4a1_silencer,in game price,3100,2900,2900,2900
+weapon_m4a1_silencer,primary clip size,25,25,25,20
+weapon_m4a1_silencer,primary reserve ammo max,75,75,75,80
+weapon_m4a1_silencer,range modifier,0.990000,0.990000,0.990000,0.940000
+weapon_sg556,cycletime,0.090000,0.110000,0.110000,0.110000
+weapon_sg556,inaccuracy crouch,2.840000,3.810000,3.810000,3.810000
+weapon_sg556,inaccuracy crouch alt,1.040000,3.050000,3.050000,3.050000
+weapon_sg556,inaccuracy fire,6.680000,7.950000,7.950000,7.950000
+weapon_sg556,inaccuracy fire alt,6.680000,9.200000,9.200000,9.200000
+weapon_sg556,inaccuracy stand,3.780000,5.810000,5.810000,5.810000
+weapon_sg556,inaccuracy stand alt,2.180000,3.810000,3.810000,3.810000
+weapon_sg556,spread,0.500000,0.600000,0.600000,0.600000
+weapon_tec9,inaccuracy fire,95,45,45,45
+weapon_tec9,recovery time crouch,0.295000,0.315000,0.315000,0.315000
+weapon_tec9,recovery time crouch final,0.322362,0.315000,0.315000,0.315000
+weapon_tec9,recovery time stand,0.345000,0.391000,0.391000,0.391000
+weapon_tec9,recovery time stand final,0.386834,0.391000,0.391000,0.391000

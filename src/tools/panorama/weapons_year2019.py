@@ -1,4 +1,4 @@
-"""Check or export a 2019 weapon schema without writing to the mounted game."""
+"""Check or export a 2019 or 2020 weapon schema without writing to the mounted game."""
 import argparse
 import csv
 from decimal import Decimal
@@ -8,12 +8,14 @@ import re
 import vdf
 
 
-def snapshot(schema):
+def snapshot(schema, year=2019):
+    if year not in (2019, 2020):
+        raise ValueError(f"Unsupported weapon year {year}")
     # Parse the published tables with ValvePython. Patch the original text
     # in place in memory so duplicate keys, comments and CRLF all survive.
     raw = schema.read_bytes().decode("utf-8")
     prefabs = vdf.loads(raw.lstrip("\ufeff"), escaped=False)["items_game"]["prefabs"]
-    with Path(__file__).with_name("history").joinpath("weapons-2019.csv").open() as stream:
+    with Path(__file__).with_name("history").joinpath(f"weapons-{year}.csv").open() as stream:
         changes = list(csv.DictReader(stream))
     edits = []
     for row in changes:
@@ -44,9 +46,10 @@ def snapshot(schema):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
+    parser.add_argument("--year", type=int, choices=(2019, 2020), default=2019)
     parser.add_argument("--export", type=Path, help="New items_game.txt outside the mounted scripts")
     args = parser.parse_args()
-    data = snapshot(args.game / "csgo/scripts/items/items_game.txt")
+    data = snapshot(args.game / "csgo/scripts/items/items_game.txt", args.year)
     if args.export:
         if (args.game / "csgo/scripts").resolve() in args.export.resolve().parents:
             parser.error("Keep exports outside the mounted scripts")
