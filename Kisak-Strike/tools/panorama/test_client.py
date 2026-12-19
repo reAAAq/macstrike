@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run the native Mac client in an isolated copy, capture live panels, and quit."""
 import argparse
+from contextlib import contextmanager
 import json
 import os
 import re
@@ -395,16 +396,10 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
     sock.sendall(b"quit\r\n")
 
 
-def run(source, output, demo=False, source_ui=False, present=None, desktop=False, active_seconds=12, practice=None):
-    source_ui = source_ui or bool(present) or bool(practice)
-    source, output = source.resolve(), output.resolve()
+@contextmanager
+def isolated_game(source, output):
     if source == output or source in output.parents:
         raise ValueError("Choose an output directory outside the game tree")
-    if not (source / "csgo/rocketui/panorama/catalog.json").is_file():
-        raise RuntimeError("Generate the Legacy cache first")
-    if source_ui and not (source / "csgo/rocketui/legacy/index.html").is_file():
-        raise RuntimeError("Run build_runtime.py before testing the source menus")
-    output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         game = Path(tmp) / "game"
         subprocess.run(["cp", "-Rc", str(source), str(game)], check=True)
@@ -420,6 +415,18 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
                 shutil.rmtree(path)
         shutil.copytree(source / "csgo/cfg", game / "csgo/cfg")
         (game / "csgo/screenshots").mkdir()
+        yield game
+
+
+def run(source, output, demo=False, source_ui=False, present=None, desktop=False, active_seconds=12, practice=None):
+    source_ui = source_ui or bool(present) or bool(practice)
+    source, output = source.resolve(), output.resolve()
+    if not (source / "csgo/rocketui/panorama/catalog.json").is_file():
+        raise RuntimeError("Generate the Legacy cache first")
+    if source_ui and not (source / "csgo/rocketui/legacy/index.html").is_file():
+        raise RuntimeError("Run build_runtime.py before testing the source menus")
+    output.mkdir(parents=True, exist_ok=True)
+    with isolated_game(source, output) as game:
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
