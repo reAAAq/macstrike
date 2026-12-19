@@ -4,6 +4,7 @@
 #include "hud_macros.h"
 #include "c_cs_player.h"
 #include "legacy_ui.h"
+#include "source_panorama.h"
 
 #include <tier0/valve_minmax_off.h> // included to fix an error with min/max and rocketui
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
@@ -61,6 +62,35 @@ static void Purchase( RkHudBuyMenu *menu, const ItemListEntry &item )
     SelectCategory( menu, -1 );
     menu->UpdateBuyMenu();
 }
+
+#ifdef __APPLE__
+void SourcePanorama::BuyState( State &state )
+{
+    state.cash = buyMenuData.playerCash;
+    state.seconds = buyMenuData.buyTimeLeft;
+    for( int i = 0; i < 6; ++i )
+    {
+        auto &items = *Category( i );
+        for( int j = 0; j < (int)items.size() && j < 10; ++j )
+        {
+            auto &out = state.items[state.itemCount++];
+            out.category = i;
+            out.slot = j;
+            out.price = items[j].itemPrice;
+            V_strncpy( out.gun, strchr( items[j].itemName.c_str(), '_' ) + 1, sizeof( out.gun ) );
+            V_strncpy( out.title, items[j].title.c_str(), sizeof( out.title ) );
+        }
+    }
+}
+
+void SourcePanorama::BuyAction( int category, int slot )
+{
+    auto *menu = GET_HUDELEMENT( RkHudBuyMenu );
+    auto *items = Category( category );
+    if( menu && menu->m_bVisible && items && slot >= 0 && slot < (int)items->size() )
+        Purchase( menu, (*items)[slot] );
+}
+#endif
 
 static void BuySlot( RkHudBuyMenu *menu, int slot )
 {
@@ -270,6 +300,7 @@ void RkHudBuyMenu::OnNewFrameBuyMenu()
 
 static void UnloadRkBuyMenu()
 {
+    SourcePanorama::Hide( SourcePanorama::Buy );
     RkHudBuyMenu *pBuyMenu = GET_HUDELEMENT( RkHudBuyMenu );
     if( !pBuyMenu )
     {
@@ -417,7 +448,11 @@ void RkHudBuyMenu::ShowPanel(bool bShow, bool force)
             UpdateBuyMenu();
             m_bGrabbingInput = true;
             RocketUI()->DenyInputToGame( true, "BuyMenu" );
-            m_pInstance->Show();
+            OnNewFrameBuyMenu();
+            if( SourcePanorama::Show( SourcePanorama::Buy ) )
+                m_pInstance->Hide();
+            else
+                m_pInstance->Show();
         }
         OnNewFrameBuyMenu();
     }
@@ -425,6 +460,7 @@ void RkHudBuyMenu::ShowPanel(bool bShow, bool force)
     {
         if( m_bVisible )
         {
+            SourcePanorama::Hide( SourcePanorama::Buy );
             m_bGrabbingInput = false;
             RocketUI()->DenyInputToGame( false, "BuyMenu" );
             m_pInstance->Hide();

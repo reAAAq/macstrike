@@ -1758,8 +1758,15 @@ CEG_NOINLINE void CHLClient::PostInit()
 //-----------------------------------------------------------------------------
 // Purpose: Called when the client .dll is being dismissed
 //-----------------------------------------------------------------------------
+#ifdef __APPLE__
+#include "cstrike15/RocketUI/source_panorama.h"
+#endif
+
 CEG_NOINLINE void CHLClient::Shutdown( void )
 {
+#ifdef __APPLE__
+    SourcePanorama::Hide( SourcePanorama::None );
+#endif
 	if ( g_pRenderToRTHelper )
 	{
 		g_pRenderToRTHelper->Shutdown();
@@ -3421,7 +3428,11 @@ void OnRenderEnd()
 
 void CHLClient::FrameStageNotify( ClientFrameStage_t curStage )
 {
-	g_CurFrameStage = curStage;
+	#ifdef __APPLE__
+    if ( curStage == FRAME_START )
+        SourcePanorama::Frame();
+#endif
+    g_CurFrameStage = curStage;
 	g_bEngineIsHLTV = engine->IsHLTV();
 
 	switch( curStage )

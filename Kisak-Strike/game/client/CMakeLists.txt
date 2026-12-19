@@ -379,7 +379,12 @@ if( USE_ROCKETUI )
 endif()
 target_link_libraries(${OUTBINNAME} matsys_controls_client)
 if( APPLE )
-    target_link_libraries(${OUTBINNAME} steam_api)
+    target_sources(${OUTBINNAME} PRIVATE
+        "cstrike15/RocketUI/source_panorama_mac.mm"
+        "cstrike15/RocketUI/source_panorama.cpp")
+    set_source_files_properties("cstrike15/RocketUI/source_panorama_mac.mm" PROPERTIES
+        COMPILE_OPTIONS "-fobjc-arc;-fblocks")
+    target_link_libraries(${OUTBINNAME} steam_api "-framework WebKit" "-framework Cocoa")
 else()
     target_link_libraries(${OUTBINNAME} ${LIBPUBLIC}/libsteam_api.so) #proprietary steam api
 endif()

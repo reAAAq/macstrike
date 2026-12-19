@@ -1,0 +1,98 @@
+#include "cbase.h"
+#include "c_cs_player.h"
+#include "c_cs_playerresource.h"
+#include "filesystem.h"
+#include "legacy_ui.h"
+#include "rkhud_teammenu.h"
+#include "source_panorama.h"
+
+static ConVar cl_panorama_source( "cl_panorama_source", "1", FCVAR_CLIENTDLL,
+    "Use installed 2023 XML/CSS/JS for supported menus" );
+
+namespace SourcePanorama
+{
+bool Show( Page page )
+{
+    if( !cl_panorama_source.GetBool() || !LegacyUI::Enabled() ||
+        !g_pFullFileSystem->FileExists( "rocketui/legacy/index.html", "GAME" ) )
+        return false;
+    State state{};
+    state.page = page;
+    engine->GetUILanguage( state.language, sizeof( state.language ) );
+    V_strncpy( state.game, engine->GetGameDirectory(), sizeof( state.game ) );
+    if( page != Home )
+    {
+        V_strncpy( state.map, engine->GetLevelNameShort(), sizeof( state.map ) );
+        state.local = engine->GetLocalPlayer();
+        if( auto *local = C_CSPlayer::GetLocalCSPlayer() )
+            state.team = local->GetTeamNumber();
+        if( auto *gr = GetCSResources() )
+        {
+            for( int i = 1; i <= gpGlobals->maxClients && state.count < ARRAYSIZE( state.players ); ++i )
+            {
+                if( !gr->IsConnected( i ) ) continue;
+                auto &p = state.players[state.count++];
+                p.id = i;
+                p.team = gr->GetTeam( i );
+                p.bot = gr->IsFakePlayer( i );
+                V_strncpy( p.name, gr->GetPlayerName( i ), sizeof( p.name ) );
+            }
+        }
+        if( page == Buy ) BuyState( state );
+    }
+    return Present( state );
+}
+
+void Hide( Page page ) { Dismiss( page ); }
+
+void Frame()
+{
+    Action a{};
+    if( !Poll( a ) ) return;
+    if( a.page == Teams )
+    {
+        if( !V_strcmp( a.type, "join" ) && strlen( a.value ) == 1 && a.value[0] >= '0' && a.value[0] <= '3' )
+        {
+            char cmd[24];
+            V_snprintf( cmd, sizeof( cmd ), "jointeam %c 1", a.value[0] );
+            RocketTeamMenuDocument::ShowPanel( false );
+            engine->ExecuteClientCmd( cmd );
+        }
+        else if( !V_strcmp( a.type, "close" ) )
+            RocketTeamMenuDocument::ShowPanel( false );
+    }
+    else if( a.page == Buy )
+    {
+        if( !V_strcmp( a.type, "buy" ) )
+        {
+            int code = V_atoi( a.value );
+            if( code >= 0 && code < 60 ) BuyAction( code / 10, code % 10 );
+        }
+        if( !V_strcmp( a.type, "close" ) ) engine->ExecuteClientCmd( "buymenu 0" );
+    }
+    else if( a.page == Home )
+    {
+        if( !V_strcmp( a.type, "map" ) && a.value[0] && strlen( a.value ) < 64 &&
+            strspn( a.value, "abcdefghijklmnopqrstuvwxyz0123456789_" ) == strlen( a.value ) )
+        {
+            char buffer[128];
+            V_snprintf( buffer, sizeof( buffer ), "maps/%s.bsp", a.value );
+            if( !g_pFullFileSystem->FileExists( buffer, "GAME" ) ) return;
+            V_snprintf( buffer, sizeof( buffer ), "bot_quota_mode fill;bot_quota 10;map %s", a.value );
+            Dismiss( Home );
+            engine->ClientCmd_Unrestricted( buffer );
+        }
+        else if( !V_strcmp( a.type, "close" ) ) Dismiss( Home );
+    }
+}
+}
+
+CON_COMMAND( pano_snapshot, "Save the current source menu as screenshots/source_<page>.png" )
+{
+    SourcePanorama::Snapshot( engine->GetGameDirectory() );
+}
+CON_COMMAND( pano_key, "Send a Panorama key binding to the active source menu" )
+{
+    if( args.ArgC() == 2 && !V_strncmp( args[1], "key_", 4 ) && strlen( args[1] ) < 24 )
+        SourcePanorama::Key( SourcePanorama::None, args[1] );
+}
