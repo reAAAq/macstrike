@@ -32,13 +32,31 @@ CON_COMMAND_F( rocket_hud_chat_clear, "Clears the Chat History", FCVAR_NONE )
     pChat->ClearChatHistory();
 }
 
+static bool HideChatFrom( int index )
+{
+    if( index == 0 )
+        return false; // server notices
+    if( index < 0 || index > gpGlobals->maxClients )
+        return true;
+    auto *voice = GetClientVoiceMgr();
+    return voice && ( voice->IsPlayerBlocked( index ) || voice->ShouldHideCommunicationFromPlayer( index ) );
+}
+
+static bool __MsgFunc_SayText( const CCSUsrMsg_SayText &msg )
+{
+    auto *chat = GET_HUDELEMENT( RkHudChat );
+    if( !chat || msg.text().empty() || HideChatFrom( msg.ent_idx() ) )
+        return true;
+    // SayText already carries the formatted line. Keep it as literal text.
+    chat->AddChatString( nullptr, msg.text().c_str(), RkHudChat::SERVER );
+    return true;
+}
+
 static bool __MsgFunc_RadioText( const CCSUsrMsg_RadioText &msg )
 {
     auto *chat = GET_HUDELEMENT( RkHudChat );
-    auto *voice = GetClientVoiceMgr();
     int index = msg.client();
-    if( !chat || index <= 0 || index > gpGlobals->maxClients || msg.params_size() < 3 ||
-        (voice && (voice->IsPlayerBlocked( index ) || voice->ShouldHideCommunicationFromPlayer( index ))) )
+    if( !chat || index == 0 || msg.params_size() < 3 || HideChatFrom( index ) )
         return true;
     auto localized = []( const char *token ) -> Rml::String {
         if( const wchar_t *text = g_pVGuiLocalize->Find( token ) )
@@ -63,7 +81,7 @@ static bool __MsgFunc_SayText2( const CCSUsrMsg_SayText2 &msg )
 
     RkHudChat* pChat = GET_HUDELEMENT( RkHudChat );
 
-    if( !pChat )
+    if( !pChat || HideChatFrom( entID ) )
         return true;
 
     // from server
@@ -359,6 +377,7 @@ RkHudChat::~RkHudChat() noexcept
 
 void RkHudChat::LevelInit( void )
 {
+    HOOK_MESSAGE( SayText );
     HOOK_MESSAGE( SayText2 );
     HOOK_MESSAGE( TextMsg );
     HOOK_MESSAGE( RadioText );

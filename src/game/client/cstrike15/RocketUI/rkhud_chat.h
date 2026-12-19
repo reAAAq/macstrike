@@ -51,6 +51,7 @@ public:
     int			m_iMode;
     int         m_iNumEntries;
 
+    CUserMessageBinder m_UMCMsgSayText;
     CUserMessageBinder m_UMCMsgSayText2;
     CUserMessageBinder m_UMCMsgTextMsg;
     CUserMessageBinder m_UMCMsgRadioText;
