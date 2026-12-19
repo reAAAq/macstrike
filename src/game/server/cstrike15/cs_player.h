@@ -611,7 +611,13 @@ public:
 	void HandleMenu_Radio2( int slot );
 	void HandleMenu_Radio3( int slot );
 
-	float m_flRadioTime;	
+	float m_flRadioTime;
+	float m_flPingReady[5] = {};
+	float m_flLastPing = -1.0f;
+	float m_flRadioRefresh = 0;
+	int m_nRadioTokens = 0;
+	bool ConsumeRadioToken();
+	void SendTeamPing();
 	int m_iRadioMessages;
 	int iRadioMenu;
 

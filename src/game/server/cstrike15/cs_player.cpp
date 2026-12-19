@@ -8272,16 +8272,31 @@ RadioType NameToRadioEvent( const char *name )
 }
 
 
+static ConVar sv_radio_throttle_window( "sv_radio_throttle_window", "10", FCVAR_RELEASE,
+	"Seconds before the radio command budget refreshes.", true, 0, false, 0 );
+
+bool CCSPlayer::ConsumeRadioToken()
+{
+	const float now = gpGlobals->curtime;
+	if ( !IsAlive() || m_iRadioMessages <= 0 || m_flRadioTime > now )
+		return false;
+	if ( now >= m_flRadioRefresh )
+	{
+		m_nRadioTokens = 5;
+		m_flRadioRefresh = now + sv_radio_throttle_window.GetFloat();
+	}
+	if ( m_nRadioTokens <= 0 )
+		return false;
+	--m_nRadioTokens;
+	--m_iRadioMessages;
+	m_flRadioTime = now + 1.5f;
+	return true;
+}
+
 void CCSPlayer::HandleMenu_Radio1( int slot )
 {
-	if( m_iRadioMessages < 0 )
+	if ( !ConsumeRadioToken() )
 		return;
-
-	if( m_flRadioTime > gpGlobals->curtime )
-		return;
-
-	m_iRadioMessages--;
-	m_flRadioTime = gpGlobals->curtime + 1.5;
 
 	switch ( slot )
 	{
@@ -8322,14 +8337,8 @@ void CCSPlayer::HandleMenu_Radio1( int slot )
 
 void CCSPlayer::HandleMenu_Radio2( int slot )
 {
-	if( m_iRadioMessages < 0 )
+	if ( !ConsumeRadioToken() )
 		return;
-
-	if( m_flRadioTime > gpGlobals->curtime )
-		return;
-
-	m_iRadioMessages--;
-	m_flRadioTime = gpGlobals->curtime + 1.5;
 
 	switch ( slot )
 	{
@@ -8374,14 +8383,8 @@ void CCSPlayer::HandleMenu_Radio2( int slot )
 
 void CCSPlayer::HandleMenu_Radio3( int slot )
 {
-	if( m_iRadioMessages < 0 )
+	if ( !ConsumeRadioToken() )
 		return;
-
-	if( m_flRadioTime > gpGlobals->curtime )
-		return;
-
-	m_iRadioMessages--;
-	m_flRadioTime = gpGlobals->curtime + 1.5;
 
 	switch ( slot )
 	{
