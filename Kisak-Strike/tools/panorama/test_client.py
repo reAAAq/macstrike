@@ -24,7 +24,7 @@ def connect(process, port):
     raise RuntimeError(f"Could not connect to the test client (exit={process.poll()})")
 
 
-def exercise(sock, game, output, log, demo):
+def exercise(sock, game, output, log, demo, source_ui=False):
     def send(command, delay=.5):
         sock.sendall((command + "\r\n").encode())
         end = time.monotonic() + delay
@@ -50,7 +50,8 @@ def exercise(sock, game, output, log, demo):
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
             reply = send("status", 1)
-            if ("map     : de_dust2" in reply and f"1 humans, {bots} bots" in reply
+            level = "de_mirage" if source_ui else "de_dust2"
+            if (f"map     : {level}" in reply and f"1 humans, {bots} bots" in reply
                     and "loopback" in reply):
                 return
         raise RuntimeError("Listen server did not finish loading")
@@ -69,6 +70,72 @@ def exercise(sock, game, output, log, demo):
                 raise RuntimeError(f"Invalid capture {panel}")
         shutil.copy2(path, output / (name + ".jpg"))
         print(panel, flush=True)
+
+    if source_ui:
+        def wait_for(marker):
+            deadline = time.monotonic() + 60
+            while time.monotonic() < deadline:
+                messages = (output / "client.log").read_text(errors="replace")
+                if marker in messages:
+                    return
+                send("echo waiting_for_source", .25)
+            raise RuntimeError(f"No source menu event for {marker}")
+
+        def snapshot(page, name=None):
+            # Metal's jpeg command does not include the native WebKit subview.
+            path = game / "csgo/screenshots" / ("source_" + page + ".tiff")
+            path.unlink(missing_ok=True)
+            send("pano_snapshot", .35)
+            limit = time.monotonic() + 10
+            while not path.is_file():
+                if time.monotonic() >= limit:
+                    raise RuntimeError(f"Missing WebKit snapshot for {page}")
+                send("echo waiting_for_source", .25)
+            target = output / ("source_" + (name or page) + ".png")
+            with Image.open(path) as image:
+                if image.width < 1280 or image.width * 5 != image.height * 8:
+                    raise RuntimeError(f"Unexpected snapshot size {image.size}")
+                if image.convert("L").getextrema()[1] - image.convert("L").getextrema()[0] < 60:
+                    raise RuntimeError(f"Blank snapshot for {page}")
+                image.save(target)
+            path.unlink()
+            print(target.name, flush=True)
+
+        wait_for("model JsMainmenu_Vanity")
+        send("echo waiting_for_fade", 2)
+        snapshot("mainmenu")
+        send("pano_activate MainMenuNavBarQuit")
+        snapshot("mainmenu", "quit")
+        send("pano_activate Button1")
+        send("pano_activate MainMenuNavBarPlay", 1)
+        wait_for("layout layout/mainmenu_play.xml")
+        send("pano_activate gameModeButtonContainer_casual_listenmg_de_mirage", .8)
+        snapshot("mainmenu", "play")
+        send("pano_activate StartMatchBtn")
+        ready(10)
+        wait_for("ready loadingscreen")
+        send("net_graph 0; cl_showfps 0; sv_cheats 1; bot_stop 1; mp_freezetime 0; mp_warmup_end")
+        snapshot("loadingscreen")
+        send("pano_key key_enter")
+        wait_for("model TeamCharT t-idle")
+        wait_for("model TeamCharCT ct-idle")
+        send("echo waiting_for_players", .8)
+        snapshot("teamselectmenu")
+        send("pano_activate BtnSelectTeam-CT", 1)
+        ready(9)
+        send("mp_maxmoney 16000; mp_startmoney 16000; mp_restartgame 1", 3)
+        send("buymenu")
+        wait_for("model id-buymenu-agent ct-buy-")
+        snapshot("buymenu")
+        send("pano_key key_4")
+        snapshot("buymenu", "rifles")
+        send("pano_key key_1")
+        send("buymenu 0; slot1", 1)
+        capture("purchase")
+        send("disconnect", 3)
+        snapshot("mainmenu", "return")
+        sock.sendall(b"quit\r\n")
+        return
 
     ready(10)
     send("net_graph 0; cl_showfps 0; sv_cheats 1; bot_stop 1; mp_freezetime 0; mp_warmup_end; gameinstructor_enable 0")
@@ -153,12 +220,14 @@ def exercise(sock, game, output, log, demo):
     sock.sendall(b"quit\r\n")
 
 
-def run(source, output, demo=False):
+def run(source, output, demo=False, source_ui=False):
     source, output = source.resolve(), output.resolve()
     if source == output or source in output.parents:
         raise ValueError("Choose an output directory outside the game tree")
     if not (source / "csgo/rocketui/panorama/catalog.json").is_file():
         raise RuntimeError("Generate the Legacy cache first")
+    if source_ui and not (source / "csgo/rocketui/legacy/index.html").is_file():
+        raise RuntimeError("Run build_runtime.py before testing the source menus")
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         game = Path(tmp) / "game"
@@ -186,13 +255,15 @@ def run(source, output, demo=False):
                "-netconpassword", password, "-language", "schinese", "-port", "27851",
                "-clientport", "27852", "+con_enable", "1", "+sv_lan", "1",
                "+bot_join_after_player", "0", "+bot_quota_mode", "fill", "+bot_quota", "10",
-               "+map", "de_dust2"]
+               "+cl_panorama_source", "1" if source_ui else "0"]
+        if not source_ui:
+            cmd.extend(["+map", "de_dust2"])
         with (output / "client.log").open("wb") as client_log, (output / "console.log").open("w") as log:
             process = subprocess.Popen(cmd, cwd=game, env=env, stdout=client_log, stderr=subprocess.STDOUT)
             try:
                 with connect(process, port) as sock:
                     sock.sendall(f"PASS {password}\r\n".encode())
-                    exercise(sock, game, output, log, demo)
+                    exercise(sock, game, output, log, demo, source_ui)
                 if process.wait(timeout=30):
                     raise RuntimeError(f"Client exited with {process.returncode}")
             finally:
@@ -203,6 +274,15 @@ def run(source, output, demo=False):
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait()
+    if source_ui:
+        messages = (output / "client.log").read_text(errors="replace")
+        if "[Panorama] log ERROR" in messages or "[Panorama] input failed" in messages:
+            raise RuntimeError("A stock script or native hit test failed, see client.log")
+        console = (output / "console.log").read_text(errors="replace")
+        for event in ("map de_mirage", "close loadingscreen", "join 3", "buy 30"):
+            if "[Panorama] " + event not in console:
+                raise RuntimeError(f"Missing game action {event}")
+        return
     if (output / "console.log").read_text().count("[RocketUI]Documents Reloaded.") < 2:
         raise RuntimeError("Failed to reload the UI twice")
     if any("[RocketUI] Incomplete" in (output / name).read_text(errors="replace")
@@ -214,6 +294,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path, help="Path containing csgo_osx64")
     parser.add_argument("output", type=Path, help="Directory for screenshots and logs")
-    parser.add_argument("--demo", action="store_true", help="Also record, pause and resume a local demo")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--source", action="store_true", help="Exercise stock XML/JS menus in the native window")
+    mode.add_argument("--demo", action="store_true", help="Also record, pause and resume a local demo")
     args = parser.parse_args()
-    run(args.game, args.output, args.demo)
+    run(args.game, args.output, args.demo, args.source)
