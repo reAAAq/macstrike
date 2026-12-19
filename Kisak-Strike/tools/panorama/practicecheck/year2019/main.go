@@ -24,7 +24,7 @@ func require(ok bool, format string, args ...any) {
 }
 
 func main() {
-	require(len(os.Args) == 3, "usage: year2019 economy|restore|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
+	require(len(os.Args) == 3, "usage: year2019 economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
 	mode, path := os.Args[1], os.Args[2]
 	f, err := os.Open(path)
 	require(err == nil, "open demo: %v", err)
@@ -36,6 +36,16 @@ func main() {
 
 	tick := func() int { return p.GameState().IngameTick() }
 	var smoke []events.SmokeStart
+	he, fires, landings := 0, 0, 0
+	airDuck, airborne, standing := false, false, false
+	// A player demo only subscribes to a subset of game events. An HE
+	// underhand throw here damages the thrower even without HeExplode.
+	p.RegisterEventHandler(func(e events.PlayerHurt) {
+		if e.Player != nil && !e.Player.IsBot && e.Weapon != nil && e.Weapon.Type == common.EqHE && e.HealthDamageTaken > 0 {
+			he++
+		}
+	})
+	p.RegisterEventHandler(func(events.InfernoStart) { fires++ })
 	starts := map[int]int{}
 	smokeSeconds := 0.0
 	p.RegisterEventHandler(func(e events.SmokeStart) {
@@ -89,6 +99,18 @@ func main() {
 					delete(botStarted, pl.UserID)
 				}
 				continue
+			}
+			if mode == "field" {
+				standing = pl.Flags().OnGround() && !pl.IsDucking()
+				if !pl.Flags().OnGround() {
+					airborne = true
+					airDuck = airDuck || pl.IsDucking()
+				} else if airborne {
+					if airDuck {
+						landings++
+					}
+					airborne, airDuck = false, false
+				}
 			}
 			if len(cash) == 0 || pl.Money() != cash[len(cash)-1] {
 				cash = append(cash, pl.Money())
@@ -200,6 +222,9 @@ func main() {
 			}
 		}
 		fmt.Println(string(m[0]), "matched both throws")
+	case "field":
+		fmt.Printf("%d crouch jumps, standing %v, HE %d, fires %d, smoke %d\n", landings, standing, he, fires, len(smoke))
+		require(landings == 2 && standing && he == 1 && fires == 1 && len(smoke) == 1, "incomplete field test")
 	case "weapons":
 		require(m4Fired, "missing M4A1-S 25/75 -> 24/75")
 		require(len(augTicks) >= 9, "short AUG burst %v", augTicks)

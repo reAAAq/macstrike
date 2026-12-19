@@ -88,6 +88,21 @@ class Scenario:
         send("sv_rethrow_last_grenade")
         send("status", 6)
 
+    def field(self, send):
+        send("net_graph 0; setpos 0 2200 -116", .5)
+        send("setang 0 0 0", .3)
+        for delay in (.20, .43):
+            send("+jump", .1)
+            send("-jump; +duck", delay)
+            send("-duck", 1.2)
+        send("buy hegrenade; buy incgrenade; buy smokegrenade", .6)
+        for slot, angle, name, wait in [(6, 0, "he", 1.9), (10, 0, "fire", 1.2), (8, 90, "smoke", 3.5)]:
+            send(f"setang 12 {angle} 0; slot{slot}", 1.3)
+            send("+attack2", .6)
+            send("-attack2", wait)
+            send(f"jpeg {name} 90", .5)
+        send("status", 1)
+
     def weapons(self, send):
         send("give weapon_m4a1_silencer", 2)
         send("slot1", 1)
@@ -213,7 +228,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["grenades", "rethrow", "nova", "weapons", "healthshot", "bot", "economy", "restore"])
+    parser.add_argument("case", choices=["grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     out = args.output.resolve()
