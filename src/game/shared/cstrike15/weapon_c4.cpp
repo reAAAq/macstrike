@@ -1014,6 +1014,20 @@ END_PREDICTION_DATA()
 				return;
 			}
 
+			// Measure yaw over simulation time, independently of command rate.
+			// A brief aim correction or crossing +/-180 should not cancel a use.
+			float elapsed = gpGlobals->curtime - m_defuseSampleTime;
+			if ( elapsed >= 0.1f )
+			{
+				float yaw = player->EyeAngles().y;
+				if ( fabsf( AngleDiff( yaw, m_defuseYaw ) ) > 420.0f * elapsed )
+				{
+					m_flDefuseCountDown = gpGlobals->curtime + m_flDefuseLength;
+					player->SetProgressBarTime( m_flDefuseLength );
+				}
+				m_defuseSampleTime = gpGlobals->curtime;
+				m_defuseYaw = yaw;
+			}
 			m_fLastDefuseTime = gpGlobals->curtime;
 		}
 		else
@@ -1060,6 +1074,8 @@ END_PREDICTION_DATA()
 			}
 
 			m_pBombDefuser = player;
+			m_defuseSampleTime = gpGlobals->curtime;
+			m_defuseYaw = player->EyeAngles().y;
 			m_bBeingDefused = TRUE;
 			player->m_bIsDefusing = true;
 			

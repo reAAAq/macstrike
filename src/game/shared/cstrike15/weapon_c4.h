@@ -95,6 +95,8 @@
 		bool			m_bBeingDefused;
 		CHandle<CCSPlayer> m_pBombDefuser;
 		float			m_fLastDefuseTime;
+		float			m_defuseYaw;
+		float			m_defuseSampleTime;
 		int				m_iBombSiteIndex;
 
 		CNetworkVar( float, m_flDefuseLength );		//How long does the defuse take? Depends on if a defuser was used
