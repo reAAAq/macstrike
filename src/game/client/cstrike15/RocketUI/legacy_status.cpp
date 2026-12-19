@@ -19,6 +19,7 @@ struct Status
     float damageUntil[4]{};
     float hintUntil = 0, voteUntil = 0, nextVoice = 0;
     float radioUntil = 0;
+    int wheel = -1, selection = -1;
     int killer = 0;
     int yes = 0, no = 0;
     bool voting = false;
@@ -128,6 +129,70 @@ bool __MsgFunc_VoteFailed( const CCSUsrMsg_VoteFailed &msg )
 }
 }
 
+static void SyncRadioWheel( bool visible )
+{
+    using namespace LegacyUI;
+    auto *player = C_CSPlayer::GetLocalCSPlayer();
+    if( !visible || !Enabled() || !player || !player->IsAlive() || player->IsInVGuiInputMode() ||
+        ( RadioGroup() && status.radioUntil < gpGlobals->curtime ) )
+        CloseRadio();
+
+    const int tab = WheelTab(), selection = WheelSelection();
+    if( !radio.Sync( "hudradio", visible && ( RadioGroup() || tab >= 0 ), false ) )
+    {
+        CloseRadio();
+        status.wheel = -1;
+        return;
+    }
+    if( tab == status.wheel && selection == status.selection )
+        return;
+    auto *doc = radio.document;
+    if( auto *classic = doc->GetElementById( "hudradio" ) )
+        classic->SetProperty( "display", tab < 0 ? "block" : "none" );
+
+    // Keep labels as text nodes. Only fixed geometry goes through RML.
+    auto *wheel = doc->GetElementById( "chatwheel" );
+    if( !wheel && tab >= 0 )
+    {
+        wheel = doc->AppendChild( doc->CreateElement( "div" ) );
+        wheel->SetId( "chatwheel" );
+        wheel->SetProperty( "left", "50%" );
+        wheel->SetProperty( "top", "50%" );
+        wheel->SetProperty( "font-family", "Noto Sans SC" );
+        wheel->SetProperty( "font-size", ".19rem" );
+        wheel->SetProperty( "text-align", "center" );
+        for( int i = 0; i < 8; ++i )
+        {
+            const float angle = i * M_PI / 4.f;
+            auto *item = wheel->AppendChild( doc->CreateElement( "div" ) );
+            item->SetId( "phrase" + std::to_string( i + 1 ) );
+            item->SetProperty( "left", std::to_string( 3.4f * sinf( angle ) - 1.12f ) + "rem" );
+            item->SetProperty( "top", std::to_string( -2.4f * cosf( angle ) - .31f ) + "rem" );
+            item->SetProperty( "width", "2.24rem" );
+            item->SetProperty( "height", ".62rem" );
+            item->SetProperty( "line-height", ".62rem" );
+        }
+    }
+    if( wheel )
+        wheel->SetProperty( "display", tab < 0 ? "none" : "block" );
+    if( tab >= 0 )
+    {
+        for( int slot = 1; slot <= 8; ++slot )
+        {
+            const Rml::String id = "phrase" + std::to_string( slot );
+            auto *item = doc->GetElementById( id );
+            if( !item )
+                continue;
+            if( tab != status.wheel )
+                Label( doc, id, std::to_string( slot ) + "  " + Translate( WheelToken( slot ) ) );
+            item->SetProperty( "color", selection == slot ? "#14202b" : "#f2f6fe" );
+            item->SetProperty( "background-color", selection == slot ? "#ffd073" : "#101b26e8" );
+        }
+    }
+    status.wheel = tab;
+    status.selection = selection;
+}
+
 bool LegacyUI::OpenRadio( int group )
 {
     if( !Enabled() || !radio.document || group < 1 || group > 3 )
@@ -176,6 +241,7 @@ void RkHudRoundTimer::CloseStatus()
     for( auto *panel : { &damage, &freeze, &voice, &hint, &vote } )
         panel->Close();
     LegacyUI::CloseRadio();
+    LegacyUI::CloseRadio();
     radio.Close();
     playback.Close();
     timeout.Close();
@@ -186,10 +252,7 @@ void RkHudRoundTimer::CloseStatus()
 void RkHudRoundTimer::UpdateStatus( bool visible )
 {
     const float now = gpGlobals->curtime;
-    if( LegacyUI::RadioGroup() && (!visible || !LegacyUI::Enabled() || status.radioUntil < now ||
-        !C_CSPlayer::GetLocalCSPlayer() || !C_CSPlayer::GetLocalCSPlayer()->IsAlive()) )
-        LegacyUI::CloseRadio();
-    radio.Sync( "hudradio", visible && LegacyUI::RadioGroup(), false );
+    SyncRadioWheel( visible );
     const bool demo = visible && engine->IsPlayingDemo() && !engine->IsPlayingTimeDemo();
     auto *channel = visible && !demo ? engine->GetNetChannelInfo() : nullptr;
     bool stalled = channel && !channel->IsLoopback() && channel->IsTimingOut();
