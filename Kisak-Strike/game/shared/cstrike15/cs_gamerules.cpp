@@ -1696,6 +1696,11 @@ ConVar mp_do_warmup_offine(
     true, 0,
     true, 1 );
 
+#ifdef GAME_DLL
+ConVar sv_autoexec_mapname_cfg( "sv_autoexec_mapname_cfg", "0", FCVAR_RELEASE,
+	"Run the whitelisted map rules file automatically in custom games.", true, 0, true, 1 );
+#endif
+
 ConVar mp_starting_losses( "mp_starting_losses", "0", FCVAR_REPLICATED | FCVAR_RELEASE,
 	"Initial loss bonus level for both teams at the start of a half.", true, 0, true, 255 );
 
@@ -4154,7 +4159,7 @@ ConVar cl_autohelp(
 #ifndef VALVE_DEDICATED_SERVER
 		if ( const char* szMapNameBase = V_GetFileName( STRING(gpGlobals->mapname) ) )
 		{
-			if ( (IsPlayingCustomGametype() ) 
+			if ( IsPlayingCustomGametype() && sv_autoexec_mapname_cfg.GetBool()
 				&& filesystem->FileExists( UTIL_VarArgs( "maps/cfg/%s.cfg", szMapNameBase ) ) )
 			{
 				// Execute a map specific cfg file to define the rules
