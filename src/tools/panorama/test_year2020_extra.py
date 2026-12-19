@@ -239,6 +239,8 @@ class Wheel(Scenario):
         last = targets(send("player_ping; chatwheel_ping #Chatwheel_followme", .8))
         if len(last) != 1 or last[0] == 1:
             raise RuntimeError(f"Expected exactly one remaining shared ping token: {last}")
+        # Remain in the same round through the last marker's server-side expiry.
+        send("echo waiting_for_ping_expiry", 6.2)
         print("Verified aimed and self markers, rejected invalid inputs and shared the five ping tokens")
 
 

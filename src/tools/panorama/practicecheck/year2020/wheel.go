@@ -6,12 +6,52 @@ import (
 
 	demo "github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs"
 	"github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs/events"
+	st "github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs/sendtables"
 )
 
 // Compare actual team events in the POV recording. The test player is
 // stationary and looks down at the same point for both aimed pings.
 func verifyWheel(p demo.Parser) {
-	count := 0
+	count, markers, selfMarkers := 0, 0, 0
+	const invalid = (1 << 21) - 1
+	var last st.Entity
+	lastStart, lastEnd, owner, matched := 0, 0, 0, 0
+	p.RegisterEventHandler(func(events.DataTablesParsed) {
+		for _, c := range p.ServerClasses() {
+			if c.Name() != "CPlayerPing" {
+				continue
+			}
+			c.OnEntityCreated(func(ent st.Entity) {
+				markers++
+				last = ent
+				lastStart = p.GameState().IngameTick()
+				lastEnd = 0
+				owner = ent.PropertyValueMust("m_hPlayer").IntVal & 2047
+				target := ent.PropertyValueMust("m_hPingedEntity").IntVal
+				if target != invalid && target&2047 == owner {
+					selfMarkers++
+				}
+				if ent.PropertyValueMust("m_iType").IntVal != 0 || ent.PropertyValueMust("m_bUrgent").IntVal != 0 {
+					panic("unexpected marker type or urgency")
+				}
+				ent.OnDestroy(func() {
+					if last == ent {
+						lastEnd = p.GameState().IngameTick()
+					}
+				})
+			})
+		}
+	})
+	p.RegisterEventHandler(func(events.FrameDone) {
+		if last == nil || lastEnd != 0 || matched == markers {
+			return
+		}
+		for _, pl := range p.GameState().Participants().Playing() {
+			if !pl.IsBot && pl.EntityID == owner && pl.Entity != nil && pl.Entity.PropertyValueMust("m_hPlayerPing").IntVal&2047 == last.ID() {
+				matched++
+			}
+		}
+	})
 	var aimed [3]float64
 	p.RegisterEventHandler(func(e events.GenericGameEvent) {
 		if e.Name != "player_ping" {
@@ -45,6 +85,10 @@ func verifyWheel(p demo.Parser) {
 	})
 	if err := p.ParseToEnd(); err != nil {
 		panic(err)
+	}
+	lifetime := float64(lastEnd-lastStart) / p.TickRate()
+	if markers != 5 || selfMarkers != 3 || matched != 5 || math.Abs(lifetime-6) > .1 {
+		panic(fmt.Sprintf("markers %d, self %d, linked %d, final lifetime %.3fs", markers, selfMarkers, matched, lifetime))
 	}
 	if count != 5 {
 		panic(fmt.Sprintf("expected five team markers, got %d", count))
