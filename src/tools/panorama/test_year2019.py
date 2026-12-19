@@ -58,7 +58,8 @@ class Scenario:
 
     def launch_args(self):
         extra = ["-maxplayers_override", "22"] if self.name == "spectator" else []
-        return extra + ["-ip", "127.0.0.1", "-tickrate", str(self.rate),
+        # Keep physical mouse deltas out of scripted aim and placement.
+        return extra + ["-nomouse", "-ip", "127.0.0.1", "-tickrate", str(self.rate),
                 "+game_type", "1" if self.deathmatch else "0",
                 "+game_mode", "2" if self.deathmatch else "1",
                 "+custom_bot_difficulty", "3", "+game_online", "0"]
