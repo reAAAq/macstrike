@@ -5,6 +5,7 @@
 #include "c_playerresource.h"
 #include "filesystem.h"
 #include "legacy_ui.h"
+#include "view_scene.h"
 #include "tier1/keyvalues.h"
 #include <tier0/valve_minmax_off.h>
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
@@ -30,6 +31,77 @@ Point Rotate( Point v, float radians )
     float c = cosf( radians ), s = sinf( radians );
     return Point( c*v.x - s*v.y, s*v.x + c*v.y );
 }
+
+static ConVar cl_ping_fade_deadzone( "cl_ping_fade_deadzone", "60", FCVAR_ARCHIVE,
+    "Distance from the crosshair over which a ping is invisible.", true, 0, false, 0 );
+static ConVar cl_ping_fade_distance( "cl_ping_fade_distance", "300", FCVAR_ARCHIVE,
+    "Distance from the crosshair over which a ping fades.", true, 1, false, 0 );
+
+// A sibling of the overview so map rotation, zoom and clipping do not affect
+// the world-space marker. Batch all visible markers into one untextured draw.
+class WorldPings final : public Rml::Element
+{
+public:
+    explicit WorldPings( RkHudRadar *owner ) : Element( "worldpings" ), hud( owner ) {}
+
+private:
+    void Release() override { delete this; }
+
+    void Diamond( Point center, float radius, Tint tint )
+    {
+        auto &vertices = mesh.GetVertices();
+        auto &indices = mesh.GetIndices();
+        const int first = int( vertices.size() );
+        for( Point corner : { Point( 0, -1 ), Point( 1, 0 ), Point( 0, 1 ), Point( -1, 0 ) } )
+        {
+            Rml::Vertex v;
+            v.position = center + corner * radius;
+            v.colour = tint;
+            v.tex_coord = Point( 0, 0 );
+            vertices.push_back( v );
+        }
+        for( int i : { 0, 1, 2, 0, 2, 3 } )
+            indices.push_back( first + i );
+    }
+
+    void OnRender() override
+    {
+        C_CSPlayer *viewer = GetHudPlayer();
+        if( !viewer || RkHudScoreboard::IsShowingTable() )
+            return;
+        const auto size = GetContext()->GetDimensions();
+        if( size.y <= 0 )
+            return;
+        const float scale = size.y / 1080.f;
+        const Point center( size.x * .5f, size.y * .5f );
+        mesh.Release( true );
+        for( const auto &ping : hud->m_pings )
+        {
+            Vector world, screen;
+            const float opacity = ping.Resolve( viewer->GetTeamNumber(), world );
+            if( opacity <= 0 || ScreenTransform( world, screen ) || !screen.IsValid() ||
+                fabsf( screen.x ) > 1.f || fabsf( screen.y ) > 1.f )
+                continue;
+            const Point delta( screen.x * center.x, -screen.y * center.y );
+            const float distance = delta.Magnitude() / scale - cl_ping_fade_deadzone.GetFloat();
+            const int alpha = int( 255 * opacity * clamp( distance / cl_ping_fade_distance.GetFloat(), 0.f, 1.f ) );
+            if( alpha <= 0 )
+                continue;
+            const Tint color = ping.urgent ? Tint( 255, 75, 45, alpha ) : Tint( 255, 210, 60, alpha );
+            const float radius = ( ping.urgent ? 21.f : 17.f ) * scale;
+            const Point at = center + delta - Point( 0, radius );
+            Diamond( at, radius, Tint( 15, 15, 15, alpha ) );
+            Diamond( at, radius * .88f, color );
+            Diamond( at, radius * .58f, Tint( 28, 28, 28, alpha ) );
+            Diamond( at, radius * .24f, color );
+        }
+        if( !mesh.GetIndices().empty() )
+            mesh.Render( Point( 0, 0 ) );
+    }
+
+    RkHudRadar *hud;
+    Rml::Geometry mesh{this};
+};
 
 class Overview final : public Rml::Element
 {
@@ -254,7 +326,10 @@ bool RkHudRadar::ShowOverview( bool visible )
         Rml::ElementPtr ptr( new Overview( this ) );
         loaded = parent && static_cast<Overview*>( ptr.get() )->Load( radar.document );
         if( loaded )
+        {
             parent->AppendChild( std::move( ptr ) );
+            radar.document->AppendChild( Rml::ElementPtr( new WorldPings( this ) ) );
+        }
         else
             radar.document->Hide();
         wasSquare = false;
