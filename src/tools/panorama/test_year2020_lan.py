@@ -1,4 +1,4 @@
-"""Check HE friendly damage after the thrower changes team or leaves the game."""
+"""Check HE and decoy friendly damage on a dedicated competitive server."""
 import argparse
 import shutil
 import subprocess
@@ -10,8 +10,8 @@ from test_year2019 import Scenario, economy, run
 class GrenadeLAN(Scenario):
     dedicated = True
 
-    def __init__(self, source, rate):
-        super().__init__("lan", rate)
+    def __init__(self, source, rate, case):
+        super().__init__(case, rate)
         self.source = source
 
     def check(self, server, game, output):
@@ -61,6 +61,33 @@ class GrenadeLAN(Scenario):
                 raise RuntimeError("VScript failed to place the player")
 
         self.server("tv_record trace", 1)
+        if self.name == "decoy":
+            self.server("mp_ct_default_grenades weapon_decoy; ff_damage_reduction_other 1", .5)
+            for enabled in (0, 1):
+                if enabled:
+                    self.server("ff_damage_decoy_explosion 1", .5)
+                reply = self.server("ff_damage_decoy_explosion; mp_restartgame 1", 6)
+                if f'"ff_damage_decoy_explosion" = "{enabled}"'.encode() not in reply:
+                    raise RuntimeError("Unexpected decoy friendly fire setting")
+                place(4, 0)
+                send("setang 80 0 0; slot9", 1.6)
+                send("+attack2", 1)
+                send("-attack2", 4)
+                # Wait for the firing sequence before moving the CT bot onto
+                # the resting decoy. This isolates its blast from direct impact.
+                place(4, -75)
+                place(2, 24)
+                # Bursts have variable length. Keep the human connected until
+                # the server emits decoy_detonate, including on the last round.
+                log = bytearray()
+                for _ in range(30):
+                    log.extend(self.server("", 1))
+                    if b"threw decoy [" in log:
+                        break
+                else:
+                    raise RuntimeError("No decoy detonation in the server log")
+            return
+
         for action in ("stay", "switch", "disconnect"):
             if action == "disconnect":
                 send("jointeam 3 1", 1)
@@ -83,11 +110,13 @@ if __name__ == "__main__":
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
+    parser.add_argument("--decoy", action="store_true", help="Check the default and enabled decoy blast setting")
     args = parser.parse_args()
     source, out = args.game.resolve(), args.output.resolve()
     if source == out or source in out.parents:
         parser.error("Keep output outside the game directory")
     out.mkdir(exist_ok=True, parents=True)
-    economy(source, out, args.rate, False, GrenadeLAN(source, args.rate))
-    subprocess.run(["go", "run", "./year2020", "lan", out / "trace.dem"],
+    case = "decoy" if args.decoy else "lan"
+    economy(source, out, args.rate, False, GrenadeLAN(source, args.rate, case))
+    subprocess.run(["go", "run", "./year2020", case, out / "trace.dem"],
                    cwd=Path(__file__).resolve().parent / "practicecheck", check=True)
