@@ -1332,6 +1332,7 @@ float CWeaponCSBase::GetInaccuracy() const
 	if ( pPlayer->GetGroundEntity() == nullptr )
 	{
 		float flInaccuracyJumpInitial = weaponInfo.GetInaccuracyJumpInitial( GetEconItemView() ) * weapon_air_spread_scale.GetFloat();
+		const float flJumpApex = weaponInfo.GetInaccuracyJumpApex( GetEconItemView() ) * weapon_air_spread_scale.GetFloat();
 		static const float kMaxFallingPenalty = 2.0f;	// Accuracy is never worse than 2x starting penalty
 
 		// Use sqrt here to make the curve more "sudden" around the accurate point at the apex of the jump
@@ -1341,12 +1342,12 @@ float CWeaponCSBase::GetInaccuracy() const
 		float flAirSpeedInaccuracy = RemapVal( fSqrtVerticalSpeed,
 			fSqrtMaxJumpSpeed * 0.25f,	// Anything less than 6.25% of maximum speed has no additional accuracy penalty for z-motion (6.25% = .25 * .25)
 			fSqrtMaxJumpSpeed,			// Penalty at max jump speed
-			0.0f,						// No movement-related penalty when close to stopped
+			flJumpApex,				// Minimum vertical penalty at the apex
 			flInaccuracyJumpInitial );	// Movement-penalty at start of jump
 
 		// Clamp to min/max values.  (Don't use RemapValClamped because it makes clamping to > kJumpMovePenalty hard)
-		if ( flAirSpeedInaccuracy < 0 )
-			flAirSpeedInaccuracy = 0;
+		if ( flAirSpeedInaccuracy < flJumpApex )
+			flAirSpeedInaccuracy = flJumpApex;
 		else if ( flAirSpeedInaccuracy > ( kMaxFallingPenalty * flInaccuracyJumpInitial ) )
 			flAirSpeedInaccuracy = kMaxFallingPenalty * flInaccuracyJumpInitial;
 

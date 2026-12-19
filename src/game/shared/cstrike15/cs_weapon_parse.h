@@ -240,6 +240,7 @@ public:
 	float	GetSpread						( const CEconItemView* pWepView = NULL, int nAlt = 0, float flScale = 0.001f ) const;
 	float	GetInaccuracyCrouch				( const CEconItemView* pWepView = NULL, int nAlt = 0, float flScale = 0.001f ) const;
 	float	GetInaccuracyStand				( const CEconItemView* pWepView = NULL, int nAlt = 0, float flScale = 0.001f ) const;
+	float   GetInaccuracyJumpApex( const CEconItemView* view = NULL, int alt = 0, float scale = 0.001f ) const;
 	float   GetInaccuracyJumpInitial		( const CEconItemView* pWepView = NULL, int nAlt = 0, float flScale = 0.001f ) const;
 	float	GetInaccuracyJump				( const CEconItemView* pWepView = NULL, int nAlt = 0, float flScale = 0.001f ) const;
 	float	GetInaccuracyLand				( const CEconItemView* pWepView = NULL, int nAlt = 0, float flScale = 0.001f ) const;
