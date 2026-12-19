@@ -7419,6 +7419,18 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
 			RefreshCurrentSpawnPointLists();
 	}
 
+	static void LogPlayingTeams()
+	{
+		const int teams[] = { TEAM_CT, TEAM_TERRORIST };
+		for ( int i = 0; i < ARRAYSIZE( teams ); ++i )
+		{
+			CTeam *team = GetGlobalTeam( teams[i] );
+			const char *name = team ? team->GetClanName() : NULL;
+			if ( name && *name )
+				UTIL_LogPrintf( "Team playing \"%s\": %s\n", teams[i] == TEAM_CT ? "CT" : "TERRORIST", name );
+		}
+	}
+
     static int InitialLossCount()
     {
         return MIN( mp_starting_losses.GetInt(), mp_consecutive_loss_max.GetInt() );
@@ -8580,22 +8592,7 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
 
 			// Log the match starting event into server log
 			UTIL_LogPrintf( "World triggered \"Match_Start\" on \"%s\"\n", STRING( gpGlobals->mapname ) );
-			if ( CTeam *pTeam = GetGlobalTeam( TEAM_CT ) )
-			{
-				char const *szName = pTeam->GetClanName();
-				if ( szName && *szName )
-				{
-					UTIL_LogPrintf( "Team playing \"CT\": %s\n", szName );
-				}
-			}
-			if ( CTeam *pTeam = GetGlobalTeam( TEAM_TERRORIST ) )
-			{
-				char const *szName = pTeam->GetClanName();
-				if ( szName && *szName )
-				{
-					UTIL_LogPrintf( "Team playing \"TERRORIST\": %s\n", szName );
-				}
-			}
+			LogPlayingTeams();
 		}
 
         // now run a tkpunish check, after the map has been cleaned up
@@ -13107,6 +13104,8 @@ void ServerThinkReplayUploader()
 		m_bForceTeamChangeSilent = false;
 
 		// Tell that we have loaded the checkpoint
+		UTIL_LogPrintf( "World triggered \"Match_Reloaded\" on \"%s\"\n", STRING( gpGlobals->mapname ) );
+		LogPlayingTeams();
 		Warning( "Loaded server checkpoint %s, starting match with score %d:%d after round %d\n",
 			kvSaveFile->GetString( "timestamp" ),
 			kvSaveFile->GetInt( "FirstHalfScore/team1" ) + kvSaveFile->GetInt( "SecondHalfScore/team1" ),
