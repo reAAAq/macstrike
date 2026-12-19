@@ -15108,9 +15108,10 @@ bool CCSGameRules::ShouldCollide( int collisionGroup0, int collisionGroup1 )
         V_swap(collisionGroup0,collisionGroup1);
     }
     
-    //Don't stand on COLLISION_GROUP_WEAPONs
-    if( collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT &&
-        collisionGroup1 == COLLISION_GROUP_WEAPON )
+    // Movement sweeps must not stand on a projectile. Its own trace still
+    // collides with COLLISION_GROUP_PLAYER for the bounce and impact.
+    if ( collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT &&
+        ( collisionGroup1 == COLLISION_GROUP_WEAPON || collisionGroup1 == COLLISION_GROUP_PROJECTILE ) )
     {
         return false;
     }
