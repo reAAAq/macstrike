@@ -2,7 +2,7 @@
 (()=>{
     const controls=()=>[...document.querySelectorAll(
         '.SettingsMenuTab select[aria-label],.SettingsMenuTab input[type=text][aria-label],'+
-        '.SettingsMenuTab input[type=checkbox][aria-label]')].filter(el=>!el.closest('#SettingsSearchTextEntry'));
+        '.SettingsMenuTab input[type=checkbox][aria-label]')].filter(el=>!el.dataset.video && !el.closest('#SettingsSearchTextEntry'));
     const key=el=>el.getAttribute('aria-label');
     function value(el){
         if(el.type==='checkbox')return String(Number(el.checked));
@@ -21,6 +21,24 @@
         return rows;
     }
     let reading=0;
+    $.RegisterKeyBind(null,'key_video',()=>{
+        document.getElementById('VideoRadio').click();
+        const expected={};
+        for(const field of document.querySelectorAll('[data-video]')){
+            const k=field.dataset.video;
+            const value=field.type==='range'?(field.valueAsNumber===2.1?'2.3':'2.1'):
+                Array.from(field.options).find(o=>o.value!==field.value).value;
+            field.value=value;
+            field.dispatchEvent(new Event(field.type==='range'?'input':'change',{bubbles:true}));
+            expected[k]=Number(value);
+        }
+        Host.log('VIDEO',JSON.stringify({current:Host.state.video,expected}));
+    });
+    $.RegisterKeyBind(null,'key_video_read',()=>{
+        const rows={};
+        for(const field of document.querySelectorAll('[data-video]'))rows[field.dataset.video]=field.value;
+        Host.log('APPLIED',JSON.stringify(rows));
+    });
     $.RegisterKeyBind(null,'key_bindings',()=>{
         const result={};
         for(const [tab,prefix] of [['KeybdMouseSettings',''],['ControllerSettings','pad:']]){

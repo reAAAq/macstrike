@@ -240,6 +240,30 @@ async function exercise(browser,site,width,language,aspect) {
     assert.deepEqual(await page.locator('#BuyWheelContainer [id="ItemPrice"]').allTextContents(),['$350','$400']);
     await key('1');
     assert.deepEqual((await messages('buy')).map(m=>m.value),['aug','kevlar','assaultsuit']);
+    await page.goto('about:blank');
+    await open({page:'pausemenu',team:3,map:'de_mirage',settings:{hud_scaling:'0.85'},
+        video:{mat_monitorgamma:2.2,mat_forceaniso:4,mat_antialias:0,mat_queue_mode:-1,
+            cpu_level:3,gpu_level:3,gpu_mem_level:3,csm_quality_level:1,mat_picmip:0,cl_showfps:0}});
+    assert(await page.locator('#MainMenuNavBarResumeGame').isVisible());
+    assert(!await page.locator('#MainMenuNavBarPlay').isVisible());
+    await click('MainMenuNavBarSettings');
+    await click('VideoRadio');
+    const video=name=>page.locator('[data-video="'+name+'"]');
+    assert.equal(await page.locator('[data-video]').count(),10);
+    assert.equal(await video('cpu_level').inputValue(),'2');
+    await video('cl_showfps').selectOption('1');
+    assert.equal((await messages('video')).length,0);
+    await click('BtnDiscardVideoSettingChanges');
+    await click('Button0');
+    assert.equal(await video('cl_showfps').inputValue(),'0');
+    await video('mat_forceaniso').selectOption('16');
+    await click('BtnApplyVideoSettings');
+    const writes=await messages('video');
+    assert.equal(writes.length,1);
+    assert.equal(writes[0].value,'apply');
+    assert.deepEqual(writes[0].values,{mat_forceaniso:16});
+    await key('Escape');
+    assert.equal((await messages('pause')).at(-1).value,'resume');
     await page.close();
     assert.deepEqual(errors,[]);
     console.log('PASS',aspect,language);

@@ -162,6 +162,16 @@ def session(game, output, phase, previous):
                     else:
                         raise RuntimeError('Too many dropdown entries')
                     exercise_bindings(send, wait, check)
+                    send('pano_key key_video', .8)
+                    video = json.loads(wait('[Panorama] log VIDEO '))
+                    target = video['expected']
+                    if len(target) != 10:
+                        failures['video coverage'] = sorted(target)
+                    check('draft before apply', video['current'], engine(target))
+                    send('pano_activate BtnApplyVideoSettings', 1.5)
+                    check('video engine', target, engine(target))
+                    send('pano_key key_video_read')
+                    check('video display', target, json.loads(wait('[Panorama] log APPLIED ')))
                 sock.sendall(b'quit\r\n')
             if proc.wait(timeout=40):
                 raise RuntimeError(f'Client exited with {proc.returncode}')
