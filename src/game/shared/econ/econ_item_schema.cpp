@@ -6592,6 +6592,41 @@ uint32 CEconItemSchema::CalculateKeyValuesVersion( KeyValues *pKV )
 	return crc;
 }
 
+#if !defined( GC_DLL ) && defined( CSTRIKE15 )
+// Only the eight deltas from tools/panorama/history/weapons-2020.csv.
+// Never rewrite custom weapon tables or partially apply the preset.
+static bool ApplyWeaponTuning2020( KeyValues *schema )
+{
+	struct Field { const char *path, *legacy, *target; };
+	static const Field changes[] = {
+		{ "weapon_awp_prefab/attributes/primary clip size", "5", "10" },
+		{ "weapon_deagle_prefab/attributes/damage", "53", "63" },
+		{ "weapon_deagle_prefab/attributes/range modifier", "0.850000", "0.810000" },
+		{ "weapon_elite_prefab/attributes/in game price", "300", "400" },
+		{ "weapon_m4a1_silencer_prefab/attributes/damage", "38", "33" },
+		{ "weapon_m4a1_silencer_prefab/attributes/primary clip size", "20", "25" },
+		{ "weapon_m4a1_silencer_prefab/attributes/primary reserve ammo max", "80", "75" },
+		{ "weapon_m4a1_silencer_prefab/attributes/range modifier", "0.940000", "0.990000" },
+	};
+	KeyValues *prefabs = schema->FindKey( "prefabs" );
+	if ( !prefabs )
+		return false;
+	for ( const Field &field : changes )
+	{
+		KeyValues *value = prefabs->FindKey( field.path );
+		if ( !value || ( V_strcmp( value->GetString(), field.legacy ) && V_strcmp( value->GetString(), field.target ) ) )
+		{
+			Warning( "Unknown weapon schema at %s, cannot use -macstrike2020\n", field.path );
+			return false;
+		}
+	}
+	for ( const Field &field : changes )
+		prefabs->FindKey( field.path )->SetString( NULL, field.target );
+	Msg( "Using MacStrike 2020 weapon tuning\n" );
+	return true;
+}
+#endif
+
 //-----------------------------------------------------------------------------
 // Purpose:	Initializes the schema
 // Input:	pKVRawDefinition - The raw KeyValues representation of the schema
@@ -6602,6 +6637,10 @@ uint32 CEconItemSchema::CalculateKeyValuesVersion( KeyValues *pKV )
 bool CEconItemSchema::BInitSchema( KeyValues *pKVRawDefinition, CUtlVector<CUtlString> *pVecErrors /* = NULL */ )
 {
 #if !defined( GC_DLL )
+#if defined( CSTRIKE15 )
+	if ( CommandLine()->CheckParm( "-macstrike2020" ) && !ApplyWeaponTuning2020( pKVRawDefinition ) )
+		return false;
+#endif
 	m_unVersion = CalculateKeyValuesVersion( pKVRawDefinition );
 #endif
 
