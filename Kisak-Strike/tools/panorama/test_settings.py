@@ -10,6 +10,8 @@ import socket
 import subprocess
 import time
 
+from PIL import Image
+
 from test_client import connect, isolated_game
 
 
@@ -93,6 +95,13 @@ def session(game, output, phase, previous):
                 opened = json.loads(wait('[Panorama] log SETTINGS '))
                 names = list(opened['current']) + ['ui_mainmenu_bkgnd_movie']
                 live = engine(names)
+                send('pano_key key_preview', .7)
+                snap = game / 'csgo/screenshots/source_mainmenu.tiff'
+                snap.unlink(missing_ok=True)
+                send('pano_snapshot', .5)
+                wait('[Panorama] saved ')
+                with Image.open(snap) as image:
+                    image.save(output / (phase + '_crosshair.png'))
                 check('load', live, opened['rows'])
                 check('coverage', dict.fromkeys(names, 1), dict.fromkeys(opened['rows'], 1))
                 if previous:

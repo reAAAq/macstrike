@@ -20,6 +20,10 @@
         rows.cl_crosshaircolor=Host.state.settings.cl_crosshaircolor;
         return rows;
     }
+    $.RegisterKeyBind(null,'key_preview',()=>{
+        document.getElementById('GameRadio').click();
+        document.getElementById('SettingsCrosshair').ScrollParentToMakePanelFit();
+    });
     $.RegisterKeyBind(null,'key_read',()=>{
         Host.log('SETTINGS',JSON.stringify({current:Host.state.settings,defaults:Host.state.settingDefaults,rows:read()}));
     });
