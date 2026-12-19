@@ -75,6 +75,7 @@ public:
 	virtual void FinishUnDuck( void );
 	virtual void FinishDuck( void );
 	virtual bool CanUnduck();
+	Vector DuckOriginDelta() const;
 
 	virtual void Accelerate( Vector& wishdir, float wishspeed, float accel);
 
@@ -847,6 +848,18 @@ void CCSGameMovement::HandleDuckingSpeedCrop( float duckFraction )
 	}
 }
 
+// The server and prediction must test the same hull position they commit.
+// Ladders keep the feet fixed. In air the hull changes about its center.
+Vector CCSGameMovement::DuckOriginDelta() const
+{
+	if ( player->GetGroundEntity() || player->GetMoveType() == MOVETYPE_LADDER )
+		return VEC_DUCK_HULL_MIN - VEC_HULL_MIN;
+
+	const Vector standing = VEC_HULL_MAX - VEC_HULL_MIN;
+	const Vector ducked = VEC_DUCK_HULL_MAX - VEC_DUCK_HULL_MIN;
+	return -0.5f * ( standing - ducked );
+}
+
 bool CCSGameMovement::CanUnduck()
 {
 	// Can't unduck if we are planting the bomb.
@@ -859,23 +872,9 @@ bool CCSGameMovement::CanUnduck()
 	
 	// Check to see if we would collide on anything if we unducked.
 	trace_t trace;
-	Vector newOrigin;
-
-	VectorCopy( mv->GetAbsOrigin(), newOrigin );
-
-	if ( player->GetGroundEntity() != NULL )
-	{
-		newOrigin += VEC_DUCK_HULL_MIN - VEC_HULL_MIN;
-	}
-	else
-	{
-		// If in air an letting go of crouch, make sure we can offset origin to make
-		//  up for uncrouching
- 		Vector hullSizeNormal = VEC_HULL_MAX - VEC_HULL_MIN;
-		Vector hullSizeCrouch = VEC_DUCK_HULL_MAX - VEC_DUCK_HULL_MIN;
-		
-		newOrigin += -0.5f * ( hullSizeNormal - hullSizeCrouch );
-	}
+	Vector newOrigin = mv->GetAbsOrigin();
+	if ( player->GetFlags() & FL_DUCKING )
+		newOrigin += DuckOriginDelta();
 
 	UTIL_TraceHull( mv->GetAbsOrigin(), newOrigin, VEC_HULL_MIN, VEC_HULL_MAX, PlayerSolidMask(), player, COLLISION_GROUP_PLAYER_MOVEMENT, &trace );
 
@@ -890,23 +889,10 @@ bool CCSGameMovement::CanUnduck()
 //-----------------------------------------------------------------------------
 void CCSGameMovement::FinishUnDuck( void )
 {
-	Vector newOrigin = mv->GetAbsOrigin();
-	if ( player->GetGroundEntity() != NULL || player->GetMoveType() == MOVETYPE_LADDER )
-	{
-		Vector hullMinDelta = VEC_DUCK_HULL_MIN - VEC_HULL_MIN;
-		newOrigin += hullMinDelta;
-	}
-	else
-	{
-		// If in air an letting go of croush, make sure we can offset origin to make
-		//  up for uncrouching
-		Vector hullSizeNormal = VEC_HULL_MAX - VEC_HULL_MIN;
-		Vector hullSizeCrouch = VEC_DUCK_HULL_MAX - VEC_DUCK_HULL_MIN;
-		Vector viewDelta = -0.5f * ( hullSizeNormal - hullSizeCrouch );
-		newOrigin += viewDelta;
-	}
-
-	mv->SetAbsOrigin( newOrigin );
+	// Releasing a partial crouch can finish the eye animation while the
+	// collision hull is still standing. Do not offset that hull again.
+	if ( player->GetFlags() & FL_DUCKING )
+		mv->SetAbsOrigin( mv->GetAbsOrigin() + DuckOriginDelta() );
 
 	player->RemoveFlag( FL_DUCKING | FL_ANIMDUCKING );
 	player->m_Local.m_bDucked = false;
@@ -927,21 +913,8 @@ void CCSGameMovement::FinishDuck( void )
 {
 	Assert( !player->m_Local.m_bDucked );
 
-	Vector newOrigin = mv->GetAbsOrigin();
-
-	if ( player->GetGroundEntity() != NULL || player->GetMoveType() == MOVETYPE_LADDER )
-	{
-		Vector hullMinDelta = VEC_DUCK_HULL_MIN - VEC_HULL_MIN;
-		newOrigin -= hullMinDelta;
-	}
-	else
-	{
-		Vector hullSizeNormal = VEC_HULL_MAX - VEC_HULL_MIN;
-		Vector hullSizeCrouch = VEC_DUCK_HULL_MAX - VEC_DUCK_HULL_MIN;
-		Vector viewDelta = -0.5f * ( hullSizeNormal - hullSizeCrouch );
-		newOrigin -= viewDelta;
-	}
-	mv->SetAbsOrigin( newOrigin );
+	if ( !( player->GetFlags() & FL_DUCKING ) )
+		mv->SetAbsOrigin( mv->GetAbsOrigin() - DuckOriginDelta() );
 
 	player->SetViewOffset( GetPlayerViewOffset( true ) );
 	player->m_Local.m_bDucking = false;
