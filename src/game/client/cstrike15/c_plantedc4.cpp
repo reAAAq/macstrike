@@ -77,6 +77,7 @@ void TrackDroppedDefuseKit( C_BaseEntity *entity )
 IMPLEMENT_CLIENTCLASS_DT(C_PlantedC4, DT_PlantedC4, CPlantedC4)
 	RecvPropBool( RECVINFO(m_bBombTicking) ),
 	RecvPropFloat( RECVINFO(m_flC4Blow) ),
+	RecvPropInt( RECVINFO( m_nBombSite ) ),
 	RecvPropFloat( RECVINFO(m_flTimerLength) ),
 	RecvPropFloat( RECVINFO(m_flDefuseLength) ),
 	RecvPropFloat( RECVINFO(m_flDefuseCountDown) ),

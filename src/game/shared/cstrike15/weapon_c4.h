@@ -50,7 +50,7 @@
 		// Set these flags so CTs can use the C4 to disarm it.
 		virtual int	ObjectCaps() { return BaseClass::ObjectCaps() | (FCAP_CONTINUOUS_USE | FCAP_ONOFF_USE); }
 
-		void SetBombSiteIndex( int iIndex ){ m_iBombSiteIndex = iIndex;	}
+		void SetBombSiteIndex( int iIndex );
 
 		inline bool IsBombActive( void ) { return m_bBombTicking; }
 
@@ -65,6 +65,7 @@
 
 		CNetworkVar( bool, m_bBombTicking );
 		CNetworkVar( float, m_flC4Blow );
+		CNetworkVar( int, m_nBombSite );
 
 		COutputEvent m_OnBombDefused; 
 		COutputEvent m_OnBombBeginDefuse; 

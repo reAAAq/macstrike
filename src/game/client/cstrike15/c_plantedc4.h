@@ -47,6 +47,7 @@ public:
 	float m_flNextBeep;
 
 	float m_flC4Blow;
+	int m_nBombSite = 0;
 	float m_flTimerLength;
 	float m_bTenSecWarning;
 	float m_bTriggerWarning;

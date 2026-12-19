@@ -27,6 +27,7 @@
 	#include "mapinfo.h"
 	#include "team.h"
 	#include "func_bomb_target.h"
+	#include "cs_player_resource.h"
 	#include "vguiscreen.h"
 	#include "bot.h"
 	#include "cs_player.h"
@@ -90,6 +91,7 @@ END_DATADESC()
 IMPLEMENT_SERVERCLASS_ST( CPlantedC4, DT_PlantedC4 )
 	SendPropBool( SENDINFO(m_bBombTicking) ),
 	SendPropFloat( SENDINFO(m_flC4Blow), 0, SPROP_NOSCALE ),
+	SendPropInt( SENDINFO( m_nBombSite ), 32 ),
 	SendPropFloat( SENDINFO(m_flTimerLength), 0, SPROP_NOSCALE ),
 	SendPropFloat( SENDINFO(m_flDefuseLength), 0, SPROP_NOSCALE ),
 	SendPropFloat( SENDINFO(m_flDefuseCountDown), 0, SPROP_NOSCALE ),
@@ -105,6 +107,22 @@ END_PREDICTION_DATA()
 
 	CUtlVector< CPlantedC4* > g_PlantedC4s;
 
+
+	void CPlantedC4::SetBombSiteIndex( int iIndex )
+	{
+		// Bomb events and map I/O keep the trigger entity index. Replicate
+		// the A/B ordinal separately using the instructor hint's convention.
+		m_iBombSiteIndex = iIndex;
+		m_nBombSite = 0;
+		CCSPlayerResource *resource = CSPlayerResource();
+		CBaseEntity *trigger = UTIL_EntityByIndex( iIndex );
+		if ( trigger && resource )
+		{
+			const Vector &center = trigger->WorldSpaceCenter();
+			m_nBombSite = center.DistToSqr( resource->GetBombsiteAPosition() ) >
+				center.DistToSqr( resource->GetBombsiteBPosition() ) ? 1 : 0;
+		}
+	}
 
 	CPlantedC4::CPlantedC4()
 	{
