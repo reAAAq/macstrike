@@ -38,6 +38,10 @@ public:
     // Hooked msg
     bool MsgFunc_ProcessSpottedEntityUpdate( const CCSUsrMsg_ProcessSpottedEntityUpdate &msg );
 
+    void FireGameEvent( IGameEvent *event ) override;
+    struct Ping { float x, y, time; int team; bool urgent; };
+    Ping m_pings[MAX_PLAYERS] = {};
+
     void UpdateRadarFrame();
     bool ShowOverview( bool visible );
     void CloseOverview();

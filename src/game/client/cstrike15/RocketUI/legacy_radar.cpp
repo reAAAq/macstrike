@@ -199,6 +199,19 @@ private:
             Icon( (outside ? 6 : 0) + !ally, mid + delta, r*.15f, tint,
                   outside ? atan2f( delta.y, delta.x ) + M_PI*.5f : 0 );
         }
+        for( const auto &ping : hud->m_pings )
+        {
+            const float age = gpGlobals->curtime - ping.time;
+            if( !ping.team || ping.team != player->GetTeamNumber() || age < 0 || age >= 5 )
+                continue;
+            Point delta = screen( UV( ping.x, ping.y ) );
+            const float dist = distanceToCenter( delta );
+            if( dist > r*.90f )
+                delta *= r*.90f / dist;
+            const int alpha = int( 255 * std::min( 1.0f, 5.0f - age ) );
+            const Tint color = ping.urgent ? Tint( 255, 75, 45, alpha ) : Tint( 255, 210, 60, alpha );
+            Icon( 0, mid + delta, r * ( ping.urgent ? .22f : .17f ), color );
+        }
         const Point at = mid + screen( self );
         const float direction = angle - yaw;
         const float cone = square ? .42f*r : 1.05f*r;

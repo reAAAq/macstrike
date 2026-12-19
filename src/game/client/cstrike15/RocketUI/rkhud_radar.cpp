@@ -308,8 +308,29 @@ RkHudRadar::~RkHudRadar() noexcept
     UnloadRkRadar();
 }
 
+void RkHudRadar::FireGameEvent( IGameEvent *event )
+{
+    if( !V_strcmp( event->GetName(), "round_start" ) )
+    {
+        V_memset( m_pings, 0, sizeof( m_pings ) );
+        return;
+    }
+    const int slot = engine->GetPlayerForUserID( event->GetInt( "userid" ) );
+    if( slot < 1 || slot > MAX_PLAYERS )
+        return;
+    C_CSPlayer *sender = ToCSPlayer( UTIL_PlayerByIndex( slot ) );
+    if( !sender )
+        return;
+    m_pings[slot-1] = { event->GetFloat( "x" ), event->GetFloat( "y" ), gpGlobals->curtime,
+                        sender->GetTeamNumber(), event->GetBool( "urgent" ) };
+    DevMsg( "Team ping from slot %d, urgent %d\n", slot, int( m_pings[slot-1].urgent ) );
+}
+
 void RkHudRadar::LevelInit()
 {
+    ListenForGameEvent( "player_ping" );
+    ListenForGameEvent( "round_start" );
+    V_memset( m_pings, 0, sizeof( m_pings ) );
     V_memset( m_spottedPlayers, 0, sizeof(m_spottedPlayers) );
     LoadRkRadar();
 
@@ -318,6 +339,7 @@ void RkHudRadar::LevelInit()
 
 void RkHudRadar::LevelShutdown()
 {
+    StopListeningForAllEvents();
     UnloadRkRadar();
 }
 
