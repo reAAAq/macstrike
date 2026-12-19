@@ -1,6 +1,7 @@
 #include "KisakConvarSetting.h"
 
 #include <strtools.h>
+#include <tier0/icommandline.h>
 #include <convar.h>
 #include <interfaces/interfaces.h>
 #include <vgui/ILocalize.h>
@@ -20,6 +21,14 @@ static Rml::String SettingLabel( const Rml::XMLAttributes &attrs, const Rml::Str
             V_UnicodeToUTF8( value, text, sizeof(text) );
             return Rml::StringUtilities::EncodeRml( text );
         }
+    }
+    // Local-only controls may not have a token in the installed language files.
+    const char *language = CommandLine()->ParmValue( "-language", "" );
+    if( language && language[0] )
+    {
+        const auto label = Rml::Get( attrs, key + "-" + language, Rml::String() );
+        if( !label.empty() )
+            return Rml::StringUtilities::EncodeRml( label );
     }
     return Rml::Get( attrs, key, fallback );
 }
@@ -196,8 +205,10 @@ Rml::ElementPtr KisakConvarSettingEnumInstancer::InstanceElement(Rml::Element *p
     settingEnum->m_pElemSelect = new Rml::ElementFormControlSelect("select");
     settingEnum->m_pElemSelect->SetInstancer( &dummyInstancer );
 
-    // Add a change event listener
-    settingEnum->m_pElemSelect->AddEventListener( Rml::EventId::Change, settingEnum );
+    // Resolve alternate renderer values to an existing option. Displaying
+    // a matching label must not rewrite the active setting during creation.
+    const int actual = settingEnum->m_refConvar->GetInt();
+    const int displayed = Rml::Get( attributes, "enum-alias-" + Rml::ToString( actual ), actual );
 
     // Add it as a child of this custom element
     settingEnum->AppendChild( Rml::ElementPtr( settingEnum->m_pElemSelect ) );
@@ -219,7 +230,7 @@ Rml::ElementPtr KisakConvarSettingEnumInstancer::InstanceElement(Rml::Element *p
         settingEnum->m_pElemSelect->Add( settingEnum->m_enumValueNames[i], Rml::ToString(settingEnum->m_enumValues[i]) );
 
         // if this dropdown == convar, set it as selected.
-        if( settingEnum->m_enumValues[i] == settingEnum->m_refConvar->GetInt() )
+        if( settingEnum->m_enumValues[i] == displayed )
         {
             foundValue = true;
             settingEnum->m_pElemSelect->SetSelection( i );
@@ -229,10 +240,10 @@ Rml::ElementPtr KisakConvarSettingEnumInstancer::InstanceElement(Rml::Element *p
     // Preserve custom or auto-detected values without changing the convar on load.
     if( !foundValue )
     {
-        const int actual = settingEnum->m_refConvar->GetInt();
         const int index = settingEnum->m_pElemSelect->Add( Rml::ToString( actual ), Rml::ToString( actual ) );
         settingEnum->m_pElemSelect->SetSelection( index );
     }
+    settingEnum->m_pElemSelect->AddEventListener( Rml::EventId::Change, settingEnum );
     return Rml::ElementPtr( settingEnum );
 }
 void KisakConvarSettingEnumInstancer::ReleaseElement(Rml::Element *element)
