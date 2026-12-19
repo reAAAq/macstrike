@@ -1055,6 +1055,16 @@ bool PlayerNameNotSetYet( const char *pszName )
 	return false;
 }
 
+// Join/leave notices may contain a decorated name, a reason and a
+// translated template. One wide character can take four UTF-8 bytes.
+static const int kServerNoticeChars = 512;
+static void PrintServerNotice( CBaseHudChat *chat, int filter, const wchar_t *text )
+{
+	char utf8[ 4 * kServerNoticeChars ];
+	Q_WStringToUTF8( text, utf8, sizeof( utf8 ), STRINGCONVERT_SKIP );
+	chat->Printf( filter, "%s", utf8 );
+}
+
 void ClientModeShared::FireGameEvent( IGameEvent *event )
 {
 	ACTIVE_SPLITSCREEN_PLAYER_GUARD( GetSplitScreenPlayerSlot() );
@@ -1080,15 +1090,12 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 
 		if ( !IsInCommentaryMode() )
 		{
-			wchar_t wszLocalized[100];
+			wchar_t wszLocalized[kServerNoticeChars];
 			wchar_t wszPlayerName[MAX_PLAYER_NAME_LENGTH];
 			g_pVGuiLocalize->ConvertANSIToUnicode( event->GetString("name"), wszPlayerName, sizeof(wszPlayerName) );
 			g_pVGuiLocalize->ConstructString( wszLocalized, sizeof( wszLocalized ), g_pVGuiLocalize->Find( "#game_player_connecting" ), 1, wszPlayerName );
 
-			char szLocalized[100];
-			g_pVGuiLocalize->ConvertUnicodeToANSI( wszLocalized, szLocalized, sizeof(szLocalized) );
-
-			hudChat->Printf( CHAT_FILTER_JOINLEAVE, "%s", szLocalized );
+			PrintServerNotice( hudChat, CHAT_FILTER_JOINLEAVE, wszLocalized );
 		}
 	}
 	else if ( Q_strcmp( "player_connect_full", eventname ) == 0 )
@@ -1131,7 +1138,7 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 			g_pVGuiLocalize->ConvertANSIToUnicode( pPlayer->GetPlayerName(), wszPlayerName, sizeof(wszPlayerName) );
 #endif
 
-			wchar_t wszReasonBuf[64];
+			wchar_t wszReasonBuf[256];
 			wchar_t const *wszReason = wszReasonBuf;
 			char const *szReasonToken = event->GetString("reason");
 
@@ -1141,7 +1148,7 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 			else
 				g_pVGuiLocalize->ConvertANSIToUnicode( event->GetString( "reason" ), wszReasonBuf, sizeof( wszReasonBuf ) );
 
-			wchar_t wszLocalized[100];
+			wchar_t wszLocalized[kServerNoticeChars];
 			if ( IsPC() )
 			{
 				g_pVGuiLocalize->ConstructString( wszLocalized, sizeof( wszLocalized ), g_pVGuiLocalize->Find( "#game_player_left_game" ), 2, wszPlayerName, wszReason );
@@ -1151,10 +1158,7 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 				g_pVGuiLocalize->ConstructString( wszLocalized, sizeof( wszLocalized ), g_pVGuiLocalize->Find( "#game_player_left_game" ), 1, wszPlayerName );
 			}
 
-			char szLocalized[100];
-			g_pVGuiLocalize->ConvertUnicodeToANSI( wszLocalized, szLocalized, sizeof(szLocalized) );
-
-			hudChat->Printf( CHAT_FILTER_JOINLEAVE, "%s", szLocalized );
+			PrintServerNotice( hudChat, CHAT_FILTER_JOINLEAVE, wszLocalized );
 		}
 	}
 	else if ( Q_strcmp( "player_fullyjoined", eventname ) == 0 )
@@ -1169,15 +1173,12 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 		if ( PlayerNameNotSetYet(event->GetString("name")) )
 			return;
 
-		wchar_t wszLocalized[100];
+		wchar_t wszLocalized[kServerNoticeChars];
 		wchar_t wszPlayerName[MAX_PLAYER_NAME_LENGTH];
 		g_pVGuiLocalize->ConvertANSIToUnicode( event->GetString("name"), wszPlayerName, sizeof(wszPlayerName) );
 		g_pVGuiLocalize->ConstructString( wszLocalized, sizeof( wszLocalized ), g_pVGuiLocalize->Find( "#game_player_joined_game" ), 1, wszPlayerName );
 
-		char szLocalized[100];
-		g_pVGuiLocalize->ConvertUnicodeToANSI( wszLocalized, szLocalized, sizeof(szLocalized) );
-
-		hudChat->Printf( CHAT_FILTER_JOINLEAVE, "%s", szLocalized );
+		PrintServerNotice( hudChat, CHAT_FILTER_JOINLEAVE, wszLocalized );
 	}
 	else if ( Q_strcmp( "player_team", eventname ) == 0 )
 	{
@@ -1221,7 +1222,7 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 
 			if ( !IsInCommentaryMode() )
 			{
-				wchar_t wszLocalized[100];
+				wchar_t wszLocalized[kServerNoticeChars];
 				if ( bAutoTeamed )
 				{
 					g_pVGuiLocalize->ConstructString( wszLocalized, sizeof( wszLocalized ), g_pVGuiLocalize->Find( "#game_player_joined_autoteam" ), 2, wszPlayerName, wszTeam );
@@ -1231,10 +1232,7 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 					g_pVGuiLocalize->ConstructString( wszLocalized, sizeof( wszLocalized ), g_pVGuiLocalize->Find( "#game_player_joined_team" ), 2, wszPlayerName, wszTeam );
 				}
 
-				char szLocalized[100];
-				g_pVGuiLocalize->ConvertUnicodeToANSI( wszLocalized, szLocalized, sizeof(szLocalized) );
-
-				hudChat->Printf( CHAT_FILTER_TEAMCHANGE, "%s", szLocalized );
+				PrintServerNotice( hudChat, CHAT_FILTER_TEAMCHANGE, wszLocalized );
 			}
 		}
 
@@ -1264,13 +1262,10 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 		wchar_t wszNewName[MAX_PLAYER_NAME_LENGTH];
 		g_pVGuiLocalize->ConvertANSIToUnicode( event->GetString( "newname" ), wszNewName, sizeof(wszNewName) );
 
-		wchar_t wszLocalized[100];
+		wchar_t wszLocalized[kServerNoticeChars];
 		g_pVGuiLocalize->ConstructString( wszLocalized, sizeof( wszLocalized ), g_pVGuiLocalize->Find( "#game_player_changed_name" ), 2, wszOldName, wszNewName );
 
-		char szLocalized[100];
-		g_pVGuiLocalize->ConvertUnicodeToANSI( wszLocalized, szLocalized, sizeof(szLocalized) );
-
-		hudChat->Printf( CHAT_FILTER_NAMECHANGE, "%s", szLocalized );
+		PrintServerNotice( hudChat, CHAT_FILTER_NAMECHANGE, wszLocalized );
 	}
 	else if ( Q_strcmp( "teamplay_broadcast_audio", eventname ) == 0 )
 	{
@@ -1364,13 +1359,10 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 			wchar_t wszCvarValue[16];
 			g_pVGuiLocalize->ConvertANSIToUnicode( event->GetString("cvarvalue"), wszCvarValue, sizeof(wszCvarValue) );
 
-			wchar_t wszLocalized[100];
+			wchar_t wszLocalized[kServerNoticeChars];
 			g_pVGuiLocalize->ConstructString( wszLocalized, sizeof( wszLocalized ), g_pVGuiLocalize->Find( "#game_server_cvar_changed" ), 2, wszCvarName, wszCvarValue );
 
-			char szLocalized[100];
-			g_pVGuiLocalize->ConvertUnicodeToANSI( wszLocalized, szLocalized, sizeof(szLocalized) );
-
-			hudChat->Printf( CHAT_FILTER_SERVERMSG, "%s", szLocalized );
+			PrintServerNotice( hudChat, CHAT_FILTER_SERVERMSG, wszLocalized );
 		}
 	}
 	else if ( Q_strcmp( "achievement_earned", eventname ) == 0 )
