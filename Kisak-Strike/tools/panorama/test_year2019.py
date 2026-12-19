@@ -100,15 +100,20 @@ class Scenario:
             # Only the private test installation receives these binds.
             send("unbindall; cl_mouseenable 0; -forward; -back; -moveleft; -moveright; -attack")
         if self.name == "doors":
-            send("mp_give_player_c4 0; sv_spawn_afk_bomb_drop_time 100")
+            # A quota replacement can join dead after restart. bot_place
+            # picks the first matching bot regardless of whether it is alive.
+            send("mp_give_player_c4 0; mp_limitteams 0; mp_autoteambalance 0; "
+                 "sv_spawn_afk_bomb_drop_time 100; bot_quota_mode normal; bot_kick", 1)
         if self.name == "defuse":
             send("mp_autoteambalance 0; mp_limitteams 0; mp_give_player_c4 0; "
                  "mp_respawn_on_death_ct 1; mp_respawn_on_death_t 1; mp_respawn_immunitytime 0; "
                  "mp_round_restart_delay 8; sv_spawn_afk_bomb_drop_time 100")
         send("rocket_continue", .8)
         send("jointeam 2" if self.name in ("defuse", "sky", "hull") else "jointeam 3", 1.5)
+        if self.name == "doors":
+            send("bot_add_t", 2)
         send("mp_restartgame 1", 3)
-        ready(9)
+        ready(1 if self.name == "doors" else 9)
         send("record trace", .7)
         getattr(self, self.name)(send)
         send("stop", 1)
@@ -163,8 +168,8 @@ class Scenario:
         send("setpos 1021 -1011 -765", .7)
         send("setang 0 180 0")
         send("bot_place t")
-        send("ent_create weapon_c4 targetname testbomb")
-        send('ent_fire testbomb addoutput "origin 925 -1003 -756"')
+        # ent_create uses the current aim trace, which now hits the bot.
+        send("ent_create weapon_c4", 1)
         send("setpos 1091 -1011 -765", .7)
         send("setang 0 180 0")
         send("jpeg closed 90")
