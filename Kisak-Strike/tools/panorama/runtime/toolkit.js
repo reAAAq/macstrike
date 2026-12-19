@@ -29,7 +29,7 @@ const Toolkit=(()=>{
         parent.style.pointerEvents='';
         popup.remove();
         popup=null;
-        $.GetContextPanel().RemoveClass('PopupBackgroundBlur');
+        parent.closest('p-csgomainmenu')?.RemoveClass('PopupBackgroundBlur');
         return true;
     }
     function show(title,message,style,...args) {
@@ -51,12 +51,13 @@ const Toolkit=(()=>{
             });
         }
         popup.RemoveClass('Hidden');
-        if(args.at(-1)==='dim')$.GetContextPanel().AddClass('PopupBackgroundBlur');
+        if(args.at(-1)==='dim')layer.closest('p-csgomainmenu')?.AddClass('PopupBackgroundBlur');
     }
     Object.assign(UiToolkitAPI,{
         ShowGenericPopupThreeOptionsBgStyle:show,ShowGenericPopupTwoOptionsBgStyle:show,ShowGenericPopupOneOptionBgStyle:show,
         ShowGenericPopupYesNo:(title,body,style,yes,no)=>show(title,body,style,'#UI_Yes',yes,'#UI_No',no),
-        ShowGenericPopup:(title,body,style)=>show(title,body,style,'#UI_OK',null),
+        ShowGenericPopupOneOption:show,ShowGenericPopupTwoOptions:show,CloseAllVisiblePopups:dismiss,
+        ShowGenericPopup:(title,body,style)=>show(title,body,style,'#UI_OK',null,'dim'),
         ShowGenericPopupOk:(title,body,style,fn)=>show(title,body,style,'#UI_OK',fn),
         ShowTextTooltip:showText,HideTextTooltip:hideText
     });

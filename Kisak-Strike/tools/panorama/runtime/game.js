@@ -65,7 +65,14 @@ const Game = (()=>{
     window.EmbeddedStreamAPI={GetStreamFeedSourceURL:()=>'',IsVideoPlaying:()=>false};
     window.DeepStatsAPI={GetLastCachedMatchJS:()=>null};
     window.TournamentsAPI={RequestFavorites(){},RequestTournaments(){}};
-    window.SteamOverlayAPI={IsEnabled:()=>false,OpenURL:link=>Host.log('Steam overlay unavailable',link)};
+    function showOfflineLink(link) {
+        const item=window.PanoramaNews?.items?.find(entry=>entry.link===link);
+        if(item)UiToolkitAPI.ShowGenericPopup(item.title,item.date+'\n\n'+item.description.trim(),'');
+        else if(/73EF-08A3-0935-6369/i.test(link))
+            UiToolkitAPI.ShowGenericPopup('#SFUI_LoginLicenseAssist_UnsupportedTitle','#SFUI_LoginLicenseAssist_UnsupportedText','');
+        else Host.log('Steam overlay unavailable',link);
+    }
+    window.SteamOverlayAPI={IsEnabled:()=>false,OpenURL:showOfflineLink,OpenUrlInOverlayOrExternalBrowser:showOfflineLink};
     window.BlogAPI={RequestRSSFeed(){
         const feed=window.PanoramaNews;
         if(!feed?.items.length)return;

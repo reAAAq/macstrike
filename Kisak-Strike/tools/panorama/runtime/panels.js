@@ -55,10 +55,18 @@ const Host = (() => {
     addEventListener('keydown',e=>{
         if(!e.repeat)key('key_'+({' ':'space',ArrowDown:'down',ArrowUp:'up'}[e.key]||e.key.toLowerCase()));
     });
+    // Only fill gaps in the installed Chinese strings. Package translations
+    // always take precedence, including on future local asset updates.
+    const fallbackChinese={
+        sfui_loginlicenseassist_unsupportedtitle:'CS:GO 旧版客户端',
+        sfui_loginlicenseassist_unsupportedtext:'旧版客户端已停止支持。库存、装备配置和官方匹配等在线功能需要使用新版《反恐精英》。',
+        legacy_support_text_title:'CS:GO 旧版客户端',
+        link_to_steam_support:'Steam 客服'
+    };
     const localize=(s,p)=>{
         if(!s)return '';
         const k=s.slice(1).toLowerCase();
-        const txt=s[0]==='#'?((state.language==='schinese' && schinese[k])||english[k]||s):s;
+        const txt=s[0]==='#'?((state.language==='schinese' && (schinese[k]||fallbackChinese[k]))||english[k]||s):s;
         return txt.replace(/\{(?:\w+:)*([\w-]+)\}/g,(_,name)=>{
             for(let cur=p;cur;cur=cur.GetParent())if(cur.vars[name]!=null)return cur.vars[name];
             return state.bindings?.[name]?.toUpperCase()||'';
