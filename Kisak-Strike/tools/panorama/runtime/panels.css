@@ -68,3 +68,7 @@ p-slider > input {grid-area:1/1;width:100%;margin:0;pointer-events:auto;align-se
 #StartMatchBtn:not([disabled]):hover { background-color:#23743b; }
 #StartMatchBtn[disabled] { opacity:.55; }
 #StartMatchBtn p-label { background-image:none; color:#f2fff5; }
+
+.radial-button[disabled] { cursor:default; }
+.buywheel-cant-afford #ItemPrice { color:#ff7974; }
+.buywheel-cant-afford #ItemIcon { opacity:.65; }

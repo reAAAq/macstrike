@@ -74,6 +74,7 @@ const Controls = {
         if(Host.state.page==='buymenu'){
             countdown($('#Countdown'),seconds);
             $('#BuyMenuMoney').SetDialogVariableInt('hud-money-amount',cash);
+            BuyWheel.updateCash(cash);
         }
         if(Host.state.page==='teamselectmenu')countdown($('#AutojoinTimer'),seconds);
     },
@@ -120,16 +121,33 @@ const Controls = {
 const BuyWheel = (() => {
     const categories=['Pistols','HeavyWeapons','SMGs','Rifles','Equipment','Grenades'];
     const t=Host.state.team===2?'t':'ct';
-    let category=-1;
+    let category=-1, cash=Host.state.cash, wedges=[];
+    function updateCash(value) {
+        cash=value;
+        for(const {button,item} of wedges){
+            button.SetHasClass('buywheel-cant-afford',item.price>cash);
+        }
+    }
+    // The artwork has a circular outer rim. Use an angular clip outside
+    // that rim and leave the team insignia out of the click target.
+    function sector(i,inner) {
+        const point=(a,r)=>(50+r*Math.sin(a*Math.PI/3))+'% '+(50-r*Math.cos(a*Math.PI/3))+'%';
+        const points=[point(i-1,60),point(i,60)];
+        for(let j=0;j<=8;++j)points.push(point(i-j/8,inner));
+        return 'polygon('+points.join(',')+')';
+    }
     function character(gun) {
         const id=gun?t+':'+gun:LoadoutAPI.GetItemID(t,'secondary0');
         $.DispatchEvent('BuyMenu_UpdateCharacter',t==='ct'?'CT':'TERRORIST',id,0,true,true);
     }
     function activate(i) {
         if(i<0 || i>=6)return;
-        if(category<0)populate(i);
+        if(category<0){
+            if(Host.state.items?.[i]?.length)populate(i);
+        }
         else if(Host.state.items?.[category]?.[i]){
             const item=Host.state.items[category][i];
+            if(item.price>cash)return;
             Host.send('buy',category*10+item.slot);
             populate(-1);
         }
@@ -138,19 +156,27 @@ const BuyWheel = (() => {
         category=index;
         const list=Host.state.items?.[category]||[];
         const holder=$('#BuyWheelContainer');
+        wedges=[];
         holder.RemoveAndDeleteChildren();
         holder.BLoadLayoutSnippet('Radial_SixSlot');
         // Source centers the square radial hit target on TeamLogo, independently
         // of the intrinsic width of whatever text or weapon icons it contains.
         holder.style.width=holder.offsetHeight+'px';
+        const inner=50*$('#TeamLogo').offsetWidth/holder.offsetHeight;
+        holder.GetChild(0).style.clipPath='circle(50%)';
         holder.GetChild(0).Children().forEach((w,i)=>{
             const slot=w.FindChild('Contents');
             const item=list[i];
-            if(index>=0 && !item)return;
+            w.style.clipPath=sector(i,inner);
+            if(index>=0 && !item){
+                w.enabled=false;
+                return;
+            }
             slot.BLoadLayoutSnippet(index<0?'CategoryWedge':'ItemWedge');
             slot.GetChild(0).SetParent(w);
             if(index<0)w.FindChildTraverse('CategoryName').text='#BuyMenu_'+categories[i];
             else {
+                wedges.push({button:w,item});
                 w.FindChildTraverse('ItemName').text=item.title;
                 w.FindChildTraverse('ItemPrice').text='$'+item.price;
                 w.FindChildTraverse('ItemIcon').SetImage('file://{images}/icons/equipment/'+item.gun+'.svg');
@@ -163,10 +189,8 @@ const BuyWheel = (() => {
                 if(item && PanoramaAssets.models.tracks[t+'-buy-'+item.gun])character(item.gun);
             });
             w.SetPanelEvent('onmouseout',()=>w.RemoveClass('radial-select-hover'));
-            // The native radial selector only accepts hits inside its sector.
-            const edge=a=>((1+Math.sin(a*Math.PI/3))*50)+'% '+((1-Math.cos(a*Math.PI/3))*50)+'%';
-            w.style.clipPath='polygon(50% 50%,'+edge(i-1)+','+edge(i-.5)+','+edge(i)+')';
         });
+        updateCash(cash);
     }
     function open() {
         $('#TeamLogo').SetImage('file://{images}/icons/'+t+'_logo.svg');
@@ -188,5 +212,5 @@ const BuyWheel = (() => {
         if(category>=0)populate(-1);
         else Host.send('close','buymenu');
     }
-    return {open,activate,back};
+    return {open,activate,back,updateCash};
 })();
