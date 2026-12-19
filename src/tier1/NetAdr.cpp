@@ -290,10 +290,10 @@ bool netadr_t::SetFromString( const char *pch, bool bUseDNS )
 		V_memcpy( address, "127.0.0.1", 9 ); // Note use of memcpy allows us to keep the colon and rest of string since localhost and 127.0.0.1 are both 9 characters.
 	}
 
-	// Starts with a number and has a dot
-	if ( address[0] >= '0' && 
-		 address[0] <= '9' && 
-		 strchr( address, '.' ) )
+	// Test the whole host label, not just the first character. For
+	// example 1.example.org still needs DNS, even when it carries a port.
+	const size_t hostLength = strcspn( address, ":" );
+	if ( hostLength && strspn( address, "0123456789." ) == hostLength && strchr( address, '.' ) )
 	{
 		int n1 = -1, n2 = -1, n3 = -1, n4 = -1, n5 = 0; // set port to 0 if we don't parse one
 		int nRes = sscanf( address, "%d.%d.%d.%d:%d", &n1, &n2, &n3, &n4, &n5 );
@@ -322,6 +322,9 @@ bool netadr_t::SetFromString( const char *pch, bool bUseDNS )
 		char *pchColon = strchr( address, ':' );
 		if ( pchColon )
 		{
+			const char *port = pchColon + 1;
+			if ( !*port || strspn( port, "0123456789" ) != strlen( port ) || strtoul( port, NULL, 10 ) > 65535 )
+				return false;
 			*pchColon = 0;
 		}
 		

@@ -305,7 +305,7 @@ bool NET_StringToSockaddr( const char *s, struct sockaddr *sadr )
 		}
 	}
 	
-	if (copy[0] >= '0' && copy[0] <= '9' && Q_strstr( copy, "." ) )
+	if ( strspn( copy, "0123456789." ) == strlen( copy ) && Q_strstr( copy, "." ) )
 	{
 		*(int *)&((struct sockaddr_in *)sadr)->sin_addr = inet_addr(copy);
 	}
