@@ -19,6 +19,7 @@
 #include <tier0/dbg.h>
 #include "utlbuffer.h"
 #include "cl_rcon.h"
+#include "server.h"
 #include "vprof_engine.h"
 #include "proto_oob.h" // PORT_RCON define
 #include "cmd.h"
@@ -70,10 +71,25 @@ CRConClient & RPTClient()
 }
 #endif // ENABLE_RPT
 
+static ConVar rcon_connected_clients_allow( "rcon_connected_clients_allow", "1", FCVAR_REPLICATED | FCVAR_RELEASE,
+	"Allow remote console commands from clients connected to this game server." );
+
 static void RconAddressChanged_f( IConVar *pConVar, const char *pOldString, float flOldValue )
 {
 #ifndef DEDICATED
 	ConVarRef var( pConVar );
+	if ( GetBaseLocalClient().IsConnected() && !sv.IsActive() )
+	{
+		static bool restoring = false;
+		if ( !restoring )
+		{
+			restoring = true;
+			var.SetValue( pOldString );
+			restoring = false;
+			Warning( "Disconnect before changing the remote console address.\n" );
+		}
+		return;
+	}
 	netadr_t to;
 	const char *cmdargs = var.GetString(); 
 	if ( !NET_StringToAdr( cmdargs, &to ) )
@@ -318,6 +334,13 @@ void CRConClient::OnSocketClosed( SocketHandle_t hSocket, const netadr_t & netAd
 //-----------------------------------------------------------------------------
 bool CRConClient::ConnectSocket()
 {
+#ifndef DEDICATED
+	if ( GetBaseLocalClient().IsConnected() && !rcon_connected_clients_allow.GetBool() )
+	{
+		Warning( "Remote console connections are disabled by this game server.\n" );
+		return false;
+	}
+#endif
 	if ( m_Socket.ConnectSocket( m_Address, true ) < 0 )
 	{
 		Warning( "Unable to connect to remote server (%s)\n", m_Address.ToString() );
