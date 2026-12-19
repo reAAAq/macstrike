@@ -255,6 +255,13 @@ void CMolotovProjectile::BounceTouch( CBaseEntity *other )
 	}
 
 	const trace_t &hitTrace = GetTouchTrace();
+	// A sky touch can bounce but must not ignite the sky brush. A later
+	// timer expiry still has to remove the projectile and stop its loop.
+	if ( hitTrace.surface.flags & SURF_SKY )
+	{
+		DevMsg( 2, "Molotov bounced off sky at %.3f\n", gpGlobals->curtime );
+		return;
+	}
 	if ( hitTrace.m_pEnt && hitTrace.m_pEnt->MyCombatCharacterPointer() )
 	{
 		// don't break if we hit an actor - wait until we hit the environment
@@ -313,13 +320,7 @@ void CMolotovProjectile::DetonateThink( void )
 
 void CMolotovProjectile::Detonate( void )
 {
-	//BaseClass::Detonate();
-
 	const trace_t &hitTrace = GetTouchTrace();
-	if ( hitTrace.surface.flags & SURF_SKY )
-		return;
-
-	// tell the bots an HE grenade has exploded
 	CCSPlayer *player = ToCSPlayer(GetThrower());
 	if ( player )
 	{
@@ -349,9 +350,9 @@ void CMolotovProjectile::Detonate( void )
 		trace_t tr;
 		UTIL_TraceLine( GetAbsOrigin() + Vector( 0, 0, 10 ), GetAbsOrigin() + Vector( 0, 0, -128.0f ), MASK_SOLID, this, COLLISION_GROUP_NONE, &tr );
 
-		if ( tr.fraction == 1 )
+		if ( tr.fraction == 1 || ( tr.surface.flags & SURF_SKY ) )
 		{
-			// Too high, just play explosion effect and don't start a fire
+			// No burnable ground in range. Finish the air burst even over sky.
 			if ( m_bIsIncGrenade )
 				EmitSound( "Inferno.Start_IncGrenade" );
 			else
@@ -374,11 +375,6 @@ void CMolotovProjectile::Detonate( void )
 				50 );
 
 			UTIL_Remove( this );
-			return;
-		}
-		else if( tr.surface.flags & SURF_SKY )
-		{
-			// just bounce
 			return;
 		}
 
