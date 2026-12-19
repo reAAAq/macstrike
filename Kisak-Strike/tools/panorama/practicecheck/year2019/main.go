@@ -24,7 +24,7 @@ func require(ok bool, format string, args ...any) {
 }
 
 func main() {
-	require(len(os.Args) == 3, "usage: year2019 economy|restore|grenades|rethrow|nova|healthshot|bot recording.dem")
+	require(len(os.Args) == 3, "usage: year2019 economy|restore|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
 	mode, path := os.Args[1], os.Args[2]
 	f, err := os.Open(path)
 	require(err == nil, "open demo: %v", err)
@@ -53,7 +53,11 @@ func main() {
 			kills++
 		}
 	})
-	var cash, clips []int
+	var cash, clips, augTicks []int
+	m4Ready, m4Fired, awpShots, awpZooms, awpScoped := false, false, 0, 0, false
+	// A POV recording may elide local weapon_fire events. Read the
+	// networked magazines just as the Nova test does.
+	augClip, awpClip := -1, -1
 	var teamMoney []int
 	playerID := -1
 	consumed, healed, prevHP, botHeals := 0, 0, 0, 0
@@ -116,6 +120,31 @@ func main() {
 			if w == nil {
 				continue
 			}
+			if mode == "weapons" {
+				switch w.Type {
+				case common.EqM4A1:
+					m4Ready = m4Ready || (w.AmmoInMagazine() == 25 && w.AmmoReserve() == 75)
+					m4Fired = m4Fired || (m4Ready && w.AmmoInMagazine() == 24 && w.AmmoReserve() == 75)
+				case common.EqAUG:
+					if next := w.AmmoInMagazine(); next != augClip {
+						if augClip >= 0 && next == augClip-1 {
+							augTicks = append(augTicks, tick())
+						}
+						augClip = next
+					}
+				case common.EqAWP:
+					if next := w.AmmoInMagazine(); next != awpClip {
+						if awpClip >= 0 && next == awpClip-1 {
+							awpShots++
+						}
+						awpClip = next
+					}
+					if pl.IsScoped() && !awpScoped {
+						awpZooms++
+					}
+					awpScoped = pl.IsScoped()
+				}
+			}
 			if w.Type == common.EqNova {
 				clip := w.AmmoInMagazine()
 				if len(clips) == 0 || clips[len(clips)-1] != clip {
@@ -171,6 +200,13 @@ func main() {
 			}
 		}
 		fmt.Println(string(m[0]), "matched both throws")
+	case "weapons":
+		require(m4Fired, "missing M4A1-S 25/75 -> 24/75")
+		require(len(augTicks) >= 9, "short AUG burst %v", augTicks)
+		elapsed := float64(augTicks[len(augTicks)-1] - augTicks[0])
+		require(math.Abs(elapsed-0.1*p.TickRate()*float64(len(augTicks)-1)) <= 2, "AUG fire ticks %v", augTicks)
+		require(awpShots == 1 && awpZooms == 2 && awpScoped, "AWP shots %d zooms %d scoped %v", awpShots, awpZooms, awpScoped)
+		fmt.Println("M4A1-S 25/75, AWP re-zoom OK, AUG ticks", augTicks)
 	case "nova":
 		require(fmt.Sprint(clips) == "[8 7 6 5 6 7 8]" && switchTick > 0 && returnTick > switchTick && float64(manualTick-returnTick) > 3*p.TickRate(), "clips %v, switch/return/manual %d %d %d", clips, switchTick, returnTick, manualTick)
 		fmt.Println("Nova", clips, "held after switch", returnTick, manualTick)

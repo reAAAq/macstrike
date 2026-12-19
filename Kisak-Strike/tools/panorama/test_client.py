@@ -497,6 +497,8 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
         raise RuntimeError("Run build_runtime.py before testing the source menus")
     output.mkdir(parents=True, exist_ok=True)
     with isolated_game(source, output) as game:
+        if scenario and hasattr(scenario, "prepare"):
+            scenario.prepare(game)
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]

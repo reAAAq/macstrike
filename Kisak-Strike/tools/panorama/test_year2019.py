@@ -24,6 +24,21 @@ class Scenario:
                 "+game_mode", "2" if self.deathmatch else "1",
                 "+custom_bot_difficulty", "3", "+game_online", "0"]
 
+    def prepare(self, game):
+        if self.name != "weapons":
+            return
+        from weapons_year2019 import snapshot
+        scripts = game / "csgo/scripts"
+        # A cloned installation can still point at the shared Legacy assets.
+        if scripts.is_symlink():
+            source = scripts.resolve()
+            scripts.unlink()
+            shutil.copytree(source, scripts)
+        schema = scripts / "items/items_game.txt"
+        if scripts.resolve() not in schema.resolve().parents or schema.is_symlink():
+            raise RuntimeError("Weapon test requires a private scripts directory")
+        schema.write_bytes(snapshot(schema))
+
     def play(self, send, ready, game, output):
         ready(10)
         setup = ("mp_respawn_immunitytime 0; bot_dont_shoot 1; mp_friendlyfire 0"
@@ -72,6 +87,21 @@ class Scenario:
         send("setang 15 100 0")
         send("sv_rethrow_last_grenade")
         send("status", 6)
+
+    def weapons(self, send):
+        send("give weapon_m4a1_silencer", 2)
+        send("slot1", 1)
+        send("+attack", .15)
+        send("-attack", .9)
+        send("drop", .7)
+        send("buy aug", 1.5)
+        send("+attack", 1.1)
+        send("-attack", .8)
+        send("buy awp", 2)
+        send("+attack2", .15)
+        send("-attack2", .8)
+        send("+attack", .15)
+        send("-attack", 2.6)
 
     def nova(self, send):
         send("buy nova", 1.6)
@@ -183,7 +213,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["grenades", "rethrow", "nova", "healthshot", "bot", "economy", "restore"])
+    parser.add_argument("case", choices=["grenades", "rethrow", "nova", "weapons", "healthshot", "bot", "economy", "restore"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     out = args.output.resolve()
