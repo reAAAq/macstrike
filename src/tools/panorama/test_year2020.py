@@ -117,9 +117,9 @@ class Movie(Scenario):
 
 
 class Seek(Scenario):
-    def __init__(self, rate, demo):
+    def __init__(self, rate, demo, plain):
         super().__init__("seek", rate)
-        self.demo = demo
+        self.demo, self.plain = demo, plain
 
     def play(self, send, ready, game, output):
         ready(10)
@@ -128,20 +128,32 @@ class Seek(Scenario):
         deadline = time.monotonic() + 55
         while time.monotonic() < deadline:
             hits = re.findall(r"Currently playing (\d+) of (\d+) ticks", send("demo_goto", .25))
-            if hits and int(hits[-1][0]) > 6 * self.rate:
+            if hits and int(hits[-1][0]) > 7 * self.rate:
                 break
         else:
-            raise RuntimeError("Demo clock failed to reach six seconds")
-        target = 3 * self.rate
-        reply = send(f"demo_goto {target} pause", 2) + send("demo_goto", 1)
-        if "Demo index: replay entities from tick" not in reply:
-            raise RuntimeError(f"No indexed rewind: {reply[-400:]}")
-        positions = re.findall(r"Currently playing (\d+) of (\d+) ticks", reply)
-        if not positions or abs(int(positions[-1][0]) - target) > 8:
-            raise RuntimeError(f"Seek landed outside the target frame: {positions}")
-        send("demo_resume", 1)
+            raise RuntimeError("Demo clock failed to reach seven seconds")
+        for seconds in (3, 5):
+            target = seconds * self.rate
+            reply = send(f"demo_goto {target} pause", 2) + send("demo_goto", .6)
+            start = re.search(r"Demo index: replay entities from tick (\d+)", reply)
+            if not start or not (target - 2 * self.rate < int(start[1]) < target):
+                raise RuntimeError(f"No nearby indexed frame for {target}: {reply[-400:]}")
+            if self.plain and f"Demo index: restored tick {start[1]}," not in reply:
+                raise RuntimeError(f"Did not restore generated frame {start[1]}")
+            positions = re.findall(r"Currently playing (\d+) of (\d+) ticks", reply)
+            if not positions or abs(int(positions[-1][0]) - target) > 8:
+                raise RuntimeError(f"Seek landed outside the target frame: {positions}")
+            print(f"Verified seek from checkpoint {start[1]} to {positions[-1][0]}")
+        reply = send("demo_resume", 2) + send("demo_goto", .5)
+        resumed = re.findall(r"Currently playing (\d+) of (\d+) ticks", reply)
+        if not resumed or int(resumed[-1][0]) < 6 * self.rate:
+            raise RuntimeError("Playback did not resume through the next checkpoint")
+        if self.plain and "Demo index: verified tick" not in reply:
+            raise RuntimeError(f"Missing bitwise comparison after seek: {reply[-400:]}")
         send("stopdemo")
-        print(f"Verified full frame rewind to {target}")
+        log = (output / "console.log").read_text(errors="replace")
+        if any(s in log for s in ("Demo index: mismatch", "Update delta not found", "CL_FlushEntityPacket", "Host_Error")):
+            raise RuntimeError("Demo packet failure, see console.log")
 
 
 if __name__ == "__main__":
@@ -151,7 +163,7 @@ if __name__ == "__main__":
     parser.add_argument("case", choices=["competitive", "deathmatch", "seek", "donation", "turn", "movie"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     parser.add_argument("--cfg", type=Path, help="Optional 2020 cfg directory")
-    parser.add_argument("--plain", action="store_true", help="Record without periodic server full updates")
+    parser.add_argument("--plain", action="store_true", help="Record or seek without periodic server full updates")
     parser.add_argument("--demo", type=Path)
     args = parser.parse_args()
     source, out = args.game.resolve(), args.output.resolve()
@@ -162,8 +174,8 @@ if __name__ == "__main__":
         run(source, out, scenario=Movie("movie", args.rate))
     elif args.case == "seek":
         if not args.demo:
-            parser.error("Pass a GOTV file recorded by the server case")
-        run(source, out, scenario=Seek(args.rate, args.demo))
+            parser.error("Pass a local GOTV or POV demo")
+        run(source, out, scenario=Seek(args.rate, args.demo, args.plain))
     elif args.case in ("turn", "donation"):
         scenario = Turn("defuse", args.rate) if args.case == "turn" else Donation("donation", args.rate)
         run(source, out, scenario=scenario)

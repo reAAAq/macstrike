@@ -90,6 +90,26 @@ struct Checkpoint
 		return true;
 	}
 
+	bool MatchesInstances() const
+	{
+		auto it = instances.begin();
+		for ( int bank = 0; bank < 2; ++bank )
+		{
+			for ( int slot = 0; slot < MAX_EDICTS; ++slot )
+			{
+				auto *packed = GetBaseLocalClient().GetEntityBaseline( bank, slot );
+				if ( !packed )
+					continue;
+				if ( it == instances.end() || it->bank != bank || it->slot != slot ||
+					 GetBaseLocalClient().GetClientClass( it->classID ) != packed->m_pClientClass ||
+					 !packed->GetPackedData() || !( it->fields == *reinterpret_cast<CSerializedEntity *>( packed->GetPackedData() ) ) )
+					return false;
+				++it;
+			}
+		}
+		return it == instances.end();
+	}
+
 	void RestoreInstances()
 	{
 		auto &client = GetBaseLocalClient();
@@ -249,7 +269,20 @@ void EndFrame( const CSVCMsg_PacketEntities &msg, int tick, const CClientFrame *
 	lastFull = tick;
 	auto it = frames.find( tick );
 	if ( it != frames.end() )
+	{
+		// Reaching the next checkpoint through ordinary deltas after a seek
+		// should reproduce every bit of the first sequential pass.
+		if ( developer.GetInt() )
+		{
+			CSVCMsg_PacketEntities check;
+			const auto &saved = it->second;
+			bool same = frame->tick_count == saved.serverTick && Encode( *frame, check ) &&
+				check.updated_entries() == saved.packet.updated_entries() &&
+				check.entity_data() == saved.packet.entity_data() && saved.MatchesInstances();
+			DevMsg( "Demo index: %s tick %d\n", same ? "verified" : "mismatch at", tick );
+		}
 		return;
+	}
 	auto &entry = frames[tick];
 	entry.serverTick = frame->tick_count;
 	if ( !Encode( *frame, entry.packet ) || !entry.SaveInstances() || entry.bytes > budget )
