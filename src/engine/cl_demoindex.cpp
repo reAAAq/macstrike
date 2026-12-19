@@ -29,13 +29,32 @@ SerializedEntityHandle_t Handle( CSerializedEntity &fields )
 	return reinterpret_cast<SerializedEntityHandle_t>( &fields );
 }
 
+// Full updates on a seek repeat almost the entire static baseline. Only
+// count old fields that RecvTable_MergeDeltas actually carries forward.
+static bool FitsPackedEntity( const CSerializedEntity *old, const CSerializedEntity *delta )
+{
+	const uint64 limit = MAX_PACKEDENTITY_DATA * 8;
+	uint64 bits = delta->GetFieldDataBitCount();
+	if ( !old || bits + old->GetFieldDataBitCount() <= limit )
+		return bits <= limit;
+
+	int j = 0;
+	for ( int i = 0; i < old->GetFieldCount(); ++i )
+	{
+		const CFieldPath path = old->GetFieldPath( i );
+		while ( j < delta->GetFieldCount() && delta->GetFieldPath( j ) < path )
+			++j;
+		if ( j == delta->GetFieldCount() || path < delta->GetFieldPath( j ) )
+			bits += old->GetFieldDataSizeInBits( i );
+	}
+	return bits <= limit;
+}
+
 void Merge( Entity &entity, RecvTable *table, SerializedEntityHandle_t base, SerializedEntityHandle_t changes )
 {
-	// Don't let an optional index attempt an oversized merge. Wait for the
-	// next real full update if the upper bound exceeds the engine buffer.
 	auto *old = reinterpret_cast<CSerializedEntity *>( base );
 	auto *delta = reinterpret_cast<CSerializedEntity *>( changes );
-	if ( ( old ? old->GetFieldDataBitCount() : 0 ) + delta->GetFieldDataBitCount() > MAX_PACKEDENTITY_DATA * 8 )
+	if ( !FitsPackedEntity( old, delta ) )
 	{
 		entities.reset();
 		return;
