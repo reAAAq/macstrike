@@ -25,7 +25,8 @@ static class CDeathmatchBotRules : public CAutoGameSystem
 {
 public:
 	CDeathmatchBotRules() : CAutoGameSystem( "DeathmatchBotRules" ), m_enabled( false ) {}
-	void LevelShutdownPreEntity() OVERRIDE { m_path.Clear(); m_enabled = false; }
+	void ClearCache() { m_path.Clear(); m_enabled = false; }
+	void LevelShutdownPreEntity() OVERRIDE { ClearCache(); }
 	const DeathmatchAI::HealingSequence *Healing()
 	{
 		if ( V_strcmp( m_path.Get(), mp_bot_ai_bt.GetString() ) )
@@ -45,6 +46,12 @@ private:
 	bool m_enabled;
 	DeathmatchAI::HealingSequence m_sequence;
 } s_DeathmatchRules;
+
+CON_COMMAND_F( mp_bot_ai_bt_clear_cache, "Reload the selected bot behavior tree on next use.", FCVAR_GAMEDLL | FCVAR_RELEASE )
+{
+	if ( UTIL_IsCommandIssuedByServerAdmin() )
+		s_DeathmatchRules.ClearCache();
+}
 
 float CCSBot::GetMoveSpeed( void )
 {
