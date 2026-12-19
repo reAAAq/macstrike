@@ -335,6 +335,19 @@ void StartParticleEffect( const CEffectData &data, int nSplitScreenPlayerSlot /*
 			CUtlReference<CNewParticleEffect> pEffect = CNewParticleEffect::CreateOrAggregate( NULL, pDef, data.m_vOrigin, NULL, nSplitScreenPlayerSlot );
 			if ( pEffect.IsValid() && pEffect->IsValid() )
 			{
+#if defined( CSTRIKE15 )
+				// HE dispatch carries the explosion position, but no projectile
+				// handle. Never reset a collection already emitting particles.
+				const char *name = pDef->GetName();
+				if ( !pEffect->m_nActiveParticles && ( FStrEq( name, "explosion_basic" ) ||
+					FStrEq( name, "explosion_basic_water" ) || FStrEq( name, "explosion_hegrenade_brief" ) ||
+					FStrEq( name, "explosion_hegrenade_dirt" ) || FStrEq( name, "explosion_hegrenade_snow" ) ) )
+				{
+					const Vector &origin = data.m_vOrigin;
+					pEffect->SetInitialSimulationSeed( 961u * RoundFloatToInt( origin.x ) +
+						31u * RoundFloatToInt( origin.y ) + RoundFloatToInt( origin.z ) );
+				}
+#endif
 				pEffect->SetSortOrigin( data.m_vOrigin );
 				pEffect->SetControlPoint( 0, data.m_vOrigin );
 				pEffect->SetControlPoint( 1, data.m_vStart );
