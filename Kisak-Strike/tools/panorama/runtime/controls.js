@@ -1,0 +1,85 @@
+const Controls = {
+    attach(p) {
+        if(p.paneltype==='CSGOMainMenu') {
+            p.FindChildTraverse('MainMenuMovieParent').BLoadLayoutSnippet('MainMenuMovieSnippet');
+            p.FindChildTraverse('MainMenuVanityParent').BLoadLayoutSnippet('MainMenuVanitySnippet');
+        }
+        if(p.paneltype==='CSGOTeamSelectMenu')Object.assign(p,{
+            GetTeamNumber:()=>Host.state.team||0,GetPlayerItemCT:()=>Game.model('ct'),
+            GetPlayerItemTerrorist:()=>Game.model('t')
+        });
+    },
+    open(p) {
+        if(p.paneltype==='CSGOMainMenu') {
+            $('#MainMenuFullScreenBlackCoverPlaque').visible=false;
+            window.MainMenu?.OnInitFadeUp();
+            const movie=$('#MainMenuMovie');
+            movie.style.background='center / cover url("'+Styles.image('map_icons/screenshots/1080p/'+(Host.state.background||'de_dust2')+'.png')+'")';
+        }
+        if(p.paneltype==='CSGOBuyMenu')BuyWheel.open();
+        if(p.paneltype==='CSGOTeamSelectMenu')$.DispatchEvent('CSGOShowTeamSelectMenu',true);
+    },
+    key(name) {
+        if(Host.state.page==='buymenu'){
+            if(/^key_[1-6]$/.test(name))return BuyWheel.activate(Number(name.slice(-1))-1);
+            if(name==='key_escape'||name==='key_b')return BuyWheel.back();
+        }
+        if(name==='key_escape')Host.send('close',Host.state.page);
+    }
+};
+const BuyWheel = (() => {
+    const categories=['Pistols','HeavyWeapons','SMGs','Rifles','Equipment','Grenades'];
+    const t=Host.state.team===2?'t':'ct';
+    let category=-1;
+    function character(gun) {
+        const id=gun?t+':'+gun:LoadoutAPI.GetItemID(t,'secondary0');
+        $.DispatchEvent('BuyMenu_UpdateCharacter',t==='ct'?'CT':'TERRORIST',id,0,true,true);
+    }
+    function activate(i) {
+        if(i<0 || i>=6)return;
+        if(category<0)populate(i);
+        else if(Host.state.items?.[category]?.[i])Host.send('buy',category*10+i);
+    }
+    function populate(index) {
+        category=index;
+        const list=Host.state.items?.[category]||[];
+        const holder=$('#BuyWheelContainer');
+        holder.RemoveAndDeleteChildren();
+        holder.BLoadLayoutSnippet('Radial_SixSlot');
+        holder.GetChild(0).Children().forEach((w,i)=>{
+            const slot=w.FindChild('Contents');
+            const item=list[i];
+            if(index>=0 && !item)return;
+            slot.BLoadLayoutSnippet(index<0?'CategoryWedge':'ItemWedge');
+            slot.GetChild(0).SetParent(w);
+            if(index<0)w.FindChildTraverse('CategoryName').text='#BuyMenu_'+categories[i];
+            else {
+                w.FindChildTraverse('ItemName').text=item.title;
+                w.FindChildTraverse('ItemPrice').text='$'+item.price;
+                w.FindChildTraverse('ItemIcon').SetImage('file://{images}/icons/equipment/'+item.gun+'.svg');
+            }
+            w.FindChildTraverse('WedgeKeybinding').text=i+1;
+            w.RemoveClass('no-hover');
+            w.SetPanelEvent('onactivate',()=>activate(i));
+            w.SetPanelEvent('onmouseover',()=>{
+                w.AddClass('radial-select-hover');
+                if(item && PanoramaAssets.models.tracks[t+'-buy-'+item.gun])character(item.gun);
+            });
+            w.SetPanelEvent('onmouseout',()=>w.RemoveClass('radial-select-hover'));
+            // The native radial selector only accepts hits inside its sector.
+            const edge=a=>((1+Math.sin(a*Math.PI/3))*50)+'% '+((1-Math.cos(a*Math.PI/3))*50)+'%';
+            w.style.clipPath='polygon(50% 50%,'+edge(i-1)+','+edge(i-.5)+','+edge(i)+')';
+        });
+    }
+    function open() {
+        $('#TeamLogo').SetImage('file://{images}/icons/'+t+'_logo.svg');
+        $('#PreviewPanelContainer').visible=false;
+        populate(-1);
+        character();
+    }
+    function back() {
+        if(category>=0)populate(-1);
+        else Host.send('close','buymenu');
+    }
+    return {open,activate,back};
+})();

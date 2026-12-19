@@ -170,7 +170,7 @@ const Preview = (() => {
         let timer, started, requested;
         function animate(now) {
             if (!panel.isConnected) return;
-            output.draw(state,(now-started)/1000);
+            if(!state.paused)output.draw(state,(now-started)/1000);
             timer=requestAnimationFrame(animate);
         }
         async function play(activity) {
@@ -211,6 +211,12 @@ const Preview = (() => {
                 if (mod==='ct' || mod==='terrorist' || mod==='t') state.team=mod==='ct'?'ct':'t';
             },
             PlayActivity:play,
+            RestoreLightingState(){state.light=1.35;state.lights=[];},
+            SetDirectionalLightModify(i){state.lamp=state.lights[i]={};},
+            SetDirectionalLightColor(...rgb){state.lamp.color=rgb;},
+            SetDirectionalLightDirection(...xyz){state.lamp.direction=xyz;},
+            SetDirectionalLightPulseFlicker(...f){state.lamp.flicker=f;},
+            Pause(b){state.paused=b;},
             SetAmbientLightColor(...rgb){state.ambient=rgb;},
             SetFlashlightAmount(v){state.light=0.75+Math.min(1.5,v);},
             SetFlashlightAngle(...angles){state.angles=angles;},
