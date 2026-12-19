@@ -37,8 +37,8 @@ tools/panorama/play.command
 - 主菜单执行 `mainmenu.js`，启动人物预览、侧栏、新闻和离线服务提示。主菜单的“开始游戏”打开 `mainmenu_play.xml`，`mainmenu_play.js` 从本机模式表选择可用地图和机器人难度。
 - 加载页执行 `loadingscreen.js`，读取地图概览 DDS、出生点和包点。出现“继续”后点击或按回车进入选队。
 - 选队执行 `teamselectmenu.js`。可点击或按 1 / 2 选择阵营。悬停由 `characteranims.js` 切换人物动作。
-- 购买页用 `Radial_SixSlot`、`CategoryWedge` 和 `ItemWedge` 三个原版片段。客户端提供武器、金额、按键和剩余时间。脚本 `buymenu.js` 驱动预览。按 Esc 返回上层，再按 Esc 关闭。
-- 设置页执行原脚本。客户端只读写 `source_panorama.cpp` 列出的数值选项，且以本机引擎注册的变量为准。部分控件仅显示。
+- 购买页用 `Radial_SixSlot`、`CategoryWedge` 和 `ItemWedge` 三个原版片段。客户端提供武器、金额、按键和剩余时间。脚本 `buymenu.js` 驱动预览。悬停或按上下键查看分类与武器详情，回车确认。金额不足时显示差额。按 Esc 返回上层，再按 Esc 关闭。
+- 设置页执行原脚本。客户端只读写 `source_panorama.cpp` 列出的数值选项，且以本机引擎注册的变量为准。支持中文搜索、分区跳转、滑块和数值输入。游戏和音频页的重置按钮只影响当前页已接入的选项。键位只读，横线代表未绑定或当前版本无法读取的数值。
 
 ## RocketUI 覆盖范围
 
@@ -74,6 +74,8 @@ RocketUI 转换路径不会执行 JS。原版文件路径能执行所选页面�
 | `rocket_hud_panorama_scale 1` | 调整 HUD 缩放，范围 0.5 到 1.5 |
 | `cl_hud_healthammo_style 1` | 精简血甲和弹药，设为 0 恢复 |
 | `cl_hud_color 0`、`cl_hud_background_alpha 0.5` | 调整颜色与背景透明度 |
+| `hud_scaling 0.85` | 调整游戏内 HUD 大小 |
+| `cl_hud_playercount_pos 1` | 将队伍计分板移到底部，0 为顶部 |
 | `cl_hud_playercount_showcount 1` | 用人数代替队员图标 |
 | `cl_radar_rotate 1`、`cl_radar_always_centered 1` | 控制雷达旋转与玩家居中 |
 | `cl_radar_scale 0.7`、`cl_hud_radar_scale 1` | 调整地图缩放与雷达尺寸 |
@@ -89,10 +91,17 @@ RocketUI 转换路径不会执行 JS。原版文件路径能执行所选页面�
 PY=build-client-arm64/pano-tools/bin/python
 CSGO_DIR=../game/csgo "$PY" -m unittest discover -s tools/panorama -p 'test_*.py' -v
 "$PY" tools/panorama/test_client.py ../game build-client-arm64/source-e2e --source
-"$PY" tools/panorama/gallery.py build-client-arm64/source-e2e ../game/csgo/screenshots/source_ui
+"$PY" tools/panorama/gallery.py build-client-arm64/source-e2e ../game/csgo/screenshots/source_ui_review
 ```
 
-第一项逐份核对代码归档、概览图与模型骨骼数据。第二项在隔离副本中从首页点入 Mirage，确认加载和入队，再购买步枪并断开。它会保存页面 PNG、游戏内 JPEG 和日志。第三项将 10 张截图原样复制到本机截图目录，打开其中的 `index.html` 可按流程查看。测试需要已挂载 `de_mirage`，并使用客户端的 `pano_activate` 和 `pano_key`。自动测试不覆盖手动物理输入或线上服务。
+第一项逐份核对代码归档、概览图与模型骨骼数据。第二项在隔离副本中从首页点入 Mirage，确认加载和入队，再购买步枪并断开。它会保存页面 PNG、游戏内 JPEG 和日志。第三项将 15 张截图复制到本机截图目录，若有缓存新闻则共 16 张。打开 `index.html` 查看。加上 `--before ../game/csgo/screenshots/source_ui` 可以切换同名的历史截图。测试需要已挂载 `de_mirage`，并使用客户端的 `pano_activate` 和 `pano_key`。自动测试不覆盖手动物理输入或线上服务。
+
+还可用本机 Chrome 和 Playwright Core 复验输入框、重置确认、中文搜索、三种画幅和购买轮盘。以下测试只向本地模拟接口发送事件，不会保存游戏设置。
+
+```sh
+npm install --prefix build-client-arm64/native-pano playwright-core
+NODE_PATH="$PWD/build-client-arm64/native-pano/node_modules" node tools/panorama/test_host.cjs ../game/csgo/rocketui/legacy
+```
 
 ## RocketUI 回归测试
 
