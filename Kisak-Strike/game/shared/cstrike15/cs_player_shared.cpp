@@ -2864,7 +2864,8 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 	}
 	else if ( weaponId == ITEM_HEAVYASSAULTSUIT )
 	{
-		if ( acquireMethod == AcquireMethod::Buy && !mp_weapons_allow_heavyassaultsuit.GetBool() )
+		// Heavy armor includes a helmet, even when the mode enables it separately.
+		if ( acquireMethod == AcquireMethod::Buy && ( !mp_weapons_allow_heavyassaultsuit.GetBool() || mp_max_armor.GetInt() < 2 ) )
 			return AcquireResult::NotAllowedForPurchase;
 
 		if ( m_bHasHeavyArmor && ArmorValue() >= 200 )
