@@ -1,0 +1,43 @@
+﻿type,occurrences,candidate,work_to_verify,references
+decorator_repeat,7,BehaviorTree.CPP,Repeat，核对每帧循环和停止条件,scripts/ai/deathmatch/bt_default.kv3#35 | scripts/ai/deathmatch/bt_default.kv3#63 | scripts/ai/modules/bt_attack.kv3#40 | scripts/ai/modules/bt_flee_area_damage_threats.kv3#18 | scripts/ai/modules/bt_attack.kv3#71 | scripts/ai/modules/bt_attack.kv3#89 | scripts/ai/modules/bt_attack.kv3#98
+decorator_succeed,3,BehaviorTree.CPP,ForceSuccess，核对运行中状态,scripts/ai/modules/bt_memorize_nearest_investigation.kv3#3 | scripts/ai/modules/bt_attack.kv3#43 | scripts/ai/modules/bt_investigate_closest_memorized_event.kv3#21
+parallel,4,BehaviorTree.CPP,Parallel / ParallelAll，核对成功阈值和打断,scripts/ai/deathmatch/bt_default.kv3#31 | scripts/ai/deathmatch/bt_default.kv3#38 | scripts/ai/modules/bt_attack.kv3#28 | scripts/ai/modules/bt_flee_area_damage_threats.kv3#8
+selector,2,BehaviorTree.CPP,Fallback / ReactiveFallback，核对优先级重选,scripts/ai/deathmatch/bt_default.kv3#66 | scripts/ai/modules/bt_attack.kv3#58
+sequencer,6,BehaviorTree.CPP,Sequence / ReactiveSequence，核对运行中断点,scripts/ai/deathmatch/bt_default.kv3#77 | scripts/ai/modules/bt_attack.kv3#32 | scripts/ai/modules/bt_heal_if_needed.kv3#7 | scripts/ai/modules/bt_investigate_closest_memorized_event.kv3#13 | scripts/ai/modules/bt_investigate_closest_memorized_event.kv3#35 | scripts/ai/deathmatch/bt_default.kv3#134
+subtree,7,BehaviorTree.CPP,SubTree，重映射输入输出和作用域,scripts/ai/deathmatch/bt_default.kv3#43 | scripts/ai/deathmatch/bt_default.kv3#49 | scripts/ai/deathmatch/bt_default.kv3#55 | scripts/ai/deathmatch/bt_default.kv3#116 | scripts/ai/modules/bt_attack.kv3#62 | scripts/ai/deathmatch/bt_default.kv3#121 | scripts/ai/deathmatch/bt_default.kv3#127
+action_aim,2,CCSBot,cs_bot_vision.cpp#655 SetLookAt，适配瞄准参数和结束条件,scripts/ai/deathmatch/bt_default.kv3#108 | scripts/ai/modules/bt_attack.kv3#92
+action_attack,1,CCSBot,cs_bot_statemachine.cpp#368 Attack，区分状态切换与单帧动作,scripts/ai/modules/bt_attack.kv3#101
+action_buy,1,CCSBot,cs_bot_statemachine.cpp#651 Buy，避免重复购买,scripts/ai/deathmatch/bt_default.kv3#86
+action_equip_weapon,4,CCSBot,cs_bot_weapon.cpp#551 EquipBestWeapon，另验指定枪型,scripts/ai/modules/bt_attack.kv3#36 | scripts/ai/modules/bt_attack.kv3#49 | scripts/ai/modules/bt_investigate_closest_memorized_event.kv3#17 | scripts/ai/deathmatch/bt_default.kv3#138
+action_flee_area_damage,1,CCSBot,cs_bot_statemachine.cpp#325 TryToRetreat，另补危险范围判定,scripts/ai/modules/bt_flee_area_damage_threats.kv3#12
+action_look_at,1,CCSBot,cs_bot_vision.cpp#655 SetLookAt，适配优先级,scripts/ai/modules/bt_investigate_closest_memorized_event.kv3#39
+action_move_to,4,CCSBot,cs_bot_pathfind.cpp#1896 ComputePath，适配到达和失败条件,scripts/ai/modules/bt_flee_area_damage_threats.kv3#21 | scripts/ai/modules/bt_attack.kv3#74 | scripts/ai/modules/bt_investigate_closest_memorized_event.kv3#53 | scripts/ai/deathmatch/bt_default.kv3#163
+condition_is_weapon_equipped,1,CCSBot,cs_bot_weapon.cpp#388 IsUsing，映射装备编号,scripts/ai/modules/bt_attack.kv3#67
+decorator_picker_reaction_time,2,CCSBot,cs_bot_vision.cpp#1689 UpdateReactionQueue，核对计时和队列,scripts/ai/modules/bt_attack.kv3#3 | scripts/ai/modules/bt_investigate_closest_memorized_event.kv3#3
+decorator_picker_visible,2,CCSBot,cs_bot_vision.cpp#417 IsVisible，适配候选过滤,scripts/ai/modules/bt_memorize_enemies_vision.kv3#19 | scripts/ai/modules/bt_investigate_closest_memorized_event.kv3#24
+decorator_sensor,3,CCSBot,cs_bot_vision.cpp#703 UpdatePeripheralVision 和 cs_bot_listen.cpp#134 UpdateLookAtNoise，按传感器类型分发,scripts/ai/modules/bt_memorize_enemies_vision.kv3#3 | scripts/ai/modules/bt_memorize_noises.kv3#4 | scripts/ai/deathmatch/bt_default.kv3#97
+sensor_shape_fov,1,CCSBot,cs_bot_vision.cpp#334 IsVisible，另补视锥枚举,scripts/ai/modules/bt_memorize_enemies_vision.kv3#6
+action_choose_bomb_site_area,1,custom,按导航区和爆破点筛选,scripts/ai/deathmatch/bt_default.kv3#148
+action_choose_random_waypoint,1,custom,按导航区生成随机路点,scripts/ai/deathmatch/bt_default.kv3#158
+action_choose_team_spawn_area,1,custom,按阵营选择出生区,scripts/ai/deathmatch/bt_default.kv3#154
+action_combat_positioning,1,custom,交火位置选择和走位中断,scripts/ai/modules/bt_attack.kv3#82
+action_equip_item,1,custom,按物品名选中装备并确认成功,scripts/ai/modules/bt_heal_if_needed.kv3#11
+action_pull_trigger,1,custom,按当前装备触发输入，含医疗针,scripts/ai/modules/bt_heal_if_needed.kv3#20
+action_wait,3,custom,用游戏时间和脚本范围计时,scripts/ai/deathmatch/bt_default.kv3#81 | scripts/ai/modules/bt_heal_if_needed.kv3#15 | scripts/ai/modules/bt_investigate_closest_memorized_event.kv3#43
+condition_is_empty,7,custom,黑板空值、反向判断和子节点,scripts/ai/modules/bt_memorize_nearest_investigation.kv3#6 | scripts/ai/deathmatch/bt_default.kv3#71 | scripts/ai/deathmatch/bt_default.kv3#103 | scripts/ai/modules/bt_attack.kv3#16 | scripts/ai/modules/bt_flee_area_damage_threats.kv3#3 | scripts/ai/modules/bt_investigate_closest_memorized_event.kv3#8 | scripts/ai/modules/bt_investigate_closest_memorized_event.kv3#30
+condition_out_of_ammo,1,custom,区分弹匣和备弹,scripts/ai/modules/bt_attack.kv3#46
+decorator_bot_service,1,custom,更新记忆寿命和距离淘汰,scripts/ai/deathmatch/bt_default.kv3#6
+decorator_buy_service,1,custom,计算并写入购买请求,scripts/ai/deathmatch/bt_default.kv3#27
+decorator_memory,4,custom,读写带寿命的感知记录,scripts/ai/modules/bt_memorize_enemies_vision.kv3#27 | scripts/ai/modules/bt_memorize_enemies_vision.kv3#32 | scripts/ai/modules/bt_memorize_noises.kv3#35 | scripts/ai/modules/bt_memorize_nearest_investigation.kv3#10
+decorator_need_healing,1,custom,检查生命阈值和治疗条件,scripts/ai/modules/bt_heal_if_needed.kv3#3
+decorator_picker_dedup,1,custom,按实体或记录去重,scripts/ai/modules/bt_memorize_noises.kv3#25
+decorator_picker_max_score,2,custom,候选选择和同分处理,scripts/ai/modules/bt_memorize_nearest_investigation.kv3#19 | scripts/ai/modules/bt_attack.kv3#12
+decorator_picker_nearby,1,custom,距离筛选,scripts/ai/modules/bt_memorize_enemies_vision.kv3#14
+decorator_picker_random_by_distance,1,custom,按距离加权随机抽样,scripts/ai/modules/bt_memorize_noises.kv3#19
+decorator_picker_weight_as_distance,1,custom,距离与权重换算,scripts/ai/modules/bt_memorize_noises.kv3#15
+decorator_random_int,1,custom,服从脚本范围和游戏随机源,scripts/ai/deathmatch/bt_default.kv3#142
+decorator_ranker_dist,2,custom,距离评分与排序,scripts/ai/modules/bt_memorize_nearest_investigation.kv3#15 | scripts/ai/modules/bt_attack.kv3#8
+decorator_remove_key,1,custom,移除黑板键并核对作用域,scripts/ai/deathmatch/bt_default.kv3#89
+decorator_set_reaction_time,2,custom,按配置给感知记录标时,scripts/ai/modules/bt_memorize_enemies_vision.kv3#23 | scripts/ai/modules/bt_memorize_noises.kv3#31
+decorator_tag_entity,1,custom,实体标签和过期时间,scripts/ai/modules/bt_attack.kv3#21
+sensor_shape_sphere,1,custom,球形感知范围和过滤,scripts/ai/modules/bt_memorize_noises.kv3#7

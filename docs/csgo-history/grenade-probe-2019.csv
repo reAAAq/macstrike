@@ -1,0 +1,11 @@
+﻿rate,tick,hp,cash,active,grenade_projectiles,tracked_items,last_action
+64,0,100,16000,P2000,0,,start
+64,78,100,15350,P2000,0,,buy vest
+64,636,100,12050,AUG,0,AUG,buy aug
+64,851,100,12050,AUG,0,AUG Smoke Grenade,give weapon_smokegrenade
+64,896,100,12050,AUG,0,AUG,slot8
+128,0,100,16000,P2000,0,,start
+128,161,100,15350,P2000,0,,buy vest
+128,1277,100,12050,AUG,0,AUG,buy aug
+128,1706,100,12050,AUG,0,AUG Smoke Grenade,give weapon_smokegrenade
+128,1796,100,12050,AUG,0,AUG,slot8

@@ -1,0 +1,60 @@
+﻿scope,key,target_2018,local_assets_2023
+weapon_aug,cycletime,0.090000,0.100000
+weapon_aug,in game price,3150,3300
+weapon_aug,inaccuracy crouch,2.880000,3.680000
+weapon_aug,inaccuracy crouch alt,1.010000,3.110000
+weapon_aug,inaccuracy fire,6.160000,7.290000
+weapon_aug,inaccuracy fire alt,6.160000,7.290000
+weapon_aug,inaccuracy stand,3.850000,4.900000
+weapon_aug,inaccuracy stand alt,2.120000,3.680000
+weapon_awp,primary clip size,10,5
+weapon_awp,recoil magnitude alt,78,25
+weapon_awp,recoil magnitude variance alt,15,2
+weapon_bizon,armor ratio,1.150000,1.260000
+weapon_bumpmine,[prefab],False,True
+weapon_deagle,damage,63,53
+weapon_deagle,headshot multiplier,,3.900000
+weapon_deagle,inaccuracy jump,371.549988,40.549999
+weapon_deagle,inaccuracy jump apex,,331.549988
+weapon_deagle,inaccuracy jump initial,217.270004,548.820007
+weapon_deagle,inaccuracy land,0.730000,0.043000
+weapon_deagle,range modifier,0.810000,0.850000
+weapon_elite,in game price,400,300
+weapon_famas,in game price,2250,2050
+weapon_famas,inaccuracy crouch alt,3.950000,3.250000
+weapon_famas,inaccuracy fire,6.700000,6.050000
+weapon_famas,recovery time crouch final,0.550000,0.480000
+weapon_famas,recovery time stand final,0.650000,0.500000
+weapon_galilar,in game price,2000,1800
+weapon_galilar,inaccuracy fire,8.780000,7.000000
+weapon_galilar,recovery time crouch final,0.600000,0.470000
+weapon_galilar,recovery time stand final,0.700000,0.500000
+weapon_healthshot,primary clip size,-1,
+weapon_m4a1_silencer,damage,33,38
+weapon_m4a1_silencer,headshot multiplier,,3.475000
+weapon_m4a1_silencer,in game price,3100,2900
+weapon_m4a1_silencer,primary reserve ammo max,60,80
+weapon_m4a1_silencer,range modifier,0.990000,0.940000
+weapon_mag7,in game price,1800,1300
+weapon_nova,in game price,1200,1050
+weapon_nova,penetration,0,1
+weapon_sawedoff,in game price,1200,1100
+weapon_sawedoff,range,650,1400
+weapon_sg556,cycletime,0.090000,0.110000
+weapon_sg556,in game price,2750,3000
+weapon_sg556,inaccuracy crouch,2.840000,3.810000
+weapon_sg556,inaccuracy crouch alt,1.040000,3.050000
+weapon_sg556,inaccuracy fire,6.680000,7.950000
+weapon_sg556,inaccuracy fire alt,6.680000,9.200000
+weapon_sg556,inaccuracy stand,3.780000,5.810000
+weapon_sg556,inaccuracy stand alt,2.180000,3.810000
+weapon_sg556,spread,0.500000,0.600000
+weapon_shield,[prefab],False,True
+weapon_ssg08,recoil magnitude alt,33,25
+weapon_ssg08,recoil magnitude variance alt,15,2
+weapon_tec9,inaccuracy fire,95,45
+weapon_tec9,recovery time crouch,0.295000,0.315000
+weapon_tec9,recovery time crouch final,0.322362,0.315000
+weapon_tec9,recovery time stand,0.345000,0.391000
+weapon_tec9,recovery time stand final,0.386834,0.391000
+weapon_zone_repulsor,[prefab],False,True
