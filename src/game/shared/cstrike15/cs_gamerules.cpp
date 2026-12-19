@@ -591,6 +591,16 @@ void CCoopBonusCoin::CoinFadeOut( void )
 
 REGISTER_GAMERULES_CLASS( CCSGameRules );
 
+#ifdef GAME_DLL
+// Keep extended server settings usable, but don't wrap the replicated
+// loss count when a custom match allows more than the wire can express.
+static void SendProxy_LossCount( const SendProp *, const void *, const void *data,
+	DVariant *out, int, int )
+{
+	out->m_Int = clamp( *static_cast<const int *>( data ), 0, 31 );
+}
+#endif
+
 BEGIN_NETWORK_TABLE_NOBASE( CCSGameRules, DT_CSGameRules )
     #ifdef CLIENT_DLL
         RecvPropBool( RECVINFO( m_bFreezePeriod ) ),
@@ -723,8 +733,8 @@ BEGIN_NETWORK_TABLE_NOBASE( CCSGameRules, DT_CSGameRules )
         SendPropInt( SENDINFO( m_iSpectatorSlotCount ) ),
         SendPropBool( SENDINFO( m_bBombDropped ) ),
         SendPropBool( SENDINFO( m_bBombPlanted ) ),
-        SendPropInt( SENDINFO( m_iNumConsecutiveCTLoses ), 8, SPROP_UNSIGNED ),
-        SendPropInt( SENDINFO( m_iNumConsecutiveTerroristLoses ), 8, SPROP_UNSIGNED ),
+        SendPropInt( SENDINFO( m_iNumConsecutiveCTLoses ), 5, SPROP_UNSIGNED, SendProxy_LossCount ),
+        SendPropInt( SENDINFO( m_iNumConsecutiveTerroristLoses ), 5, SPROP_UNSIGNED, SendProxy_LossCount ),
         SendPropInt( SENDINFO( m_iRoundWinStatus ) ),
 		SendPropInt( SENDINFO( m_eRoundWinReason ) ),
 		SendPropFloat( SENDINFO( m_flDMBonusStartTime ) ),
