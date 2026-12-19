@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run the native Mac client in an isolated copy, capture live panels, and quit."""
 import argparse
+import json
 import os
 import re
 from pathlib import Path
@@ -127,11 +128,13 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
         print(panel, flush=True)
 
     if source_ui:
-        def wait_for(marker):
+        def wait_for(marker, occurrences=1):
             deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
                 messages = (output / "client.log").read_text(errors="replace")
-                if marker in messages:
+                if "[Panorama] log ERROR" in messages or "[Panorama] input failed" in messages:
+                    raise RuntimeError("A source menu failed, see client.log")
+                if messages.count(marker) >= occurrences:
                     return
                 send("echo waiting_for_source", .25)
             raise RuntimeError(f"No source menu event for {marker}")
@@ -194,21 +197,32 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
             sock.sendall(b"quit\r\n")
             return
         snapshot("mainmenu")
+        feed = (game / "csgo/rocketui/legacy/news.js").read_text()
+        if json.loads(feed.split("=", 1)[1].strip().removesuffix(";")).get("items"):
+            send("pano_activate NewEntry0", .7)
+            snapshot("mainmenu", "news")
+            send("pano_key key_escape", .6)
         send("pano_activate MainMenuNavBarQuit")
         snapshot("mainmenu", "quit")
         send("pano_activate Button1")
         send("pano_activate MainMenuNavBarSettings", 1)
         wait_for("layout layout/settings/settings.xml")
+        wait_for("[Panorama] log keyboard ")
         snapshot("mainmenu", "settings")
+        for button, name in [("AudioRadio", "audio"), ("KBMouseRadio", "keyboard")]:
+            send("pano_activate " + button, .8)
+            snapshot("mainmenu", name)
         send("pano_key key_escape", .8)
         send("pano_activate MainMenuNavBarPlay", 1)
         wait_for("layout layout/mainmenu_play.xml")
         send("pano_activate gameModeButtonContainer_casual_listenmg_de_mirage", .8)
         snapshot("mainmenu", "play")
         send("pano_activate StartMatchBtn")
+        wait_for("opening loadingscreen")
         ready(10)
         wait_for("ready loadingscreen")
-        send("net_graph 0; cl_showfps 0; sv_cheats 1; bot_stop 1; mp_freezetime 0; mp_warmup_end")
+        send("net_graph 0; cl_showfps 0; gameinstructor_enable 0; sv_cheats 1; "
+             "bot_stop 1; mp_freezetime 0; mp_warmup_end")
         snapshot("loadingscreen")
         send("pano_key key_enter")
         wait_for("model TeamCharT t-idle")
@@ -217,15 +231,31 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
         snapshot("teamselectmenu")
         send("pano_activate BtnSelectTeam-CT", 1)
         ready(9)
-        send("mp_maxmoney 16000; mp_startmoney 16000; mp_restartgame 1", 3)
+        send("mp_maxmoney 16000; mp_startmoney 800; mp_restartgame 1", 3)
         send("buymenu")
         wait_for("model id-buymenu-agent ct-buy-")
+        send("pano_key key_4")
+        send("pano_key key_1", .9)
+        wait_for("model id-buymenu-agent ct-buy-aug")
+        snapshot("buymenu", "budget")
+        if "[Panorama] buy " in (output / "console.log").read_text(errors="replace"):
+            raise RuntimeError("Over-budget rifle click reached the engine")
+        send("buymenu 0")
+        send("mp_maxmoney 16000; mp_startmoney 16000; mp_restartgame 1", 3)
+        send("buymenu")
+        wait_for("[Panorama] ready buymenu", 2)
+        wait_for("model id-buymenu-agent ct-buy-", 3)
         snapshot("buymenu")
         send("pano_key key_4")
         snapshot("buymenu", "rifles")
-        send("pano_key key_1")
+        send("pano_key key_down", .9)
+        wait_for("model id-buymenu-agent ct-buy-aug", 2)
+        snapshot("buymenu", "details")
+        send("pano_key key_enter")
         send("buymenu 0; slot1", 1)
         capture("purchase")
+        send("cl_hud_playercount_pos 1; cl_hud_playercount_showcount 1; hud_scaling 0.7")
+        capture("compact")
         send("disconnect", 3)
         snapshot("mainmenu", "return")
         sock.sendall(b"quit\r\n")
