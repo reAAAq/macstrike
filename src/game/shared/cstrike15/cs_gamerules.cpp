@@ -2324,6 +2324,9 @@ ConVar mp_weapons_allow_zeus(
 	FCVAR_REPLICATED | FCVAR_RELEASE, 
 	"Determines how many Zeus purchases a player can make per round (0 to disallow, -1 to have no limit)." );
 
+ConVar mp_heavyassaultsuit_cooldown( "mp_heavyassaultsuit_cooldown", "5", FCVAR_REPLICATED | FCVAR_RELEASE,
+	"Rounds between purchases of heavy assault suits.", true, 0, false, 0 );
+
 ConVar mp_weapons_allow_heavyassaultsuit(
 	"mp_weapons_allow_heavyassaultsuit",
 	"0",

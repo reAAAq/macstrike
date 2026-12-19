@@ -1261,6 +1261,7 @@ public:
 	CNetworkVar( int, m_iSecondaryAddon );
 
 	CNetworkVar( int, m_unTotalRoundDamageDealt );
+	CNetworkVar( int, m_nHeavyAssaultSuitCooldownRemaining );
 	CNetworkVar( int, m_iAccount );	// How much cash this player has.
 	int m_iAccountMoneyEarnedForNextRound;	// How much of this player's cash cannot be used during this round (kill rewards, suicide rewards, etc.)
 	CNetworkVar( int, m_iStartAccount );	// How much cash this player started the round with
@@ -1607,6 +1608,7 @@ public:
 	static void InvalidateTeamRecipients();
 	void ResetMatchPurchases()
 	{
+		m_nHeavyAssaultSuitCooldownRemaining = 0;
 		for ( int slot = 0; slot < CS_PURCHASE_SLOTS; ++slot )
 			m_iWeaponPurchasesThisMatch.Set( slot, 0 );
 	}

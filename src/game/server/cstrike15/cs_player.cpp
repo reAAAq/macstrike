@@ -179,6 +179,7 @@ extern ConVar cash_player_respawn_amount;
 extern ConVar cash_player_get_killed;
 extern ConVar mp_death_drop_c4;
 extern ConVar mp_death_drop_taser;
+extern ConVar mp_heavyassaultsuit_cooldown;
 extern ConVar mp_buy_anywhere;
 extern ConVar sv_staminamax;
 extern ConVar sv_coaching_enabled;
@@ -537,6 +538,7 @@ IMPLEMENT_SERVERCLASS_ST( CCSPlayer, DT_CSPlayer )
 	SendPropBool( SENDINFO( m_bIsRespawningForDMBonus ) ),
 	SendPropInt( SENDINFO( m_iPlayerState ), Q_log2( NUM_PLAYER_STATES )+1, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_unTotalRoundDamageDealt ) ),
+	SendPropInt( SENDINFO( m_nHeavyAssaultSuitCooldownRemaining ) ),
 	SendPropInt( SENDINFO( m_iAccount ), 16, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_iStartAccount ), 16, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_totalHitsOnServer ), 8, SPROP_UNSIGNED ),
@@ -7700,6 +7702,7 @@ BuyResult_e CCSPlayer::AttemptToBuyHeavyAssaultSuit( void )
 
 	EmitSound( "Player.PickupWeapon" );
 
+	m_nHeavyAssaultSuitCooldownRemaining = mp_heavyassaultsuit_cooldown.GetInt();
 	const char* szAssaultSuitName = "item_heavyassaultsuit";
 	GiveNamedItem( szAssaultSuitName );
 	AddAccount( -iPrice, true, true, szAssaultSuitName );
@@ -14989,6 +14992,8 @@ CBaseEntity* CCSPlayer::GetNearestSurfaceBelow(float maxTrace )
 //      after this from a bomb explosion or a late kill after a defuse/detonation/rescue.
 void CCSPlayer::OnRoundEnd(int winningTeam, int reason )
 {
+	// Original snapshots keep counting below zero between purchases.
+	--m_nHeavyAssaultSuitCooldownRemaining;
 	if ( IsAlive() && !m_bIsControllingBot )
 	{
 		m_numRoundsSurvived++;

@@ -2898,6 +2898,9 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 		if ( acquireMethod == AcquireMethod::Buy && ( !mp_weapons_allow_heavyassaultsuit.GetBool() || mp_max_armor.GetInt() < 2 ) )
 			return AcquireResult::NotAllowedForPurchase;
 
+		if ( acquireMethod == AcquireMethod::Buy && m_nHeavyAssaultSuitCooldownRemaining > 0 )
+			return AcquireResult::AlreadyPurchased;
+
 		if ( m_bHasHeavyArmor && ArmorValue() >= 200 )
 		{
 			return AcquireResult::AlreadyOwned;
