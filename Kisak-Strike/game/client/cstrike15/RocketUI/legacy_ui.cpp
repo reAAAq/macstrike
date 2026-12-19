@@ -224,7 +224,7 @@ void Show( Rml::ElementDocument *panel, bool visible )
         panel->Hide();
 }
 
-bool Overlay::Sync( const char *name, bool visible, bool requireModel )
+bool Overlay::Sync( const char *name, bool visible, bool requireModel, float panelSize )
 {
     if( enabled != Enabled() )
     {
@@ -236,7 +236,7 @@ bool Overlay::Sync( const char *name, bool visible, bool requireModel )
     if( !document )
         return false;
 
-    const float target = Size();
+    const float target = panelSize > 0 ? panelSize : Size();
     if( size != target )
     {
         size = target;

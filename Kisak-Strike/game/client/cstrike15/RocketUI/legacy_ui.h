@@ -26,7 +26,7 @@ namespace LegacyUI
     class Overlay
     {
     public:
-        bool Sync( const char *name, bool visible, bool requireModel = true );
+        bool Sync( const char *name, bool visible, bool requireModel = true, float panelSize = 0 );
         void Close();
         Rml::ElementDocument *document = nullptr;
 

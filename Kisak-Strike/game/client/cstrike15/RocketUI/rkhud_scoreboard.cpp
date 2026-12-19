@@ -405,7 +405,11 @@ void RkHudScoreboard::ShowPanel( bool bShow, bool force )
         return;
 
     const bool opening = !board.document;
-    const bool converted = board.Sync( "scoreboard", bShow );
+    // The Tab layout uses the 1080p menu coordinate system, independently
+    // of the user's corner HUD scale. Keep it on screen in narrow windows.
+    const auto viewport = RocketUI()->AccessHudContext()->GetDimensions();
+    const float size = MIN( viewport.y / 10.8f, viewport.x / 10.4f );
+    const bool converted = board.Sync( "scoreboard", bShow, true, size );
     match.Sync( "endofmatch", bShow && matchEnded );
     if( !bShow || opening )
         nextUpdate = 0;
