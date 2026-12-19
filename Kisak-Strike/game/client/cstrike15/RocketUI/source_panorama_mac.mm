@@ -82,6 +82,9 @@ static NSString *StateJSON(const State &s)
     }
     NSDictionary *data = @{@"settings":settings,@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
         @"settingDefaults":defaults,@"showLegacyNotice":@(s.page == Home && !homeShown),
+        @"display":@{@"width":@(s.width),@"height":@(s.height),@"samples":@(s.samples),
+            @"DisplayModeEnum":@(s.displayMode),@"FilteringMode":@(s.filtering),
+            @"VSync":@(s.vsync),@"ColorMode":@(int(s.tv)),@"MotionBlur":@(int(s.motionBlur))},
         @"local":@(s.local),@"players":players,@"map":String(s.map),@"items":BuyItems(s),
         @"cash":@(s.cash),@"seconds":@(s.seconds),
         @"bindings":@{@"bind_cancelselect":String(s.cancel),@"bind_rebuy":String(s.rebuy),

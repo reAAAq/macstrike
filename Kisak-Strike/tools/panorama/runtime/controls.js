@@ -62,6 +62,29 @@ const Controls = {
         };
         p.OnShow();
     },
+    displaySetting(p) {
+        // Video controls without a convar are populated by the native client.
+        // Use its render dimensions, independent of the WebKit viewport.
+        const {width,height,samples,...values}=Host.state.display||{};
+        const options=p.Children();
+        let text, value=values[p.id];
+        if(p.id==='ResolutionEnum' && width && height)text=width+' × '+height;
+        if(p.id==='AspectRatioEnum' && width && height){
+            const ratios=[[4,3],[16,9],[16,10]];
+            value=ratios.findIndex(([w,h])=>Math.abs(width/height-w/h)<.002);
+            if(value<0){
+                const gcd=(a,b)=>b?gcd(b,a%b):a;
+                const factor=gcd(width,height);
+                text=width/factor+':'+height/factor;
+            }
+        }
+        if(p.id==='AAMode' && samples!=null)
+            text=samples>1?samples+'× MSAA':$.Localize('#SFUI_Settings_Disabled');
+        p.selection=options.find(o=>o.getAttribute('value')===String(value));
+        for(const child of options)child.visible=child===p.selection;
+        if(!p.selection)p.selection=$.CreatePanel('Label',p,'',{text:text||'—'});
+        p.enabled=false;
+    },
     setting(p,attrs) {
         const key=attrs.convar;
         const value=Host.state.settings?.[key];
@@ -74,7 +97,7 @@ const Controls = {
             Host.send('setting',setting,{number});
         };
         if(p.paneltype==='CSGOSettingsEnumDropDown'){
-            if(!key)return;
+            if(!key)return this.displaySetting(p);
             const entries=p.Children();
             if(!entries.length)return;
             const selected=entries.findIndex(child=>child.getAttribute('value')===value);

@@ -8,6 +8,8 @@
 #include "rkhud_teammenu.h"
 #include "rkhud_loadingscreen.h"
 #include "source_panorama.h"
+#include "materialsystem/materialsystem_config.h"
+#include "tier0/icommandline.h"
 
 static ConVar cl_panorama_source( "cl_panorama_source", "1", FCVAR_CLIENTDLL,
     "Use installed 2023 XML/CSS/JS for supported menus" );
@@ -128,6 +130,17 @@ bool Show( Page page, const char *level )
     V_strncpy( state.game, engine->GetGameDirectory(), sizeof( state.game ) );
     if( page == Home )
     {
+        // Desktop fullscreen may use a render size smaller than the panel.
+        engine->GetScreenSize( state.width, state.height );
+        const auto &video = materials->GetCurrentConfigForVideoCard();
+        const bool desktop = video.NoWindowBorder() ||
+            ( CommandLine()->FindParm( "-noexclusivefs" ) && !CommandLine()->FindParm( "-exclusivefs" ) );
+        state.displayMode = video.Windowed() ? 0 : ( desktop ? 2 : 1 );
+        state.samples = video.m_nAASamples;
+        state.filtering = Cvar( "mat_forceaniso" );
+        state.vsync = video.WaitForVSync() ? ( video.m_bWantTripleBuffered ? 2 : 1 ) : 0;
+        state.tv = video.m_bGammaTVEnabled;
+        state.motionBlur = video.MotionBlur();
         static_assert( ARRAYSIZE( options ) <= ARRAYSIZE( state.settings ), "Too many menu settings" );
         for( const auto &opt : options )
         {

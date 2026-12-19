@@ -21,6 +21,8 @@ namespace SourcePanorama
         char language[64], map[128], game[1024];
         int gameType, gameMode, roundTime, fragLimit, maxRounds;
         char autobuy[32], rebuy[32], cancel[32], donate[32];
+        int width, height, displayMode, samples, vsync, filtering;
+        bool tv, motionBlur;
         int numSettings;
         Setting settings[64];
         Player players[128];

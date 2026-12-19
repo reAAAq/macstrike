@@ -28,7 +28,9 @@ async function exercise(browser,site,width,language,aspect) {
     const click=id=>page.locator('#'+id).click();
     const key=name=>page.keyboard.press(name);
     const messages=type=>page.evaluate(t=>window.messages.filter(m=>m.type===t),type);
-    await open({page:'mainmenu',showLegacyNotice:true,settings:{hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
+    await open({page:'mainmenu',showLegacyNotice:true,
+        display:{width:1280,height:800,DisplayModeEnum:2,ColorMode:0,samples:4,FilteringMode:8,VSync:0},
+        settings:{hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
             cl_crosshair_drawoutline:'1',cl_crosshair_outlinethickness:'1'},
         settingDefaults:{hud_scaling:'0.8',volume:'0.3',cl_hud_color:'4',
             cl_crosshair_drawoutline:'0',cl_crosshair_outlinethickness:'2'}});
@@ -65,6 +67,14 @@ async function exercise(browser,site,width,language,aspect) {
     assert.equal(await page.evaluate(()=>Host.state.settings.volume),'0.7');
     assert.equal(await page.evaluate(()=>Host.state.settings.cl_hud_color),'4');
     assert(await page.locator('input[aria-label="cl_crosshair_outlinethickness"]').isDisabled());
+    await click('VideoRadio');
+    assert.equal(await page.locator('#ResolutionEnum').innerText(),'1280 × 800');
+    assert.match(await page.locator('#AspectRatioEnum').innerText(),/16:10/);
+    assert(await page.locator('#displaymode2').isVisible());
+    assert.equal(await page.locator('#AAMode').innerText(),'4× MSAA');
+    assert.equal(await page.locator('#ShaderDetail').innerText(),'—');
+    for(const control of await page.locator('#VideoSettings p-csgosettingsenumdropdown').all())
+        assert(await control.locator(':scope > p-label:visible').count()<=1);
     await click('AudioRadio');
     await reset.click();
     await click('Button0');
