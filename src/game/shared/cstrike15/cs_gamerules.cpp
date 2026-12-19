@@ -5446,6 +5446,16 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
                     // get the percentage of the target entity that is visible from the
                     // explosion position.
                     damagePercentage = GetAmountOfEntityVisible(vecSrc, pEntity);
+                    if ( isGrenade && pCSExplosionVictim && damagePercentage == 0.0f )
+                    {
+                        // A step can obscure every sample. Retry one step higher
+                        // only if the blast has a clear vertical path.
+                        Vector above = vecSrc + Vector( 0, 0, 18 );
+                        trace_t up;
+                        UTIL_TraceLine( vecSrc, above, MASK_SOLID, pInflictor, COLLISION_GROUP_NONE, &up );
+                        if ( !up.DidHit() )
+                            damagePercentage = GetAmountOfEntityVisible( above, pEntity );
+                    }
                     if (damagePercentage > 0.0)
                     {
                         vecEndPos = vecSpot;
