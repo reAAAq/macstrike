@@ -17,7 +17,7 @@ def hudteamcounter(p):
     p.style.text += f"""
 #hudteamcounter {{ top: 0.04rem; }}
 #hudteamcounter.bottom {{ top: auto; bottom: 0.04rem; }}
-.self {{ border: 2px #ffffff; box-sizing: border-box; }}
+.self {{ border: 0.02rem #ffffff; }}
 .life {{ background-color: {p.rules[".Avatar__HealthBar--Normal"]["background-color"]}; }}
 .life.low {{ background-color: {p.rules[".Avatar__HealthBar--Red"]["background-color"]}; }}
 .digits {{ text-align: center; font-size: {rem(p.px('.TeamScore', 'font-size'))}; }}
@@ -43,7 +43,7 @@ def hudteamcounter(p):
             slot = i*5+j
             who, hp = f"avatar{slot}", f"life{slot}"
             tile = box(p.root, start + j*(tile_w+gap)*direction, 0, tile_w, tile_h,
-                       data_if=f"!counts && {who} > 0", style="background-color: #000000aa;")
+                       data_if=f"!(counts || {who} == 0)", style="background-color: #000000aa;")
             box(tile, 1, 1, tile_w-2, tile_h-2, data_if=f"{who} > 1", style=f"background-color: {bg};")
             box(tile, 3, 3, tile_w-6, tile_w-6, data_if=f"{who} >= 3", src=p.icon(url))
             for key, value in (("Bot", 2), ("Skull", 1)):
@@ -53,6 +53,6 @@ def hudteamcounter(p):
                     data_if=f"{who} == {value}", style=f"image-color: {color};")
             track = box(tile, 1, tile_h-bar_h, tile_w-2, bar_h, data_if=f"{hp} > 0",
                         style="background-color: #151515;")
-            box(track, 0, 0, tile_w-2, bar_h, cls="life", data_class_low=f"{hp} <= 20",
+            box(track, 0, 0, tile_w-2, bar_h, cls="life", data_class_low=f"!({hp} > 20)",
                 data_style_width=hp + " + '%'")
-            box(tile, 0, 0, tile_w, tile_h, cls="self", data_if=f"{who} == 4")
+            box(tile, 0, 0, tile_w-4, tile_h-4, cls="self", data_if=f"{who} == 4")
