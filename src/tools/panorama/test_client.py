@@ -536,7 +536,7 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
             if present == "display-link":
                 cmd.append("-metal_display_link")
             cmd.extend(["-metal_present_trace", "+map", "de_mirage"])
-        elif not source_ui:
+        elif not source_ui and not getattr(scenario, "dedicated", False):
             cmd.extend(["+map", getattr(scenario, "level", "de_dust2")])
         with (output / "client.log").open("wb") as client_log, (output / "console.log").open("w") as log:
             process = subprocess.Popen(cmd, cwd=game, env=env, stdout=client_log, stderr=subprocess.STDOUT)

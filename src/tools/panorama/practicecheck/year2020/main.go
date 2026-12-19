@@ -13,7 +13,7 @@ import (
 
 func main() {
 	if len(os.Args) != 3 {
-		panic("usage: year2020 competitive|deathmatch|entities|feet trace.dem")
+		panic("usage: year2020 competitive|deathmatch|entities|feet|lan trace.dem")
 	}
 	f, err := os.Open(os.Args[2])
 	if err != nil {
@@ -31,6 +31,9 @@ func main() {
 		panic("unexpected recording level")
 	}
 	switch os.Args[1] {
+	case "lan":
+		verifyFriendlyFire(p)
+		return
 	case "feet":
 		verifyFeet(p)
 		return
