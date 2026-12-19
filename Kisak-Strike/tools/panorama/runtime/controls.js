@@ -328,6 +328,12 @@ const Controls = {
     },
     attach(p) {
         if(p.paneltype==='CSGOMainMenu') {
+            if(Host.state.page==='pausemenu'){
+                Object.assign(p,{IsMultiplayer:()=>true,IsTraining:()=>false,IsGotvSpectating:()=>false});
+                const frame=p.querySelector('p-csgobackbufferimagepanel');
+                if(Host.state.frame)frame.style.setProperty('background-image','url("'+Host.state.frame+'")');
+                return;
+            }
             p.FindChildTraverse('MainMenuMovieParent').BLoadLayoutSnippet('MainMenuMovieSnippet');
             p.FindChildTraverse('MainMenuVanityParent').BLoadLayoutSnippet('MainMenuVanitySnippet');
             const movie=p.FindChildTraverse('MainMenuMovie');
@@ -352,7 +358,16 @@ const Controls = {
         if(Host.state.page==='loadingscreen')this.loading();
         if(p.paneltype==='CSGOMainMenu') {
             $('#MainMenuFullScreenBlackCoverPlaque').visible=false;
-            $.DispatchEvent('CSGOShowMainMenu');
+            if(Host.state.page==='pausemenu'){
+                const leave=action=>{Host.send('save','');Host.send('pause',action);};
+                $.RegisterForUnhandledEvent('CSGOMainMenuResumeGame',()=>leave('resume'));
+                $.RegisterForUnhandledEvent('CSGOMainMenuSwitchTeams',()=>leave('teams'));
+                $.RegisterForUnhandledEvent('CSGOMainMenuDisconnect',()=>UiToolkitAPI.ShowGenericPopupTwoOptionsBgStyle(
+                    '#GameUI_GameMenu_Disconnect','#tooltip_navbar_exit_game','',
+                    '#GameUI_Disconnect',()=>leave('disconnect'),'#UI_Return',null,'dim'));
+                MainMenu.OnInitFadeUp();
+                $.DispatchEvent('CSGOShowPauseMenu');
+            }else $.DispatchEvent('CSGOShowMainMenu');
             this.requestSettings();
             p.FindChildTraverse('MainMenuNavBarSettings').addEventListener('click',()=>{
                 this.requestSettings();
@@ -370,7 +385,13 @@ const Controls = {
             if(this.canJoin && (name==='key_enter'||name==='key_space'))Host.send('close','loadingscreen');
             return;
         }
-        if(Host.state.page==='mainmenu' && name==='key_escape'){
+        if(Host.state.page==='pausemenu' && name==='key_settings'){
+            const settings=document.getElementById('MainMenuNavBarSettings');
+            if(settings.checked)MainMenu.OnHomeButtonPressed();
+            else settings.click();
+            return;
+        }
+        if(['mainmenu','pausemenu'].includes(Host.state.page) && name==='key_escape'){
             return MainMenu.OnEscapeKeyPressed();
         }
         if(Host.state.page==='buymenu'){

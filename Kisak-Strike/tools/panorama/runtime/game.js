@@ -33,6 +33,7 @@ const Game = (()=>{
         GetLocalPlayerXuid:local,IsFakePlayer:id=>!!player(id)?.bot,IsPlayerConnected:id=>!!player(id),
         GetPlayerCharacterItemID:id=>item(number(id)===3?'ct':'t','customplayer'),
         GetPlayerActiveWeaponItemId:id=>item(number(id)===3?'ct':'t','secondary0'),
+        IsQueuedMatchmaking:()=>false,GetActiveQuestID:()=>0,GetTimeDataJSO:()=>null,
         IsDemoOrHltv:()=>false,IsConnectedOrConnectingToServer:()=>!!state.map
     };
     const available=PanoramaAssets.maps.map(name=>'mg_'+name);
@@ -61,7 +62,7 @@ const Game = (()=>{
     window.MatchListAPI={GetState:()=>'none',GetCount:()=>0,Refresh(){}};
     window.OverwatchAPI={GetAssignedCaseDescription:()=>'',GetEvidencePreparationError:()=>'',
         GetEvidencePreparationPercentage:()=>0};
-    window.MatchStatsAPI={GetUiExperienceType:()=>''};
+    window.MatchStatsAPI={GetUiExperienceType:()=>'',IsConnectedToCommunityServer:()=>false};
     let updatePending=false;
     window.LobbyAPI={CreateSession:()=>true,GetMatchmakingStatusString:()=>'',IsSessionActive:()=>false,GetSessionSettings:()=>session,BIsHost:()=>true,
         UpdateSessionSettings(data){
@@ -137,7 +138,7 @@ const Game = (()=>{
             const join=/^jointeam ([0-3]) 1$/.exec(command);
             if(command==='quit' && navigator.userActivation.isActive)send('exit','quit');
             else if(join)send('join',Number(join[1]));
-            else if(command==='host_writeconfig' && state.page==='mainmenu')send('save','');
+            else if(command==='host_writeconfig' && ['mainmenu','pausemenu'].includes(state.page))send('save','');
             else if(state.page==='buymenu' && ['autobuy','rebuy'].includes(command))send(command,'');
             else Host.log('unsupported command',command);
         }

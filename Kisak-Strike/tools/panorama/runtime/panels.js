@@ -380,7 +380,9 @@ const Host = (() => {
     }
     function open() {
         resize();addEventListener('resize',resize);
-        const p=load('layout/'+state.page+'.xml',document.body);
+        // Both events target the same packaged CSGOMainMenu document.
+        const layout=state.page==='pausemenu'?'mainmenu':state.page;
+        const p=load('layout/'+layout+'.xml',document.body);
         context=p;
         Controls.open(p);
         let pending=false;

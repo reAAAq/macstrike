@@ -135,3 +135,12 @@ p-panel[tabindex="-1"]:focus { outline:none; }
 
 #CrosshairEditorPreview { width:100%; height:100%; pointer-events:auto; overflow:hidden; }
 #CrosshairEditorPreview canvas { grid-area:1/1; place-self:center; width:128px; height:128px; }
+
+/* The in-game menu reuses the home document after its initial fade. */
+.MainMenuRootPanel--PauseMenuMode .MainMenuContainer { transition:none!important; }
+p-csgobackbufferimagepanel { background:#15212c center / 100% 100% no-repeat; }
+.MainMenuRootPanel--PauseMenuMode #MainMenuBackground:not(.Dim):not(.Blur) {
+    filter:blur(4px) brightness(.72); scale:1.02;
+}
+.MainMenuRootPanel--PauseMenuMode #JsMainMenuNavBar,
+.MainMenuRootPanel--PauseMenuMode #mainmenu-sidebar__blur-target { background-color:#101a24b0; }
