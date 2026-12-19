@@ -1722,46 +1722,55 @@ bool GameTypes::ApplyConvarsForCurrentMode( bool isMultiplayer )
 		return false;
 	}
 
-	// Apply the convars for this mode.
-	for ( KeyValues *pKV_Convar = pKV_Convars->GetFirstValue(); pKV_Convar; pKV_Convar = pKV_Convar->GetNextValue() )
+	// Client 1216 used the same competitive defaults on listen and dedicated
+	// servers. The separate offline entry was added in January 2021.
+	const bool competitive2020 = pGameType->m_Index == CS_GameType_Classic &&
+		pGameMode->m_Index == CS_GameMode::Classic_Competitive &&
+		CommandLine()->CheckParm( "-macstrike2020" );
+
+	// Each module exposes a different engine interface. Drain the base cfg
+	// before applying the profile, as exec can enqueue its contents.
+	auto execute = []( const char *sExecCmd )
 	{
-		// Keep the order in GameModes.txt: the server override can follow the offline defaults.
-		const char *entry = pKV_Convar->GetName();
-		if ( !Q_stricmp( "exec", entry ) || ( !isMultiplayer && !Q_stricmp( "exec_offline", entry ) ) )
-		{
-			CFmtStr sExecCmd( "exec \"%s\"\n", pKV_Convar->GetString() );
-			//
-			// NOTE: This is horrible design to have this file included in multiple projects (client.dll, server.dll, matchmaking.dll)
-			// which don't have same interfaces applicable to interact with the engine and don't have sufficient context here
-			// hence these compile-time conditionals to use appropriate interfaces
-			// ---
-			// to be fair, only server.dll calls this method, just the horrible design is that this method is compiled in a bunch
-			// of dlls that don't need it...
-			//
 #if defined( CLIENT_DLL )
-			engine->ExecuteClientCmd( sExecCmd );
+		engine->ExecuteClientCmd( sExecCmd );
 #elif defined( GAME_DLL )
-			engine->ServerCommand( sExecCmd );
-			engine->ServerExecute();
+		engine->ServerCommand( sExecCmd );
+		engine->ServerExecute();
 #elif defined( MATCHMAKING_DLL )
-			if ( IVEngineClient *pIVEngineClient = ( IVEngineClient * ) g_pMatchFramework->GetMatchExtensions()->GetRegisteredExtensionInterface( VENGINE_CLIENT_INTERFACE_VERSION ) )
-			{
-				pIVEngineClient->ExecuteClientCmd( sExecCmd );
-			}
-			else if ( IVEngineServer *pIVEngineServer = ( IVEngineServer * ) g_pMatchFramework->GetMatchExtensions()->GetRegisteredExtensionInterface( INTERFACEVERSION_VENGINESERVER ) )
-			{
-				pIVEngineServer->ServerCommand( sExecCmd );
-				pIVEngineServer->ServerExecute();
-			}
+		if ( IVEngineClient *pIVEngineClient = ( IVEngineClient * ) g_pMatchFramework->GetMatchExtensions()->GetRegisteredExtensionInterface( VENGINE_CLIENT_INTERFACE_VERSION ) )
+		{
+			pIVEngineClient->ExecuteClientCmd( sExecCmd );
+		}
+		else if ( IVEngineServer *pIVEngineServer = ( IVEngineServer * ) g_pMatchFramework->GetMatchExtensions()->GetRegisteredExtensionInterface( INTERFACEVERSION_VENGINESERVER ) )
+		{
+			pIVEngineServer->ServerCommand( sExecCmd );
+			pIVEngineServer->ServerExecute();
+		}
 #elif defined( MATCHMAKING_DS_DLL )
-			if ( IVEngineServer *pIVEngineServer = ( IVEngineServer * ) g_pMatchFramework->GetMatchExtensions()->GetRegisteredExtensionInterface( INTERFACEVERSION_VENGINESERVER ) )
-			{
-				pIVEngineServer->ServerCommand( sExecCmd );
-				pIVEngineServer->ServerExecute();
-			}
+		if ( IVEngineServer *pIVEngineServer = ( IVEngineServer * ) g_pMatchFramework->GetMatchExtensions()->GetRegisteredExtensionInterface( INTERFACEVERSION_VENGINESERVER ) )
+		{
+			pIVEngineServer->ServerCommand( sExecCmd );
+			pIVEngineServer->ServerExecute();
+		}
 #else
 #error "gametypes.cpp included in an unexpected project"
 #endif
+	};
+
+	// Keep the original ordering, including any administrator override.
+	for ( KeyValues *kv = pKV_Convars->GetFirstValue(); kv; kv = kv->GetNextValue() )
+	{
+		const char *entry = kv->GetName();
+		const char *file = kv->GetString();
+		const bool offline = !Q_stricmp( entry, "exec_offline" );
+		if ( competitive2020 && offline && !Q_stricmp( file, "gamemode_competitive_offline.cfg" ) )
+			continue;
+		if ( !Q_stricmp( entry, "exec" ) || ( !isMultiplayer && offline ) )
+		{
+			execute( CFmtStr( "exec \"%s\"\n", file ) );
+			if ( competitive2020 && !Q_stricmp( file, "gamemode_competitive.cfg" ) )
+				execute( "bot_quota 10; bot_quota_mode fill; spec_freeze_time 3.0\n" );
 		}
 	}
 
