@@ -162,7 +162,7 @@ div, img { position: absolute; }
 
     def save(self):
         for label in self.doc.iter("div"):
-            if label.text in TOKENS and not len(label):
+            if label.text in TOKENS and not len(label) and not label.get("token"):
                 label.set("class", (label.get("class", "") + " localized").strip())
                 label.set("token", "#" + TOKENS[label.text])
         ET.indent(self.doc)
