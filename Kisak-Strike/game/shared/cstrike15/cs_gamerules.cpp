@@ -5754,12 +5754,28 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
         CBaseEntity *pKiller = info.GetAttacker();
         CBasePlayer *pScorer = GetDeathScorer( pKiller, pInflictor );
         CCSPlayer *pCSVictim = (CCSPlayer*)(pVictim);
-        CCSPlayer *pAssiter = CheckAndAwardAssists( pCSVictim, (CCSPlayer *)pKiller );
+        CCSPlayer *pCSScorer = ToCSPlayer( pScorer );
+        CCSPlayer *pAssister = CheckAndAwardAssists( pCSVictim, pCSScorer );
+        bool bAssistedFlash = false;
+
+        // The damage assist owns the notice when it clears the threshold.
+        // A flash callout does not grant another damage-based score award.
+        if ( !pAssister && pCSScorer && pCSVictim->IsBlind() && pCSVictim->IsOtherEnemy( pCSScorer ) )
+        {
+            CCSPlayer *pFlasher = pCSVictim->GetLastFlashbangAttacker();
+            if ( pFlasher && pFlasher != pCSScorer && pCSVictim->IsOtherEnemy( pFlasher )
+                && pFlasher->GetTeamNumber() == pCSScorer->GetTeamNumber() && !pCSScorer->IsOtherEnemy( pFlasher ) )
+            {
+                pAssister = pFlasher;
+                bAssistedFlash = true;
+            }
+        }
 
         if ( IGameEvent * event = CreateWeaponKillGameEvent( "player_death", info ) )
         {
             event->SetInt("userid", pVictim->GetUserID() );
-            event->SetInt("assister", pAssiter ? pAssiter->GetUserID() : 0 );
+            event->SetInt( "assister", pAssister ? pAssister->GetUserID() : 0 );
+            event->SetBool( "assistedflash", bAssistedFlash );
 			if( !OnReplayPrompt( pVictim, pScorer ) )
 				event->SetBool( "noreplay", true ); // prevent UI display of "press to replay" message if HLTV data is unavailable
 
