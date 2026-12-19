@@ -53,13 +53,8 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
 
 static NSString *String(const char *s) { return [NSString stringWithUTF8String:s] ?: @""; }
 
-static NSString *StateJSON(const State &s)
+static NSArray *BuyItems(const State &s)
 {
-    NSMutableArray *players = [NSMutableArray array];
-    for (int i=0; i<s.count; ++i) {
-        const Player &p = s.players[i];
-        [players addObject:@{@"id":@(p.id),@"team":@(p.team),@"bot":@(p.bot),@"name":String(p.name)}];
-    }
     NSMutableArray *items = [NSMutableArray array];
     for (int i=0; i<6; ++i) [items addObject:[NSMutableArray array]];
     for (int i=0; i<s.itemCount; ++i) {
@@ -69,6 +64,16 @@ static NSString *StateJSON(const State &s)
             @"damage":@(item.damage),@"cycleTime":@(item.cycleTime),@"armorRatio":@(item.armorRatio),
             @"reward":@(item.reward),@"rewardPercent":@(item.rewardPercent)}];
     }
+    return items;
+}
+
+static NSString *StateJSON(const State &s)
+{
+    NSMutableArray *players = [NSMutableArray array];
+    for (int i=0; i<s.count; ++i) {
+        const Player &p = s.players[i];
+        [players addObject:@{@"id":@(p.id),@"team":@(p.team),@"bot":@(p.bot),@"name":String(p.name)}];
+    }
     NSMutableDictionary *settings = [NSMutableDictionary dictionary];
     NSMutableDictionary *defaults = [NSMutableDictionary dictionary];
     for (int i=0; i<s.numSettings; ++i) {
@@ -77,7 +82,7 @@ static NSString *StateJSON(const State &s)
     }
     NSDictionary *data = @{@"settings":settings,@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
         @"settingDefaults":defaults,@"showLegacyNotice":@(s.page == Home && !homeShown),
-        @"local":@(s.local),@"players":players,@"map":String(s.map),@"items":items,
+        @"local":@(s.local),@"players":players,@"map":String(s.map),@"items":BuyItems(s),
         @"cash":@(s.cash),@"seconds":@(s.seconds),
         @"bindings":@{@"bind_cancelselect":String(s.cancel),@"bind_rebuy":String(s.rebuy),
             @"bind_autobuy":String(s.autobuy),@"buywheel_donate_key":String(s.donate)},
@@ -187,10 +192,19 @@ void SourcePanorama::UpdateBindings(const KeyBinding *bindings, int count)
 
 void SourcePanorama::Update(int seconds, int cash)
 {
-    if (!surface || surface.loading || (seconds == previousTime && cash == previousCash)) return;
+    if (!surface || surface.loading || !documentReady) return;
+    const bool refresh = active == Buy && BuyItemsDirty();
+    if (!refresh && seconds == previousTime && cash == previousCash) return;
     previousTime = seconds;
     previousCash = cash;
-    [surface evaluateJavaScript:[NSString stringWithFormat:@"Controls.update(%d,%d)",seconds,cash]
+    NSString *items = @"null";
+    if (refresh) {
+        State state{};
+        BuyState(state);
+        NSData *payload = [NSJSONSerialization dataWithJSONObject:BuyItems(state) options:0 error:nil];
+        items = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
+    }
+    [surface evaluateJavaScript:[NSString stringWithFormat:@"Controls.update(%d,%d,%@)",seconds,cash,items]
               completionHandler:nil];
 }
 

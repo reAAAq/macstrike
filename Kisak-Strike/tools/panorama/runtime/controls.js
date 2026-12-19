@@ -196,11 +196,11 @@ const Controls = {
         this.progress(0,false);
         addEventListener('click',()=>this.key('key_enter'));
     },
-    update(seconds,cash){
+    update(seconds,cash,items){
         if(Host.state.page==='buymenu'){
             countdown($('#Countdown'),seconds);
             $('#BuyMenuMoney').SetDialogVariableInt('hud-money-amount',cash);
-            BuyWheel.updateCash(cash);
+            BuyWheel.updateCash(cash,items);
         }
         if(Host.state.page==='teamselectmenu')countdown($('#AutojoinTimer'),seconds);
     },
@@ -264,8 +264,13 @@ const BuyWheel = (() => {
         const missing=item?item.price-cash:0;
         $('#PurchaseFailureLabel').text=missing>0?$.Localize('#SFUI_BuyMenu_Cannot_Afford').replace('%s1',missing):'';
     }
-    function updateCash(value) {
+    function updateCash(value,items) {
         cash=value;
+        if(items){
+            Host.state.items=items;
+            populate(category>=0 && items[category].length ? category : -1);
+            return;
+        }
         if(category>=0 && focused>=0)hint(Host.state.items[category][focused]);
         for(const {button,item} of wedges){
             button.SetHasClass('buywheel-cant-afford',item.price>cash);

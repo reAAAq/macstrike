@@ -82,7 +82,7 @@ static int Cvar( const char *name )
     return var ? var->GetInt() : 0;
 }
 
-static void ReadWeaponStats( State &state )
+void ReadWeaponStats( State &state )
 {
     const auto *factor = cvar->FindVar( "cash_player_killed_enemy_factor" );
     const int base = Cvar( "cash_player_killed_enemy_default" );
@@ -173,7 +173,6 @@ bool Show( Page page, const char *level )
             Binding( "cancelselect", state.cancel );
             Binding( "+speed", state.donate );
             BuyState( state );
-            ReadWeaponStats( state );
         }
     }
     return Present( state );

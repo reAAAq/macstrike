@@ -24,7 +24,8 @@ struct ItemListEntry
 struct BuyMenuData
 {
     int category;
-    int playerCash;
+    int playerCash, armor;
+    bool helmet, heavyArmor, defuser, itemsDirty;
     int playerTeamNum;
     int buyTimeLeft; // seconds
     Rml::Vector<ItemListEntry> gearList;
@@ -69,6 +70,11 @@ static void Purchase( RkHudBuyMenu *menu, const ItemListEntry &item )
 }
 
 #ifdef __APPLE__
+bool SourcePanorama::BuyItemsDirty()
+{
+    return buyMenuData.itemsDirty;
+}
+
 void SourcePanorama::BuyState( State &state )
 {
     state.cash = buyMenuData.playerCash;
@@ -85,6 +91,8 @@ void SourcePanorama::BuyState( State &state )
             V_strncpy( out.title, items[j].title.c_str(), sizeof( out.title ) );
         }
     }
+    ReadWeaponStats( state );
+    buyMenuData.itemsDirty = false;
 }
 
 void SourcePanorama::BuyAction( const char *gun )
@@ -294,11 +302,23 @@ void RkHudBuyMenu::OnNewFrameBuyMenu()
     C_CSPlayer *localPlayer = C_CSPlayer::GetLocalCSPlayer();
     if( localPlayer )
     {
-        bool changed = buyMenuData.playerCash != localPlayer->GetAccount();
-        buyMenuData.playerCash = localPlayer->GetAccount();
+        // Rebuild after replicated inventory changes, including a free armor grant.
+        auto &d = buyMenuData;
+        const bool changed = d.playerCash != localPlayer->GetAccount() ||
+            d.armor != localPlayer->ArmorValue() || d.helmet != localPlayer->HasHelmet() ||
+            d.heavyArmor != localPlayer->HasHeavyArmor() || d.defuser != localPlayer->HasDefuser() ||
+            d.playerTeamNum != localPlayer->GetTeamNumber();
+        d.playerCash = localPlayer->GetAccount();
+        d.armor = localPlayer->ArmorValue();
+        d.helmet = localPlayer->HasHelmet();
+        d.heavyArmor = localPlayer->HasHeavyArmor();
+        d.defuser = localPlayer->HasDefuser();
+        d.playerTeamNum = localPlayer->GetTeamNumber();
         if( changed )
+        {
             UpdateBuyMenu();
-        buyMenuData.playerTeamNum = localPlayer->GetTeamNumber();
+            d.itemsDirty = true;
+        }
         m_dataModel.DirtyVariable( "player_cash" );
         m_dataModel.DirtyVariable( "player_teamnum" );
     }

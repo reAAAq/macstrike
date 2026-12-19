@@ -27,7 +27,9 @@ namespace SourcePanorama
         Item items[64];
     };
     struct Action { Page page; char type[32], value[128]; int gameType, gameMode, difficulty; float number; };
+    bool BuyItemsDirty();
     void BuyState( State &state );
+    void ReadWeaponStats( State &state );
     void BuyAction( const char *gun );
     bool Show( Page page, const char *level = nullptr );
     void Progress( float fraction, bool ready );
