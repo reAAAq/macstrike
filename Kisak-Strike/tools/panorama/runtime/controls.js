@@ -23,6 +23,7 @@ const Controls = {
         for(const row of document.querySelectorAll('p-csgosettingsenumdropdown,p-csgosettingsslider'))
             row.readSetting?.();
         document.getElementById('GameSettings')?.styleChanged?.();
+        document.getElementById('CrosshairEditorPreview')?.drawCrosshair();
     },
     search(panel,showRecent) {
         const input=document.createElement('input');
@@ -154,6 +155,7 @@ const Controls = {
             GameInterfaceAPI.SetSettingString(setting,String(number));
             Host.send('setting',setting,{number});
             if(setting==='cl_crosshairstyle')p.scope.styleChanged?.();
+            if(setting.startsWith('cl_crosshair'))document.getElementById('CrosshairEditorPreview')?.drawCrosshair();
         };
         if(p.paneltype==='CSGOSettingsEnumDropDown'){
             if(key==='ui_mainmenu_bkgnd_movie' && Game.scenes.length)return this.background(p,key);
@@ -250,7 +252,14 @@ const Controls = {
                 if(mode!==Number(Host.state.settings.cl_crosshaircolor))commit(mode,'cl_crosshaircolor');
             }
         };
-        input.addEventListener('input',refresh);
+        input.addEventListener('input',()=>{
+            refresh();
+            if(key.startsWith('cl_crosshair')){
+                const pending={[key]:input.valueAsNumber};
+                if(color)pending.cl_crosshaircolor=5;
+                document.getElementById('CrosshairEditorPreview')?.drawCrosshair(pending);
+            }
+        });
         input.addEventListener('change',()=>apply());
         edit.addEventListener('focus',()=>edit.select());
         edit.addEventListener('keydown',event=>{

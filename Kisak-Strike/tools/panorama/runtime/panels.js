@@ -224,7 +224,15 @@ const Host = (() => {
             else if(name==='visible'||name==='enabled')p[name]=value!=='false'&&value!=='0';
             else if(name.startsWith('on')){
                 const handler=new Function('mainmenu_watch_tournament',value);
-                bind.call(p,name,()=>handler(p.scope.tournament));
+                bind.call(p,name,()=>{
+                    handler(p.scope.tournament);
+                    // An installed map may be absent from the image cache.
+                    if(name==='onactivate' && p.closest('.crosshair-editor')){
+                        const bg=p.scope.FindChildTraverse('XhairBkg');
+                        for(let i=0;i<3 && getComputedStyle(bg).backgroundImage==='none';++i)
+                            handler(p.scope.tournament);
+                    }
+                });
             }
             else p.setAttribute(name,value);
         }
@@ -258,6 +266,7 @@ const Host = (() => {
             p.SetImage(attrs.src);
         }
         if(type==='ItemPreviewPanel')Preview.install(p);
+        if(type==='CSGOCrosshair' && p.id==='CrosshairEditorPreview')installCrosshair(p);
         return p;
     }
     function inflate(node,parent,scope) {
