@@ -1,0 +1,32 @@
+/* Panorama panels overlap by default. CSS from the active layout owns the
+   positions, typography, colours, state transitions and flow direction. */
+html, body { margin:0; padding:0; overflow:hidden; background:transparent; }
+body { position:absolute; transform-origin:top left; font:20px Stratum2, 'Noto Sans', sans-serif;
+       color:white; text-rendering:optimizeLegibility; -webkit-user-select:none; user-select:none; }
+:where([data-panel]) { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr);
+    grid-area:1/1; box-sizing:border-box; position:relative; isolation:isolate; align-self:start;
+    justify-self:start; max-width:none; min-height:0; min-width:0; pointer-events:none; }
+:where(body > [data-panel]) { width:100%; height:100%; overflow:hidden }
+:where(p-button, p-togglebutton, p-radiobutton, [data-interactive], [mouse_rotate="true"]) { pointer-events:auto; cursor:pointer; outline:none; }
+:where(p-label) { width:max-content; height:max-content; white-space:pre; line-height:1.14; }
+:where(p-image) { background-repeat:no-repeat; background-position:center; background-size:contain; }
+:where(p-image[scaling*="cover"]) { background-size:cover; }
+:where(p-image[scaling="stretch"]) { background-size:100% 100%; }
+:where(p-image) > img { width:100%;height:100%;object-fit:contain;grid-area:1/1;display:block; }
+[hittestchildren="false"] * { pointer-events:none!important; }
+[hittest="false"]:not([data-interactive]) { pointer-events:none; }
+[hidden] {display:none!important}
+:where(.hidden) {visibility:hidden}
+:where(p-itempreviewpanel) { overflow:hidden; }
+:where(p-itempreviewpanel) > canvas {grid-area:1/1;}
+:where([data-flow]) > [data-panel] { flex-shrink:0; }
+:where([data-flow="down"],[data-flow="up"]) > [data-panel] {align-self:var(--across,start)}
+:where([data-flow="right"],[data-flow="left"]) > [data-panel] {align-self:var(--down,start)}
+:where([data-panel]) { --collapsed:0; }
+[data-collapsed] {display:none!important}
+body > [data-panel] { --collapsed:0!important; visibility:visible!important }
+:where([data-panel]) { --x:0; --y:0; --across:start; --down:start; --wash: ; left:var(--x);top:var(--y); }
+:where([data-flow]) > [data-panel] {left:0;top:0}
+:where(p-image) {width:var(--texture-width,auto);height:var(--texture-height,auto)}
+:where(p-csgoblurtarget) {width:100%;height:100%}
+p-csgoblurtarget {filter:none!important}

@@ -1,0 +1,224 @@
+// Execute the supplied layout and its classic scripts in one context per page.
+const Host = (() => {
+    const state=window.NativeState || JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}');
+    const events=new Map(), keys=new Map(), included=new Set(), snippets=new Map();
+    const bindings={onactivate:'click',onmouseover:'mouseenter',onmouseout:'mouseleave',
+        onmousedown:'mousedown',onmouseup:'mouseup',ondblclick:'dblclick',oncontextmenu:'contextmenu'};
+    let root, context;
+    function send(type,value) {
+        window.webkit?.messageHandlers?.panorama.postMessage({type,value});
+        if(type!=='log')console.log(type,value);
+    }
+    function log(...args) {
+        const s=args.join(' ');
+        console.log(s);
+        send('log',s);
+    }
+    const error=e=>log('ERROR',String(e),e?.stack||'');
+    window.addEventListener('error',e=>error(e.error || e.message));
+    window.addEventListener('unhandledrejection',e=>error(e.reason));
+    const team=id=>String(id).startsWith('t:')?'t':'ct';
+    const weapon=id=>String(id).split(':').pop();
+    function inContext(panel,fn,...args) {
+        const previous=context;
+        context=panel;
+        try {return fn(...args);}
+        finally {context=previous;}
+    }
+    function listen(name,fn,panel) {
+        if(!events.has(name))events.set(name,new Set());
+        const entry={fn,panel,context};
+        events.get(name).add(entry);
+        return entry;
+    }
+    function dispatch(name,...args) {
+        for(const e of [...(events.get(name)||[])]) {
+            if(e.panel && e.panel!==args[0])continue;
+            if(e.context?.isConnected===false)continue;
+            inContext(e.context,e.fn,...(e.panel?args.slice(1):args));
+        }
+        if(name==='CSGOShowTeamSelectMenu' && args[0]===false)send('close',state.page);
+        if(name==='Activated')args[0]?.click();
+    }
+    function key(name) {
+        if(keys.has(name))keys.get(name)();
+        else Controls.key(name);
+    }
+    addEventListener('keydown',e=>{
+        if(!e.repeat)key('key_'+({' ':'space',ArrowDown:'down',ArrowUp:'up'}[e.key]||e.key.toLowerCase()));
+    });
+    const localize=(s,p)=>{
+        if(!s)return '';
+        const k=s.slice(1).toLowerCase();
+        const txt=s[0]==='#'?((state.language==='schinese' && schinese[k])||english[k]||s):s;
+        return txt.replace(/\{(?:\w+:)*([\w-]+)\}/g,(_,name)=>{
+            for(let cur=p;cur;cur=cur.GetParent())if(cur.vars[name]!=null)return cur.vars[name];
+            return '';
+        });
+    };
+    function label(p) {
+        const text=localize(p.token,p);
+        p.textContent=text.replace(/<br\s*\/?>/gi,'\n').replace(/<\/?(?:font|b|i|u|span|a)\b[^>]*>/gi,'');
+    }
+    function variable(name,value) {
+        this.vars[name]=value;
+        if(this.token)label(this);
+        for(const p of this.querySelectorAll('p-label'))if(p.token)label(p);
+    }
+    function setImage(src) {
+        const url=Styles.image(src)||Styles.image(this.getAttribute('defaultsrc'));
+        if(!url)return;
+        if(!this.img) {
+            this.img=document.createElement('img');
+            this.img.draggable=false;
+            this.img.alt='';
+            if(this.getAttribute('scaling')?.includes('cover'))this.img.style.objectFit='cover';
+            this.append(this.img);
+        }
+        this.img.src=url;
+    }
+    function bind(name,fn) {
+        if(!bindings[name])return;
+        this.dataset.interactive='';
+        const panel=this.scope||root;
+        this['on'+bindings[name]]=e=>{
+            if(!this.enabled)return;
+            e.stopPropagation();
+            return inContext(panel,fn);
+        };
+    }
+    function create(type,parent,id,attrs={},scope=null) {
+        const p=document.createElement('p-'+type.toLowerCase());
+        p.dataset.panel=type;
+        p.paneltype=type;
+        p.id=id||'';
+        p.scope=scope || p;
+        p.vars={};
+        const data={};
+        const find=id=>p.querySelector('#'+CSS.escape(id));
+        Object.assign(p,{
+            toJSON:()=>({}), Data:()=>data, IsValid:()=>p.isConnected,
+            GetParent:()=>p.parentNode?.dataset?.panel?p.parentNode:null,
+            Children:()=>Array.from(p.children).filter(el=>el.dataset.panel),
+            GetChildCount:()=>p.Children().length, GetChild:i=>p.Children()[i],
+            FindChildTraverse:find, FindChildInLayoutFile:find,
+            FindChild:id=>p.Children().find(el=>el.id===id)||null,
+            FindChildrenWithClassTraverse:c=>Array.from(p.getElementsByClassName(c)),
+            RemoveAndDeleteChildren:()=>p.replaceChildren(),
+            DeleteAsync:delay=>setTimeout(()=>p.remove(),1000*delay),
+            SetParent:el=>el.append(p),
+            AddClass:c=>p.classList.add(c), RemoveClass:c=>p.classList.remove(c),
+            BHasHoverStyle:()=>p.matches(':hover'), BHasClass:c=>p.classList.contains(c), ToggleClass:c=>p.classList.toggle(c),
+            SetHasClass:(c,on)=>p.classList.toggle(c,!!on),
+            TriggerClass(c){p.RemoveClass(c);void p.offsetHeight;p.AddClass(c);},
+            SwitchClass(group,c){if(data[group])p.RemoveClass(data[group]);data[group]=c;if(c)p.AddClass(c);},
+            SetFocus(){p.tabIndex=-1;p.focus({preventScroll:true});},
+            SetSelected(v){p.SetHasClass('Selected',v);},
+            SetPanelEvent:bind,SetImage:setImage,SetDefaultImage(src){p.setAttribute('defaultsrc',src);},
+            SetDialogVariable:variable,SetDialogVariableInt:variable,SetDialogVariableFloat:variable,
+            SetDialogVariableLocString(name,v){variable.call(p,name,localize(v,p));},
+            SetAttributeString:(k,v)=>p.setAttribute(k,v),SetAttributeInt:(k,v)=>p.setAttribute(k,v),
+            GetAttributeString:(k,d)=>p.getAttribute(k)??d,GetAttributeInt:(k,d)=>Number(p.getAttribute(k)??d),
+            RegisterForReadyEvents(){},BReadyForDisplay:()=>p.isConnected,
+            BLoadLayoutSnippet(name) {
+                const snippet=snippets.get(name);
+                if(!snippet) {log('missing snippet',name);return false;}
+                for(const el of snippet.children) {
+                    if(el.tagName==='Panel'&&!el.attributes.length) {
+                        for(const child of el.children)inflate(child,p,p.scope);
+                    } else inflate(el,p,p.scope);
+                }
+                return true;
+            },
+            BLoadLayout(file){load(file,p);return true;}
+        });
+        Object.defineProperties(p,{
+            visible:{get:()=>!p.hidden && getComputedStyle(p).display!=='none',set:v=>{p.hidden=!v;}},
+            enabled:{get:()=>!p.hasAttribute('disabled'),set:v=>p.toggleAttribute('disabled',!v)},
+            text:{get:()=>p.textContent,set:v=>{p.token=String(v);label(p);}},
+            actualuiscale_x:{get:()=>innerHeight/1080},actualuiscale_y:{get:()=>innerHeight/1080},
+            actuallayoutwidth:{get:()=>p.offsetWidth},actuallayoutheight:{get:()=>p.offsetHeight}
+        });
+        parent.append(p);
+        for(const [name,value] of Object.entries(attrs)) {
+            if(name==='style')p.style.cssText=Styles.declarations(value);
+            else if(name==='visible'||name==='enabled')p[name]=value!=='false'&&value!=='0';
+            else if(name.startsWith('on'))bind.call(p,name,new Function(value));
+            else p.setAttribute(name,value);
+        }
+        if(type==='Label')p.text=attrs.text||'';
+        if(type==='Image') {
+            for(const dim of ['width','height'])if(+attrs['texture'+dim]>0)p.style.setProperty('--texture-'+dim,attrs['texture'+dim]+'px');
+            p.SetImage(attrs.src);
+        }
+        if(type==='ItemPreviewPanel')Preview.install(p);
+        return p;
+    }
+    function inflate(node,parent,scope) {
+        const attrs=Object.fromEntries([...node.attributes].map(a=>[a.name,a.value]));
+        const p=create(node.tagName,parent,attrs.id,attrs,scope);
+        for(const child of node.children)inflate(child,p,p.scope);
+        return p;
+    }
+    const relative=file=>file.replace(/^file:\/\/\{resources\}\//,'').toLowerCase();
+    function script(file) {
+        if(included.has(file))return;
+        const source=PanoramaSource[file];
+        if(!source)throw Error('Missing script '+file);
+        included.add(file);
+        const tag=document.createElement('script');
+        tag.textContent=source+'\n//# sourceURL='+file;
+        document.head.append(tag);
+    }
+    function load(file,parent) {
+        file=relative(file);
+        const xml=new DOMParser().parseFromString(PanoramaSource[file],'application/xml');
+        if(xml.querySelector('parsererror'))throw Error(file+' '+xml.querySelector('parsererror').textContent);
+        for(const style of xml.querySelectorAll('styles > include'))Styles.include(relative(style.getAttribute('src')));
+        for(const s of xml.querySelectorAll('snippets > snippet'))snippets.set(s.getAttribute('name'),s);
+        const node=xml.documentElement.lastElementChild;
+        const p=inflate(node,parent,null);
+        p.scope=p;
+        if(!root)root=p;
+        Controls.attach(p);
+        inContext(p,()=>{
+            // Shared libraries are global in the client before a layout's init IIFE runs.
+            const files=[...xml.querySelectorAll('scripts > include')].map(js=>relative(js.getAttribute('src')));
+            files.filter(path=>path.startsWith('scripts/common/')).forEach(script);
+            files.forEach(script);
+            if(node.hasAttribute('onload'))new Function(node.getAttribute('onload'))();
+        });
+        log('layout',file,'scripts',included.size);
+        return p;
+    }
+    function resize(){
+        document.body.style.width=innerWidth*1080/innerHeight+'px';
+        document.body.style.height='1080px';
+        document.body.style.transform='scale('+innerHeight/1080+')';
+    }
+    function open() {
+        resize();addEventListener('resize',resize);
+        const p=load('layout/'+state.page+'.xml',document.body);
+        context=p;
+        Controls.open(p);
+        let pending=false;
+        new MutationObserver(()=>{
+            if(!pending)requestAnimationFrame(()=>{pending=false;Styles.layout();});
+            pending=true;
+        }).observe(p,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+        Styles.layout();
+        send('ready',state.page);
+    }
+    const $=selector=>(context||root).querySelector(selector);
+    window.$=Object.assign($,{
+        FindChildInContext:$,GetContextPanel:()=>context||root,CreatePanel:create,Localize:localize,
+        Msg:log,Warning:log,DispatchEvent:dispatch,
+        RegisterForUnhandledEvent:listen,RegisterEventHandler:(n,p,fn)=>listen(n,fn,p),
+        UnregisterForUnhandledEvent:(n,h)=>events.get(n)?.delete(h),
+        UnregisterEventHandler:(n,p,h)=>events.get(n)?.delete(h),
+        RegisterKeyBind:(p,name,fn)=>keys.set(name,fn),
+        Schedule:(s,fn)=>setTimeout(inContext.bind(null,context,fn),s*1000),
+        CancelScheduled:clearTimeout.bind(window),Language:()=>state.language||'english'
+    });
+    return {state,team,weapon,log,error,send,open,key,load};
+})();
