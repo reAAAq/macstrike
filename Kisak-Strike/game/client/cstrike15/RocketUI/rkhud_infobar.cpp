@@ -174,7 +174,7 @@ static int UpdateInfoFromPlayer( C_CSPlayer &pPlayer, Rml::DataModelHandle model
     next.hp = pPlayer.GetHealth();
     next.armor = pPlayer.ArmorValue();
     next.defuser = pPlayer.HasDefuser();
-    next.hasHelmet = pPlayer.HasHelmet();
+    next.hasHelmet = next.armor > 0 && pPlayer.HasHelmet();
     next.heavyArmor = pPlayer.HasHeavyArmor();
     const int maxHp = MAX( 1, pPlayer.GetMaxHealth() );
     next.hpPercent = clamp( 100 * next.hp / maxHp, 0, 100 );
