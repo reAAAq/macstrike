@@ -29,6 +29,11 @@
 	#include "cs_player.h"
 	#include "items.h"
 	#include "cs_gamestats.h"
+	#include "hegrenade_projectile.h"
+	#include "smokegrenade_projectile.h"
+	#include "flashbang_projectile.h"
+	#include "decoy_projectile.h"
+	#include "molotov_projectile.h"
 
 #endif
 
@@ -523,6 +528,54 @@ void CBaseCSGrenade::ItemPostFrame()
 
 #else
 
+	// Retain the launch, not the inventory entity. The latter is normally
+	// removed as soon as a player throws their last grenade of that type.
+	static class CLastGrenadeThrow : public CAutoGameSystem
+	{
+	public:
+		CLastGrenadeThrow() : CAutoGameSystem( "LastGrenadeThrow" ), type( WEAPON_NONE ) {}
+		void LevelShutdownPreEntity() OVERRIDE { type = WEAPON_NONE; thrower = NULL; }
+
+		CSWeaponID type;
+		CHandle< CBasePlayer > thrower;
+		Vector origin, velocity;
+		AngularImpulse spin;
+	} s_LastThrow;
+
+	CON_COMMAND_F( sv_rethrow_last_grenade, "Recreate the last grenade launch on this server.", FCVAR_CHEAT )
+	{
+		if ( !UTIL_IsCommandIssuedByServerAdmin() )
+			return;
+
+		const CLastGrenadeThrow &last = s_LastThrow;
+		CBasePlayer *owner = last.thrower.Get();
+		const CCSWeaponInfo *info = GetWeaponInfo( last.type );
+		if ( !owner || !info )
+			return;
+
+		switch ( last.type )
+		{
+		case WEAPON_HEGRENADE:
+			CHEGrenadeProjectile::Create( last.origin, vec3_angle, last.velocity, last.spin, owner, *info, 3.0f );
+			break;
+		case WEAPON_FLASHBANG:
+			CFlashbangProjectile::Create( last.origin, vec3_angle, last.velocity, last.spin, owner, *info );
+			break;
+		case WEAPON_SMOKEGRENADE:
+			CSmokeGrenadeProjectile::Create( last.origin, vec3_angle, last.velocity, last.spin, owner, *info );
+			break;
+		case WEAPON_DECOY:
+			CDecoyProjectile::Create( last.origin, vec3_angle, last.velocity, last.spin, owner, *info );
+			break;
+		case WEAPON_MOLOTOV:
+		case WEAPON_INCGRENADE:
+			CMolotovProjectile::Create( last.origin, vec3_angle, last.velocity, last.spin, owner, *info );
+			break;
+		default:
+			break;
+		}
+	}
+
 	BEGIN_DATADESC( CBaseCSGrenade )
 		DEFINE_FIELD( m_bRedraw, FIELD_BOOLEAN ),
 		DEFINE_FIELD( m_bIsHeldByPlayer, FIELD_BOOLEAN ),
@@ -618,7 +671,12 @@ void CBaseCSGrenade::ItemPostFrame()
 
 		Vector vecThrow = vForward * flVel + (pPlayer->GetAbsVelocity() * 1.25);
 
-		EmitGrenade( vecSrc, vec3_angle, vecThrow, AngularImpulse(600,random->RandomInt(-1200,1200),0), pPlayer, GetCSWpnData() );
+		s_LastThrow.type = GetCSWeaponID();
+		s_LastThrow.thrower = pPlayer;
+		s_LastThrow.origin = vecSrc;
+		s_LastThrow.velocity = vecThrow;
+		s_LastThrow.spin = AngularImpulse( 600, random->RandomInt( -1200, 1200 ), 0 );
+		EmitGrenade( vecSrc, vec3_angle, vecThrow, s_LastThrow.spin, pPlayer, GetCSWpnData() );
 
 		m_bHasEmittedProjectile = true; // Flag the grenade weapon as having emitted a projectile. The 'grenade' is now flying away from the player, so we don't want to drop *this* grenade on death (that'll make a duplicate)
 
