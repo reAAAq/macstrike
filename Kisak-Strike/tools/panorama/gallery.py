@@ -1,4 +1,4 @@
-"""Collect the original UI snapshots from one complete --source client run."""
+"""Collect snapshots from a --source client run and optionally compare an older run."""
 import argparse
 from pathlib import Path
 from shutil import copy2
@@ -6,30 +6,48 @@ from shutil import copy2
 
 SCREENS = (
     ("source_mainmenu.png", "主菜单", "新闻、离线提示和 CT 人物预览"),
+    ("source_news.png", "离线新闻", "读取本地缓存，按 Esc 关闭"),
     ("source_quit.png", "退出确认", "取消后返回首页"),
-    ("source_settings.png", "设置", "部分本地选项已接入引擎"),
+    ("source_settings.png", "游戏设置", "HUD 比例、颜色和队伍计分板"),
+    ("source_audio.png", "音频设置", "音量百分比与音乐滑块"),
+    ("source_keyboard.png", "键盘和鼠标", "显示当前绑定，未绑定项显示横线"),
     ("source_play.png", "开始游戏", "选择休闲模式和 Mirage"),
-    ("source_loadingscreen.png", "加载地图", "等待继续进入选队"),
+    ("source_loadingscreen.png", "加载地图", "地图概览、模式说明和游戏提示"),
     ("source_teamselectmenu.png", "选择阵营", "双方人物预览与队伍信息"),
-    ("source_buymenu.png", "购买菜单", "CT 分类轮盘"),
-    ("source_rifles.png", "步枪", "选择第一项 AUG"),
-    ("legacy_purchase.jpg", "购买后", "游戏内第一人称视角与 HUD"),
+    ("source_budget.png", "余额不足", "只有 $800，选择 AUG 时显示差额"),
+    ("source_buymenu.png", "购买菜单", "重开回合后持有 $16000"),
+    ("source_rifles.png", "步枪", "CT 步枪分类和价格"),
+    ("source_details.png", "武器预览", "选中 AUG，查看弹药和武器数据"),
+    ("legacy_purchase.jpg", "购买后", "第一人称视角和顶部计分板"),
+    ("legacy_compact.jpg", "紧凑 HUD", "缩放到 0.70，队伍人数移到底部"),
     ("source_return.png", "回到主菜单", "断开本地对局后重新加载首页"),
 )
 
 
-def collect(source, output):
-    for filename, _, _ in SCREENS:
+def collect(source, output, before=None):
+    screens = [screen for screen in SCREENS if screen[0] != "source_news.png"
+               or (source / screen[0]).is_file()]
+    for filename, _, _ in screens:
         if not (source / filename).is_file():
             raise FileNotFoundError(source / filename)
     output.mkdir(parents=True, exist_ok=True)
     sections = []
-    for index, (filename, title, caption) in enumerate(SCREENS, 1):
+    count = 0
+    for index, (filename, title, caption) in enumerate(screens, 1):
         copy2(source / filename, output / filename)
+        switch = ""
+        if before and (before / filename).is_file():
+            count += 1
+            copy2(before / filename, output / ("before_" + filename))
+            switch = (f'<button type="button" data-file="{filename}" aria-pressed="false" '
+                      f'aria-label="{title}，切换修改前后画面">看修改前</button>')
         sections.append(
-            f'<figure><a href="{filename}"><img loading="lazy" src="{filename}" '
-            f'alt="{title}"></a><figcaption><b>{index:02}　{title}</b>　{caption}</figcaption></figure>'
+            f'<figure><a href="{filename}"><img loading="lazy" src="{filename}" alt="{title}"></a>'
+            f'<figcaption><div><b>{index:02}　{title}</b>　{caption}</div>{switch}</figcaption></figure>'
         )
+    intro = f"共 {len(screens)} 张实机截图，点击可查看原图。"
+    if count:
+        intro += f"其中 {count} 组可切换到本机修改前的截图。两次对局的角色姿势和计时可能不同。"
     (output / "index.html").write_text("""<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -37,19 +55,37 @@ def collect(source, output):
 <style>
 body{background:#111519;color:#f2f4f6;margin:4vw auto;padding:0 4vw;max-width:1400px;
      font:16px/1.6 system-ui,sans-serif}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,450px),1fr));gap:24px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:24px}
 figure{margin:0;background:#1c2229;border-radius:8px;overflow:hidden}
 figure:first-child{grid-column:1/-1} img{width:100%;display:block;aspect-ratio:8/5}
-p,figcaption{color:#bac4ca} figcaption{padding:12px 16px} b{color:#fff}
+p,figcaption{color:#bac4ca} figcaption{padding:12px 16px;display:flex;align-items:center;
+    justify-content:space-between;gap:1em} b{color:#fff}
+button{cursor:pointer;white-space:nowrap;background:#263e54;color:#d6ebff;font:inherit;
+    padding:5px 12px;border:1px solid #516e8b;border-radius:5px}
+button[aria-pressed=true]{background:#594424;color:#ffe5b7;border-color:#af9149}
+button:focus-visible,button:hover{outline:2px solid #d6ebff}
 </style>
 <h1>CS:GO Legacy · 本地界面实测</h1>
-<p>离线对局 · Mirage · 点击截图查看原图。菜单来自游戏窗口中的 WebKit 视图，购买后画面由游戏引擎截取。</p>
-<main>""" + "\n".join(sections) + "</main></html>\n", encoding="utf-8")
+<p>离线对局 · Mirage · 菜单来自游戏窗口中的 WebKit 视图，购买后画面由游戏引擎截取。</p>
+<p>""" + intro + "</p><main>" + "\n".join(sections) + """</main>
+<script>
+for (const button of document.querySelectorAll('button')) {
+    button.onclick = () => {
+        const showOld = button.getAttribute('aria-pressed') === 'false';
+        const link = button.closest('figure').querySelector('a');
+        link.href = link.firstElementChild.src = (showOld ? 'before_' : '') + button.dataset.file;
+        button.textContent = showOld ? '看修改后' : '看修改前';
+        button.setAttribute('aria-pressed', String(showOld));
+    };
+}
+</script></html>
+""", encoding="utf-8")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--before", type=Path, help="A previous capture directory with matching filenames")
     args = parser.parse_args()
-    collect(args.source, args.output)
+    collect(args.source, args.output, args.before)
