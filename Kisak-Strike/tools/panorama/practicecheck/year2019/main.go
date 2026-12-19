@@ -24,7 +24,7 @@ func require(ok bool, format string, args ...any) {
 }
 
 func main() {
-	require(len(os.Args) == 3, "usage: year2019 economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
+	require(len(os.Args) == 3, "usage: year2019 defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
 	mode, path := os.Args[1], os.Args[2]
 	f, err := os.Open(path)
 	require(err == nil, "open demo: %v", err)
@@ -35,6 +35,7 @@ func main() {
 	require(err == nil && header.MapName == "de_dust2", "expected Dust II, got %q (%v)", header.MapName, err)
 
 	tick := func() int { return p.GameState().IngameTick() }
+	var plant, defuse, finish int
 	var smoke []events.SmokeStart
 	he, fires, landings := 0, 0, 0
 	airDuck, airborne, standing := false, false, false
@@ -97,6 +98,18 @@ func main() {
 				if botStarted[pl.UserID] && pl.Health() == 90 {
 					botHeals++
 					delete(botStarted, pl.UserID)
+				}
+				continue
+			}
+			if mode == "defuse" {
+				if pl.IsPlanting && plant == 0 {
+					plant = tick()
+				}
+				if pl.IsDefusing && defuse == 0 {
+					defuse = tick()
+				}
+				if defuse != 0 && !pl.IsDefusing && finish == 0 {
+					finish = tick()
 				}
 				continue
 			}
@@ -186,6 +199,10 @@ func main() {
 	})
 	require(p.ParseToEnd() == nil, "incomplete demo")
 	switch mode {
+	case "defuse":
+		elapsed := float64(finish-defuse) / p.TickRate()
+		fmt.Printf("plant tick %d, defuse tick %d, kit %.3fs\n", plant, defuse, elapsed)
+		require(plant > 0 && defuse > plant && math.Abs(elapsed-5) < .15, "expected a plant and a five second defuse")
 	case "restore":
 		log, err := os.ReadFile(filepath.Join(filepath.Dir(path), "server.log"))
 		require(err == nil, "server log: %v", err)

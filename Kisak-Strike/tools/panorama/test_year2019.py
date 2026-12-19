@@ -1,13 +1,16 @@
 """Record a local 2019 rules scenario and verify its demo with demoinfocs."""
 import argparse
+import io
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import shutil
 import subprocess
 import tempfile
 import time
+import wave
 
 from test_client import isolated_game, run
 
@@ -45,8 +48,12 @@ class Scenario:
                  if self.deathmatch else "mp_startmoney 16000")
         send("sv_cheats 1; bot_stop 1; mp_ignore_round_win_conditions 1; mp_warmup_end; "
              "mp_buy_anywhere 1; mp_freezetime 0; mp_buytime 90; " + setup, .75)
+        if self.name == "defuse":
+            send("mp_autoteambalance 0; mp_limitteams 0; mp_give_player_c4 0; "
+                 "mp_respawn_on_death_ct 1; mp_respawn_on_death_t 1; mp_respawn_immunitytime 0; "
+                 "mp_round_restart_delay 8; sv_spawn_afk_bomb_drop_time 100")
         send("rocket_continue", .8)
-        send("jointeam 3", 1.5)
+        send("jointeam 2" if self.name == "defuse" else "jointeam 3", 1.5)
         send("mp_restartgame 1", 3)
         ready(9)
         send("record trace", .7)
@@ -59,6 +66,25 @@ class Scenario:
             reply = send("disconnect", 2)
             if not all(key in reply for key in ("NetChannel", "count #1", "bytes #1", "time #1")):
                 raise RuntimeError("Missing server channel summary")
+
+    def defuse(self, send):
+        send("developer 1; log on; sv_logecho 1; sv_soundemitter_trace 0")
+        send("setang 0 0 0")
+        send("setpos -1450 2750 340", 2)
+        send("setpos -1450 2750 150", 1)
+        send("mp_give_player_c4 1; give weapon_c4")
+        send("slot5", 1.3)
+        send("jpeg before 90")
+        send("+attack", 5)
+        send("-attack")
+        send("jpeg planted 90")
+        send("jointeam 3", 3.5)
+        send("setpos -1450 2750 150", 1)
+        send("setang 89 0 0; give item_defuser")
+        send("jpeg ct 90")
+        send("mp_ignore_round_win_conditions 0")
+        send("+use", 9)
+        send("-use; sv_soundemitter_trace -1")
 
     def grenades(self, send):
         for item in ("vest", "smokegrenade", "smokegrenade", "flashbang",
@@ -224,11 +250,31 @@ def economy(source, output, rate, restore):
             os.close(slave)
 
 
+def verify_defuse(source, out):
+    from assets import Archive
+    log = (out / "console.log").read_text(errors="replace")
+    for event in ("'Player.FallDamage'", '"Planted_The_Bomb"', '"Begin_Bomb_Defuse_With_Kit"', '"Defused_The_Bomb"'):
+        if log.count(event) != 1:
+            raise RuntimeError(f"Missing or duplicate {event}")
+    calls = re.findall(r"\(cl\) ([\d.]+) EmitSound:  'Event\.(BombDefused\w*|CTWin)' emitted as '\+([^']+)'", log)
+    if len(calls) != 2 or not calls[0][1].startswith("BombDefused") or calls[1][1] != "CTWin":
+        raise RuntimeError(f"Unexpected announcement order {calls}")
+    start, cue, filename = calls[0]
+    data = Archive(source / "csgo").read("sound/" + filename.replace("\\", "/").lower())
+    with wave.open(io.BytesIO(data)) as wav:
+        duration = wav.getnframes() / wav.getframerate()
+    pause = float(calls[1][0]) - float(start) - duration
+    print(f"{filename} {duration:.3f}s, pause before CTWin {pause:.3f}s")
+    expected = .3 if cue == "BombDefused" else .7
+    if not expected - .02 <= pause <= expected + .25:
+        raise RuntimeError("Unexpected pause before CTWin")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
+    parser.add_argument("case", choices=["defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     out = args.output.resolve()
@@ -244,4 +290,6 @@ if __name__ == "__main__":
             economy(source, out, args.rate, args.case == "restore")
         else:
             run(source, out, scenario=Scenario(args.case, args.rate))
+        if args.case == "defuse":
+            verify_defuse(source, out)
         subprocess.run([checker, args.case, out / "trace.dem"], check=True)
