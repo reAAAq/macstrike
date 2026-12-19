@@ -13,7 +13,7 @@ namespace SourcePanorama
         float cycleTime, armorRatio;
     };
     struct Setting { const char *name; float value, defaultValue; };
-    struct KeyBinding { const char *action; char key[32]; };
+    struct KeyBinding { const char *action; char key[32], joystick[32]; };
     struct State
     {
         Page page;

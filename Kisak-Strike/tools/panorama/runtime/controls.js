@@ -47,17 +47,18 @@ const Controls = {
     },
     updateBindings(keys) {
         Host.state.keyBindings=keys;
-        const rows=document.querySelectorAll('p-csgosettingskeybinder');
-        for(const row of rows)row.OnShow();
+        for(const row of document.querySelectorAll('p-csgosettingskeybinder'))row.OnShow();
+        const rows=document.querySelectorAll('#KeybdMouseSettings p-csgosettingskeybinder');
         Host.log('keyboard',Array.from(rows).filter(p=>p.FindChildTraverse('value').text!=='—').length,'of',rows.length);
     },
     keyBinder(p,attrs) {
+        const action=(p.scope.id==='ControllerSettings'?'pad:':'')+attrs.bind;
         p.BLoadLayout('layout/settings/settings_keybinder.xml');
         p.FindChildTraverse('title').text=attrs.text||'';
         p.FindChildTraverse('clearkeybinding').visible=false;
         p.AddClass('CannotEdit');
         p.OnShow=()=>{
-            const key=Host.state.keyBindings?.[attrs.bind];
+            const key=Host.state.keyBindings?.[action];
             p.FindChildTraverse('value').text=key && key!=='-'?key.toUpperCase():'—';
         };
         p.OnShow();
@@ -86,7 +87,7 @@ const Controls = {
         p.enabled=false;
     },
     setting(p,attrs) {
-        const key=attrs.convar;
+        const key=p.id==='VoiceEnable'?'voice_enable':attrs.convar;
         const value=Host.state.settings?.[key];
         // The settings script visits every row, including unsupported cvars.
         p.RestoreCVarDefault=()=>{};

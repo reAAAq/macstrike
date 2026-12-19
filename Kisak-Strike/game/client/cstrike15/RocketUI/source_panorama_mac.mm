@@ -184,8 +184,11 @@ void SourcePanorama::UpdateBindings(const KeyBinding *bindings, int count)
     if (!surface || active != Home) return;
     @autoreleasepool {
         NSMutableDictionary *keys = [NSMutableDictionary dictionary];
-        for (int i=0; i<count; ++i)
-            keys[String(bindings[i].action)] = String(bindings[i].key);
+        for (int i=0; i<count; ++i) {
+            NSString *action = String(bindings[i].action);
+            keys[action] = String(bindings[i].key);
+            keys[[@"pad:" stringByAppendingString:action]] = String(bindings[i].joystick);
+        }
         NSData *payload = [NSJSONSerialization dataWithJSONObject:keys options:0 error:nil];
         NSString *json = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
         [surface evaluateJavaScript:[NSString stringWithFormat:@"Controls.updateBindings(%@)",json]

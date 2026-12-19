@@ -21,6 +21,13 @@ struct SettingRange { const char *name; float low, high; };
 static const SettingRange options[] = {
     { "sensitivity", .05f, 8 }, { "zoom_sensitivity_ratio_mouse", .1f, 1.5f },
     { "m_rawinput", 0, 1 }, { "option_duck_method", 0, 1 }, { "option_speed_method", 0, 1 },
+    { "m_pitch", -.022f, .022f }, { "m_customaccel", 0, 3 },
+    { "voice_enable", 0, 1 }, { "voice_positional", 0, 1 }, { "voice_caster_scale", 0, 1 },
+    { "snd_musicvolume_multiplier_inoverlay", 0, 1 }, { "snd_mute_mvp_music_live_players", 0, 1 },
+    { "snd_dzmusic_volume", 0, .6f },
+    { "joystick_force_disabled_set_from_options", 0, 1 }, { "joy_inverty", 0, 1 },
+    { "joy_movement_stick", 0, 2 }, { "joy_yawsensitivity", -3.5f, -.1f },
+    { "joy_pitchsensitivity", -3.5f, -.1f }, { "zoom_sensitivity_ratio_joystick", .1f, 1 },
     { "volume", 0, 1 }, { "voice_scale", 0, 1 }, { "snd_menumusic_volume", 0, 1 },
     { "snd_roundstart_volume", 0, 1 }, { "snd_roundend_volume", 0, 1 }, { "snd_mvp_volume", 0, 1 },
     { "snd_mapobjective_volume", 0, 1 }, { "snd_tensecondwarning_volume", 0, 1 },
@@ -52,7 +59,7 @@ static void Binding( const char *command, char (&out)[32] )
     V_strncpy( out, key ? key : "-", sizeof( out ) );
 }
 
-// Query only the actions shown in the keyboard settings. Never send the
+// Query only the actions shown in keyboard and controller settings. Never send the
 // contents of a config file or arbitrary command bindings to the view.
 static void ReadKeyboardSettings()
 {
@@ -65,7 +72,9 @@ static void ReadKeyboardSettings()
         "slot12", "slot13", "+spray_menu", "+showscores", "+cl_show_team_equipment",
         "callvote", "teammenu", "toggleconsole", "player_ping", "radio", "radio1",
         "radio2", "radio3", "messagemode2", "messagemode", "+voicerecord",
-        "clutch_mode_toggle", "+radialradio", "+radialradio2", "+radialradio3"
+        "clutch_mode_toggle", "+radialradio", "+radialradio2", "+radialradio3",
+        "invnextnongrenade", "invnextitem", "togglescores", "+lookspin",
+        "gamepadslot2", "gamepadslot3", "gamepadslot4", "gamepadslot5", "gamepadslot6"
     };
     KeyBinding keys[ARRAYSIZE( actions )];
     int count = 0;
@@ -73,7 +82,10 @@ static void ReadKeyboardSettings()
     {
         auto &entry = keys[count++];
         entry.action = action;
-        Binding( action, entry.key );
+        const char *key = engine->Key_LookupBindingEx( action, -1, 0, BINDINGLOOKUP_KEYBOARD_ONLY );
+        V_strncpy( entry.key, key ? key : "-", sizeof( entry.key ) );
+        const char *pad = engine->Key_LookupBindingEx( action, -1, 0, BINDINGLOOKUP_JOYSTICK_ONLY );
+        V_strncpy( entry.joystick, pad ? pad : "-", sizeof( entry.joystick ) );
     }
     UpdateBindings( keys, count );
 }
@@ -246,6 +258,8 @@ void Frame()
             {
                 if( !V_strcmp( a.value, opt.name ) && a.number >= opt.low && a.number <= opt.high )
                 {
+                    if( !V_strcmp( opt.name, "m_pitch" ) && fabsf( a.number ) != .022f ) return;
+                    if( !V_strcmp( opt.name, "m_customaccel" ) && a.number != 0 && a.number != 3 ) return;
                     if( auto *v = cvar->FindVar( opt.name ) ) v->SetValue( a.number );
                     return;
                 }
