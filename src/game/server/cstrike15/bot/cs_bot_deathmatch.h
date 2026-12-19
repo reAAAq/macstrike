@@ -1,5 +1,4 @@
-// Text KV3 subset used by the shipped Deathmatch healing sequence.
-// Other decisions continue through CCSBot's native states.
+// Text KV3 subset used by the classic deathmatch decision tree and skill presets.
 #pragma once
 
 #include "filesystem.h"
@@ -20,7 +19,7 @@ public:
 			return false;
 
 		CUtlBuffer buffer( 0, 0, CUtlBuffer::TEXT_BUFFER );
-		if ( !filesystem->ReadFile( path, "GAME", buffer ) || !buffer.TellPut() )
+		if ( filesystem->Size( path, "GAME" ) > 256 * 1024 || !filesystem->ReadFile( path, "GAME", buffer ) || !buffer.TellPut() )
 			return false;
 		buffer.PutChar( 0 );
 		m_cursor = (const char *)buffer.Base();
@@ -36,7 +35,7 @@ public:
 
 private:
 	// Use the engine's quoted-string and line-comment tokenizer. Only the
-	// object, array-of-objects and scalar forms in the bot files are supported.
+	// objects, nested arrays and scalars in the bot files are supported.
 	bool Next()
 	{
 		bool overflow = false;
@@ -50,6 +49,7 @@ private:
 		if ( depth > 32 )
 			return false;
 
+		int index = 0;
 		while ( Next() )
 		{
 			if ( Is( array ? "]" : "}" ) )
@@ -57,8 +57,10 @@ private:
 			if ( Is( "," ) )
 				continue;
 
-			char key[128] = "entry";
-			if ( !array )
+			char key[128];
+			if ( array )
+				V_snprintf( key, sizeof( key ), "%d", index++ );
+			else
 			{
 				if ( V_strlen( m_token ) >= sizeof( key ) || V_strstr( m_token, "/" ) )
 					return false;
@@ -74,7 +76,7 @@ private:
 				if ( !Read( child, Is( "[" ), depth + 1 ) )
 					return false;
 			}
-			else if ( array || Is( "]" ) || Is( "}" ) )
+			else if ( Is( "=" ) || Is( "]" ) || Is( "}" ) )
 				return false;
 			else
 				parent->SetString( key, m_token );
