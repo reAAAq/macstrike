@@ -7,6 +7,7 @@
 #include "c_playerresource.h"
 #include "c_cs_playerresource.h"
 #include "legacy_ui.h"
+#include "gametypes/igametypes.h"
 
 #include <tier0/valve_minmax_off.h> // included to fix an error with min/max and rocketui
 #include <c_team.h>
@@ -14,6 +15,7 @@
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
 
 DECLARE_HUDELEMENT( RkHudScoreboard );
+extern IGameTypes *g_pGameTypes;
 
 // Struct layout for data-binding model.
 static LegacyUI::Overlay board, match;
@@ -27,7 +29,8 @@ struct PlayerEntry
     Rml::String name;
     int teamnum;
 
-    bool dead, local;
+    bool dead, local, bot;
+    int mvps, equipment;
     Rml::String balance;
     int score;
     int cash;
@@ -36,8 +39,16 @@ struct PlayerEntry
     int assists;
     int ping;
 };
+struct RoundColumn
+{
+    int number;
+    bool ct, t, current, half;
+};
+
 struct ScoreboardData
 {
+    Rml::String mode, timer, server, ctAlive, tAlive, modeIcon;
+    Rml::Vector<RoundColumn> rounds;
     Rml::String mapName, result;
     Rml::String ctLossBonus, tLossBonus;
     int victor;
@@ -115,6 +126,9 @@ static void LoadRkScoreboard()
         playerentry_handle.RegisterMember("assists", &PlayerEntry::assists);
         playerentry_handle.RegisterMember("dead", &PlayerEntry::dead);
         playerentry_handle.RegisterMember("local", &PlayerEntry::local);
+        playerentry_handle.RegisterMember("bot", &PlayerEntry::bot);
+        playerentry_handle.RegisterMember("mvps", &PlayerEntry::mvps);
+        playerentry_handle.RegisterMember("equipment", &PlayerEntry::equipment);
         playerentry_handle.RegisterMember("balance", &PlayerEntry::balance);
         playerentry_handle.RegisterMember("score", &PlayerEntry::score);
         playerentry_handle.RegisterMember("ping", &PlayerEntry::ping);
@@ -122,6 +136,23 @@ static void LoadRkScoreboard()
 
     // Register Array-type of PlayerEntry
     constructor.RegisterArray<Rml::Vector<PlayerEntry>>();
+
+    if( auto column = constructor.RegisterStruct<RoundColumn>() )
+    {
+        column.RegisterMember( "number", &RoundColumn::number );
+        column.RegisterMember( "ct", &RoundColumn::ct );
+        column.RegisterMember( "t", &RoundColumn::t );
+        column.RegisterMember( "current", &RoundColumn::current );
+        column.RegisterMember( "half", &RoundColumn::half );
+    }
+    constructor.RegisterArray<Rml::Vector<RoundColumn>>();
+    constructor.Bind( "rounds", &scoreboardData.rounds );
+    constructor.Bind( "mode", &scoreboardData.mode );
+    constructor.Bind( "mode_icon", &scoreboardData.modeIcon );
+    constructor.Bind( "timer", &scoreboardData.timer );
+    constructor.Bind( "server_name", &scoreboardData.server );
+    constructor.Bind( "ct_alive", &scoreboardData.ctAlive );
+    constructor.Bind( "t_alive", &scoreboardData.tAlive );
 
     // Bind the two PlayerEntry arrays of players
     constructor.Bind("victor", &scoreboardData.victor);
@@ -196,6 +227,67 @@ void RkHudScoreboard::LevelShutdown()
     UnloadRkScoreboard();
 }
 
+static Rml::String AliveLabel( const char *side, const Rml::Vector<PlayerEntry> &players )
+{
+    const int alive = std::count_if( players.begin(), players.end(), []( const PlayerEntry &p ) { return !p.dead; } );
+    const Rml::String prefix = Rml::String( "{d:" ) + side;
+    const Rml::String token = Rml::String( "#Scoreboard_Players_" ) + side;
+    Rml::String label = LegacyUI::Localized( token.c_str(), "" );
+    auto fill = [&]( const Rml::String &key, int n ) {
+        auto index = label.find( key );
+        if( index != Rml::String::npos ) label.replace( index, key.size(), std::to_string( n ) );
+    };
+    fill( prefix + "_alive}", alive );
+    fill( prefix + "_total}", (int)players.size() );
+    return label.empty() ? std::to_string( alive ) + "/" + std::to_string( players.size() ) : label;
+}
+
+static void UpdateMatchInfo( Rml::DataModelHandle model )
+{
+    auto *rules = CSGameRules();
+    if( !rules ) return;
+    auto set = [&]( const char *key, Rml::String &field, const Rml::String &value ) {
+        if( field == value ) return;
+        field = value;
+        model.DirtyVariable( key );
+    };
+    const char *icon = "casual";
+    if( rules->IsPlayingGunGameDeathmatch() ) icon = "deathmatch";
+    else if( rules->IsPlayingGunGameProgressive() ) icon = "gungameprogressive";
+    else if( rules->IsPlayingGunGameTRBomb() ) icon = "gungametrbomb";
+    else if( rules->IsPlayingAnyCompetitiveStrictRuleset() )
+        icon = g_pGameTypes && g_pGameTypes->GetCurrentGameMode() == 2 ? "scrimcomp2v2" : "competitive";
+    const char *id = g_pGameTypes ? g_pGameTypes->GetCurrentGameModeNameID() : nullptr;
+    const Rml::String fallback = Rml::String( "#SFUI_GameMode_" ) + icon;
+    set( "mode", scoreboardData.mode, LegacyUI::Localized( id && *id ? id : fallback.c_str(), icon ) );
+    set( "mode_icon", scoreboardData.modeIcon, Rml::String( icon ) + ".tga" );
+    static ConVarRef host( "hostname", true );
+    set( "server_name", scoreboardData.server, host.IsValid() ? host.GetString() : "" );
+    set( "ct_alive", scoreboardData.ctAlive, AliveLabel( "CT", scoreboardData.ctPlayers ) );
+    set( "t_alive", scoreboardData.tAlive, AliveLabel( "TERRORIST", scoreboardData.tPlayers ) );
+    const float left = rules->IsFreezePeriod() ? rules->GetRoundStartTime() - gpGlobals->curtime : rules->GetRoundRemainingTime();
+    const int seconds = MAX( 0, (int)ceil( left ) );
+    char time[32];
+    V_snprintf( time, sizeof(time), "%d:%02d", seconds/60, seconds%60 );
+    set( "timer", scoreboardData.timer, time );
+
+    // Keep the current round visible during overtime and on extended local matches.
+    static ConVarRef limit( "mp_maxrounds" );
+    const int played = rules->GetTotalRoundsPlayed();
+    const int count = rules->IsPlayingClassic() ? clamp( MAX( played, limit.GetInt() ), 0, 30 ) : 0;
+    scoreboardData.rounds.clear();
+    const int first = MAX( 0, played + (matchEnded ? 0 : 1) - count );
+    for( int i = first; i < first + count; ++i )
+    {
+        const int win = i < rules->m_iMatchStats_RoundResults.Count() ? rules->m_iMatchStats_RoundResults[i] : RoundResult::UNKNOWN;
+        scoreboardData.rounds.push_back( {i+1,
+            win >= RoundResult::CT_WIN_ELIMINATION && win <= RoundResult::CT_WIN_TIME,
+            win >= RoundResult::T_WIN_ELIMINATION && win <= RoundResult::T_WIN_TIME,
+            !matchEnded && i == played, i+1 == limit.GetInt()/2 && rules->IsPlayingAnyCompetitiveStrictRuleset()} );
+    }
+    model.DirtyVariable( "rounds" );
+}
+
 void RkHudScoreboard::Update()
 {
     C_CS_PlayerResource *gr = GetCSResources();
@@ -232,11 +324,14 @@ void RkHudScoreboard::Update()
         row.teamnum = team;
         row.dead = !gr->IsAlive( i );
         row.local = i == local->entindex();
-        row.name = Rml::String( gr->IsFakePlayer( i ) ? "BOT " : "" ) + gr->GetPlayerName( i );
+        row.bot = gr->IsFakePlayer( i );
+        row.name = gr->GetPlayerName( i );
+        row.mvps = gr->GetNumMVPs( i );
         row.balance = " ";
         C_CSPlayer *player = ToCSPlayer( UTIL_PlayerByIndex( i ) );
         if( player && team == local->GetTeamNumber() )
         {
+            if( !row.dead ) row.equipment = gr->HasC4( i ) ? 1 : gr->HasDefuser( i ) ? 2 : 0;
             row.cash = player->GetAccount();
             row.balance = "$" + std::to_string( row.cash );
         }
@@ -252,6 +347,7 @@ void RkHudScoreboard::Update()
         std::sort( team->begin(), team->end(), []( const PlayerEntry &a, const PlayerEntry &b ) {
             return a.score != b.score ? a.score > b.score : a.entid < b.entid;
         } );
+    UpdateMatchInfo( m_dataModel );
     m_dataModel.DirtyVariable( "map_name" );
     scoreboardData.ctScore = gr->GetTeamScore( TEAM_CT );
     auto *rules = CSGameRules();
@@ -290,6 +386,16 @@ void RkHudScoreboard::Update()
     m_dataModel.DirtyVariable( "tplayers");
 
     m_dataModel.Update();
+    if( board.document )
+    {
+        // Center the two tables as a unit, regardless of their current team sizes.
+        board.document->UpdateDocument();
+        auto *root = board.document->GetElementById( "scoreboard" );
+        const float screen = (float)RocketUI()->AccessHudContext()->GetDimensions().y;
+        const float top = MAX( 0.f, floorf( (screen - root->GetOffsetHeight()) * .5f ) );
+        if( fabsf( root->GetOffsetTop() - top ) >= .5f )
+            root->SetProperty( Rml::PropertyId::Top, Rml::Property( top, Rml::Property::PX ) );
+    }
 }
 
 // this is called every frame, keep that in mind.
