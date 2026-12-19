@@ -201,14 +201,15 @@ private:
         }
         for( const auto &ping : hud->m_pings )
         {
-            const float age = gpGlobals->curtime - ping.time;
-            if( !ping.team || ping.team != player->GetTeamNumber() || age < 0 || age >= 5 )
+            Vector world;
+            const float opacity = ping.Resolve( player->GetTeamNumber(), world );
+            if( opacity <= 0 )
                 continue;
-            Point delta = screen( UV( ping.x, ping.y ) );
+            Point delta = screen( UV( world.x, world.y ) );
             const float dist = distanceToCenter( delta );
             if( dist > r*.90f )
                 delta *= r*.90f / dist;
-            const int alpha = int( 255 * std::min( 1.0f, 5.0f - age ) );
+            const int alpha = int( 255 * opacity );
             const Tint color = ping.urgent ? Tint( 255, 75, 45, alpha ) : Tint( 255, 210, 60, alpha );
             Icon( 0, mid + delta, r * ( ping.urgent ? .22f : .17f ), color );
         }

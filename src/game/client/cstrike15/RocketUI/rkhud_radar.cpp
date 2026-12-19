@@ -308,11 +308,38 @@ RkHudRadar::~RkHudRadar() noexcept
     UnloadRkRadar();
 }
 
+float RkHudRadar::Ping::Resolve( int viewerTeam, Vector &world ) const
+{
+    const float age = gpGlobals->curtime - time;
+    if( !team || team != viewerTeam || age < 0 || age >= 5 )
+        return 0;
+
+    if( target.IsValid() )
+    {
+        C_BaseEntity *entity = cl_entitylist->GetBaseEntityFromHandle( target );
+        if( !entity || entity->IsDormant() || entity->GetOwnerEntity() )
+            return 0;
+        VectorTransform( position, entity->EntityToWorldTransform(), world );
+    }
+    else
+        world = position;
+    return world.IsValid() ? std::min( 1.f, 5.f - age ) : 0.f;
+}
+
 void RkHudRadar::FireGameEvent( IGameEvent *event )
 {
     if( !V_strcmp( event->GetName(), "round_start" ) )
     {
-        V_memset( m_pings, 0, sizeof( m_pings ) );
+        for( auto &ping : m_pings )
+            ping = Ping{};
+        return;
+    }
+    const int index = event->GetInt( "entityid" );
+    if( !V_strcmp( event->GetName(), "player_ping_stop" ) )
+    {
+        for( auto &ping : m_pings )
+            if( ping.target.IsValid() && ping.target.GetEntryIndex() == index )
+                ping = Ping{};
         return;
     }
     const int slot = engine->GetPlayerForUserID( event->GetInt( "userid" ) );
@@ -321,16 +348,37 @@ void RkHudRadar::FireGameEvent( IGameEvent *event )
     C_CSPlayer *sender = ToCSPlayer( UTIL_PlayerByIndex( slot ) );
     if( !sender )
         return;
-    m_pings[slot-1] = { event->GetFloat( "x" ), event->GetFloat( "y" ), gpGlobals->curtime,
-                        sender->GetTeamNumber(), event->GetBool( "urgent" ) };
+    Ping &ping = m_pings[slot-1];
+    ping = Ping{};
+    ping.position.Init( event->GetFloat( "x" ), event->GetFloat( "y" ), event->GetFloat( "z" ) );
+    if( !ping.position.IsValid() )
+        return;
+    ping.time = gpGlobals->curtime;
+    ping.team = sender->GetTeamNumber();
+    ping.urgent = event->GetBool( "urgent" );
+
+    // Player hits are fixed callouts. Store other unowned hits in model space,
+    // using the serial number so a reused entity index cannot inherit the ping.
+    if( index > gpGlobals->maxClients && index < MAX_EDICTS )
+    {
+        C_BaseEntity *entity = cl_entitylist->GetBaseEntity( index );
+        if( entity && !entity->IsPlayer() && !entity->IsDormant() && !entity->GetOwnerEntity() )
+        {
+            ping.target = entity->GetRefEHandle();
+            const Vector world = ping.position;
+            VectorITransform( world, entity->EntityToWorldTransform(), ping.position );
+        }
+    }
     DevMsg( "Team ping from slot %d, urgent %d\n", slot, int( m_pings[slot-1].urgent ) );
 }
 
 void RkHudRadar::LevelInit()
 {
     ListenForGameEvent( "player_ping" );
+    ListenForGameEvent( "player_ping_stop" );
     ListenForGameEvent( "round_start" );
-    V_memset( m_pings, 0, sizeof( m_pings ) );
+    for( auto &ping : m_pings )
+        ping = Ping{};
     V_memset( m_spottedPlayers, 0, sizeof(m_spottedPlayers) );
     LoadRkRadar();
 

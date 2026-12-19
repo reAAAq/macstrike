@@ -3,6 +3,8 @@
 
 #include <rocketui/rocketui.h>
 #include "hudelement.h"
+#include "basehandle.h"
+#include "mathlib/vector.h"
 
 extern ConVar cl_drawhud;
 
@@ -39,7 +41,16 @@ public:
     bool MsgFunc_ProcessSpottedEntityUpdate( const CCSUsrMsg_ProcessSpottedEntityUpdate &msg );
 
     void FireGameEvent( IGameEvent *event ) override;
-    struct Ping { float x, y, time; int team; bool urgent; };
+    struct Ping
+    {
+        Vector position = vec3_origin;
+        CBaseHandle target;
+        float time = 0;
+        int team = 0;
+        bool urgent = false;
+
+        float Resolve( int viewerTeam, Vector &world ) const;
+    };
     Ping m_pings[MAX_PLAYERS] = {};
 
     void UpdateRadarFrame();
