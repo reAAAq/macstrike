@@ -2078,7 +2078,10 @@ void MaybeReportMissingWav( char const *wav )
 static float Audio_ReadWaveDuration( const char *name )
 {
 	InFileRIFF riff( name, *g_pSndIO );
-	if ( riff.RIFFName() != RIFF_WAVE || riff.RIFFSize() < 8 )
+	// InFileRIFF subtracts the 12-byte form header from the file size.
+	// Its iterator uses signed offsets, including a possible padding byte.
+	if ( riff.GetFileSize() < 20 || riff.GetFileSize() >= INT_MAX ||
+		riff.RIFFSize() < 8 || riff.RIFFName() != RIFF_WAVE )
 		return 0.0f;
 
 	ADPCMWAVEFORMAT format = {};
@@ -2086,7 +2089,8 @@ static float Audio_ReadWaveDuration( const char *name )
 	for ( IterateRIFF chunk( riff, riff.RIFFSize() ); chunk.ChunkAvailable(); chunk.ChunkNext() )
 	{
 		const unsigned int size = chunk.ChunkSize();
-		if ( size + riff.PositionGet() > riff.RIFFSize() + 12 )
+		const unsigned int pos = riff.PositionGet();
+		if ( pos > riff.GetFileSize() || size > riff.GetFileSize() - pos )
 			return 0.0f;
 
 		if ( chunk.ChunkName() == WAVE_FMT )
