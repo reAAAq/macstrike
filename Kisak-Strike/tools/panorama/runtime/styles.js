@@ -13,12 +13,23 @@ const Styles = (() => {
         const stops = [...v.matchAll(/(to|from|color-stop)\(\s*(?:(\d*\.?\d+)\s*,\s*)?((?:rgba?\([^)]*\)|[^()])+?)\s*\)/gi)];
         if (stops.length < 2) return 'transparent';
         const points = [...v.matchAll(/(-?[\d.]+)%\s+(-?[\d.]+)%/g)];
-        const colors = stops.map(([,type,t,c])=>c+(t?' '+Number(t)*100+'%':'')).join(',');
-        if (v.includes('radial')) return 'radial-gradient(ellipse at '+(points[0]?.[0]||'center')+','+colors+')';
-        if (points.length<2) return 'linear-gradient('+colors+')';
+        const colors=(offset=0,span=100)=>stops.map(([,type,t,c])=>{
+            const position=offset+span*(t!=null?Number(t):type==='from'?0:1);
+            return c+' '+position+'%';
+        }).join(',');
+        if (v.includes('radial')) {
+            const extent=points[2]?.[0]||'';
+            return 'radial-gradient(ellipse '+extent+' at '+(points[0]?.[0]||'center')+','+colors()+')';
+        }
+        if(points.length<2)return 'linear-gradient('+colors()+')';
         const [a,b]=points;
-        const angle = Math.atan2(b[1]-a[1],a[2]-b[2])*180/Math.PI;
-        return 'linear-gradient('+angle+'deg,'+colors+')';
+        const dx=b[1]-a[1],dy=b[2]-a[2];
+        const angle=Math.atan2(dx,-dy)*180/Math.PI;
+        // A short gradient can describe just the underline of an active tab.
+        // Project the explicit start and end onto the CSS gradient line.
+        const span=Math.abs(dx)+Math.abs(dy);
+        const project=point=>50+((point[1]-50)*dx+(point[2]-50)*dy)/(span||1);
+        return 'linear-gradient('+angle+'deg,'+colors(project(a),project(b)-project(a))+')';
     }
     function resolve(v) {
         for(let pass=0;pass<5;++pass) {
