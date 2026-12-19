@@ -533,6 +533,7 @@ protected:
 	// Usable character items 
 	CNetworkArray( CBaseCombatWeaponHandle, m_hMyWeapons, MAX_WEAPONS );
 	CNetworkHandle( CBaseCombatWeapon, m_hActiveWeapon );
+	CNetworkArray( EHANDLE, m_hMyWearables, 1 );
 
 	IntervalTimer m_aliveTimer;
 

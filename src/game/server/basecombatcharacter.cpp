@@ -231,6 +231,7 @@ IMPLEMENT_SERVERCLASS_ST(CBaseCombatCharacter, DT_BaseCombatCharacter)
 	SendPropInt( SENDINFO( m_nRelativeDirectionOfLastInjury ), 3, SPROP_UNSIGNED ),
 	// SendPropInt( SENDINFO( m_uiLastDamageTypeFlags ), 0, SPROP_UNSIGNED ),
 	SendPropArray3( SENDINFO_ARRAY3(m_hMyWeapons), SendPropEHandle( SENDINFO_ARRAY(m_hMyWeapons) ) ),
+	SendPropArray3( SENDINFO_ARRAY3(m_hMyWearables), SendPropEHandle( SENDINFO_ARRAY(m_hMyWearables) ) ),
 END_SEND_TABLE()
 
 
