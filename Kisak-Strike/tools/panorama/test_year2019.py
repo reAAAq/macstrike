@@ -7,12 +7,46 @@ import pty
 import re
 import select
 import shutil
+import struct
 import subprocess
 import tempfile
 import time
 import wave
 
 from test_client import isolated_game, run
+
+
+def add_test_brush(game, entity):
+    # Submodel *22 is a thin horizontal slab in this Legacy Dust II revision.
+    # Only replace the BSP in the isolated_game copy, even with symlinked maps.
+    maps = game / "csgo/maps"
+    if maps.is_symlink():
+        source = maps.resolve()
+        maps.unlink()
+        maps.mkdir()
+        for path in source.glob("de_dust2*"):
+            if path.suffix != ".lmp":
+                (maps / path.name).symlink_to(path)
+    if game.resolve() not in maps.resolve().parents:
+        raise RuntimeError("Brush test requires a private maps directory")
+    bsp = maps / "de_dust2.bsp"
+    with bsp.open("rb") as f:
+        magic, version, offset, length = struct.unpack("<4siii", f.read(16))
+        f.seek(1032)
+        revision, = struct.unpack("<i", f.read(4))
+        if (magic, version, revision) != (b"VBSP", 21, 10535):
+            raise RuntimeError("Brush test requires Dust II BSP v21 revision 10535")
+        f.seek(offset)
+        entities = f.read(length).rstrip(b"\0") + entity + b"\0"
+    # Keep the original lumps intact. Redirect only the entity lump.
+    with tempfile.NamedTemporaryFile(dir=maps, delete=False) as copy:
+        with bsp.open("rb") as f:
+            shutil.copyfileobj(f, copy)
+        offset = copy.tell()
+        copy.write(entities)
+        copy.seek(8)
+        copy.write(struct.pack("<ii", offset, len(entities)))
+    os.replace(copy.name, bsp)
 
 
 class Scenario:
@@ -30,6 +64,18 @@ class Scenario:
                 "+custom_bot_difficulty", "3", "+game_online", "0"]
 
     def prepare(self, game):
+        if self.name == "hull":
+            add_test_brush(game, b"""
+{
+"classname" "func_brush"
+"model" "*22"
+"targetname" "test_roof"
+"origin" "0 2200 -64"
+"StartDisabled" "1"
+"Solidity" "0"
+"solidbsp" "1"
+}
+""")
         if self.name != "weapons":
             return
         from weapons_year2019 import snapshot
@@ -50,7 +96,7 @@ class Scenario:
                  if self.deathmatch else "mp_startmoney 16000")
         send("sv_cheats 1; bot_stop 1; mp_ignore_round_win_conditions 1; mp_warmup_end; "
              "mp_buy_anywhere 1; mp_freezetime 0; mp_buytime 90; " + setup, .75)
-        if self.name in ("doors", "defuse", "sky"):
+        if self.name in ("doors", "defuse", "sky", "hull"):
             # Only the private test installation receives these binds.
             send("unbindall; cl_mouseenable 0; -forward; -back; -moveleft; -moveright; -attack")
         if self.name == "doors":
@@ -60,7 +106,7 @@ class Scenario:
                  "mp_respawn_on_death_ct 1; mp_respawn_on_death_t 1; mp_respawn_immunitytime 0; "
                  "mp_round_restart_delay 8; sv_spawn_afk_bomb_drop_time 100")
         send("rocket_continue", .8)
-        send("jointeam 2" if self.name in ("defuse", "sky") else "jointeam 3", 1.5)
+        send("jointeam 2" if self.name in ("defuse", "sky", "hull") else "jointeam 3", 1.5)
         send("mp_restartgame 1", 3)
         ready(9)
         send("record trace", .7)
@@ -73,6 +119,28 @@ class Scenario:
             reply = send("disconnect", 2)
             if not all(key in reply for key in ("NetChannel", "count #1", "bytes #1", "time #1")):
                 raise RuntimeError("Missing server channel summary")
+
+    def hull(self, send):
+        send("mp_solid_teammates 1; net_graph 0")
+        send("setpos 0 2200 -116", .7)
+        send("setang 0 0 0")
+        send("bot_place ct")
+        send("setpos 80 2200 -46", 1)
+        send("+jump", .1)
+        send("-jump; +duck", .25)
+        send("-duck", 1.6)
+        send("setpos 0 2200 -116", .7)
+        send("setang 0 180 0")
+        send("+duck", .8)
+        send("ent_fire test_roof enable", 1)
+        send("-duck", 1)
+        send("+duck", .7)
+        send("+jump", .1)
+        send("-jump", .1)
+        send("-duck", 1.2)
+        send("+forward", 1.3)
+        send("-forward")
+        send("ent_fire test_roof disable", 1.2)
 
     def sky(self, send):
         send("developer 2; sv_infinite_ammo 1; net_graph 0")
@@ -337,7 +405,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["sky", "doors", "spectator", "defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
+    parser.add_argument("case", choices=["hull", "sky", "doors", "spectator", "defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     out = args.output.resolve()

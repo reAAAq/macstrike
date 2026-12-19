@@ -25,7 +25,7 @@ func require(ok bool, format string, args ...any) {
 }
 
 func main() {
-	require(len(os.Args) == 3, "usage: year2019 sky|doors|spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
+	require(len(os.Args) == 3, "usage: year2019 hull|sky|doors|spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
 	mode, path := os.Args[1], os.Args[2]
 	f, err := os.Open(path)
 	require(err == nil, "open demo: %v", err)
@@ -121,6 +121,8 @@ func main() {
 			}
 		})
 	}
+	var base, roofStart int
+	var stackedJump, landed, lowJump, crawled, stood bool
 	var plant, defuse, finish int
 	var smoke []events.SmokeStart
 	he, fires, landings := 0, 0, 0
@@ -184,6 +186,35 @@ func main() {
 				if botStarted[pl.UserID] && pl.Health() == 90 {
 					botHeals++
 					delete(botStarted, pl.UserID)
+				}
+				continue
+			}
+			if mode == "hull" {
+				pos := pl.Position()
+				if math.Abs(pos.Y-2200) > 2 {
+					continue
+				}
+				duck, ground := pl.IsDucking(), pl.Flags().OnGround()
+				if math.Abs(pos.X-80) < 2 {
+					handle, ok := pl.Entity.PropertyValue("m_hGroundEntity")
+					id := handle.IntVal & 2047
+					if ok && ground && !duck && id > 1 && id <= 64 && math.Abs(pos.Z+57) < 2 {
+						if base == 0 {
+							base = id
+						}
+						landed = landed || stackedJump && base == id
+					}
+					stackedJump = stackedJump || base != 0 && !ground && duck && pos.Z > -40
+				} else if landed && pos.X < 2 {
+					if roofStart == 0 && duck && ground {
+						roofStart = tick()
+					}
+					if roofStart != 0 && !crawled {
+						require(duck && pos.Z < -118, "stood up or escaped the low ceiling at tick %d", tick())
+						lowJump = lowJump || !ground && pos.Z > -127
+						crawled = lowJump && ground && pos.X < -35
+					}
+					stood = stood || crawled && ground && !duck && pos.X < -35
 				}
 				continue
 			}
@@ -285,6 +316,9 @@ func main() {
 	})
 	require(p.ParseToEnd() == nil, "incomplete demo")
 	switch mode {
+	case "hull":
+		fmt.Printf("base entity %d, landed %t, low jump %t, crawled %t, stood %t\n", base, landed, lowJump, crawled, stood)
+		require(stood, "incomplete stacked jump and low ceiling sequence")
 	case "sky":
 		log, err := os.ReadFile(filepath.Join(filepath.Dir(path), "console.log"))
 		require(err == nil && bytes.Contains(log, []byte("Molotov bounced off sky")), "no sky contact")
