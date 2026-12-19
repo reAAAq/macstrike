@@ -26,11 +26,21 @@ class TraceTest(unittest.TestCase):
         self.assertEqual(sample["distinct_source_frames"], 2)
         self.assertEqual(sample["p95_ms"], 25)
 
+    def test_delay_uses_display_window(self):
+        data = parse("""[MetalTrace] present 1 0.975 1.000
+[MetalTrace] present 2 1.004 0
+[MetalTrace] present 3 1.010 1.025
+[MetalTrace] present 4 1.994 2.000
+""".splitlines())
+        sample = summarize(data, 1, 2)
+        self.assertEqual(sample["median_submit_to_present_ms"], 20)
+
     def test_no_visible_frames(self):
         data = parse(["[MetalTrace] render 1 2.01", "[MetalTrace] present 1 2.1 0"])
         sample = summarize(data, 2, 3)
         self.assertEqual(sample["shown_fps"], 0)
         self.assertIsNone(sample["p95_ms"])
+        self.assertIsNone(sample["median_submit_to_present_ms"])
         with self.assertRaises(ValueError):
             summarize(data, 3, 3)
 

@@ -2,6 +2,7 @@
 import argparse
 import csv
 import math
+import statistics
 import sys
 from pathlib import Path
 
@@ -26,6 +27,7 @@ def summarize(events, start, end):
     # Handlers can run later or out of order. Filter by the display timestamp
     # itself, including frames submitted just before the sampling period.
     shown = sorted((t, i) for i, _, t in events["present"] if t > 0 and start <= t < end)
+    delays = [(t - s) * 1000 for _, s, t in events["present"] if t > 0 and start <= t < end]
     times = sorted({t for t, _ in shown})
     gaps = sorted((b - a) * 1000 for a, b in zip(times, times[1:]))
 
@@ -38,7 +40,8 @@ def summarize(events, start, end):
                 shown_fps=round(len(times) / duration, 2),
                 distinct_source_frames=len({i for _, i in shown}), display_times=len(times),
                 p50_ms=percentile(.50), p95_ms=percentile(.95), p99_ms=percentile(.99),
-                worst_ms=percentile(1))
+                worst_ms=percentile(1),
+                median_submit_to_present_ms=round(statistics.median(delays), 3) if delays else None)
 
 
 def main():
