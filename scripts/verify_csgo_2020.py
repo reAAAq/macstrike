@@ -163,6 +163,7 @@ def check_interfaces(repo):
         june + ":" + client: "contrast",
         TIP + ":csgo/pak01_dir.txt": "year_end",
         december + ":" + client: "wheel",
+        december + ":" + GROUPS["server"][0]: "wheel_server",
         ping_fix + ":csgo/pak01_dir.txt": "ping_assets",
         TIP + ":" + client: "hud",
         TIP + ":" + GROUPS["events"][0]: "events",
@@ -184,7 +185,9 @@ def check_interfaces(repo):
         "crosshair": {"CrosshairCode", "m_szCrosshairCodes"},
         "contrast": {"r_player_visibility_mode", "PlayerContrast", "dev/player_visibility",
                      "dev/player_visibility_datacolor"},
-        "wheel": wheel,
+        "wheel": wheel | {"chatwheel_ping %s"},
+        "wheel_server": {"chatwheel_ping", "#Chatwheel_enemyspotted", "#Chatwheel_followme",
+                         "#Chatwheel_onmyway", "#Chatwheel_rotatetome", "player_ping_token_cooldown"},
         "hud": wheel | {"cl_ping_fade_distance", "cl_ping_fade_deadzone", "DT_PointWorldText",
                         "editor/worldtext", "cl_observed_bot_crosshair", "cl_show_observer_crosshair"},
         "events": {'"player_ping"', '"player_ping_stop"'},
@@ -212,7 +215,7 @@ def check_interfaces(repo):
             fields = b"CRC:0033df3b91 size:2121" if name == "before" else b"CRC:00f25de3e8 size:1069"
             if not line.endswith(fields):
                 raise ValueError(f"Unexpected {name} C4 entry: {line!r}")
-    print("Checked crosshair, player contrast, 45 radio concepts and tokens, 24 slots, ping events and icons, world text and C4 history")
+    print("Checked crosshair, player contrast, 45 radio concepts and tokens, 24 slots, wheel marker commands, ping events and icons, world text and C4 history")
 
 
 def main():
