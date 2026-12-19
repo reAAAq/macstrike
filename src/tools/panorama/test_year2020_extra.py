@@ -127,6 +127,51 @@ class ItemPings(Scenario):
             send(f"jpeg item_{name} 100", .5)
 
 
+class KillNotices(Scenario):
+    def __init__(self, name, rate):
+        super().__init__("notices", rate)
+        self.deathmatch = name == "notices_dm"
+
+    def play(self, send, ready, game, output):
+        super().play(send, ready, game, output)
+        subprocess.run(["go", "run", "./year2020", "notices", output / "trace.dem"],
+                       cwd=Path(__file__).resolve().parent / "practicecheck", check=True)
+
+    def notices(self, send):
+        send("developer 1; weapon_accuracy_nospread 1; mp_respawn_on_death_t 1; "
+             "mp_respawn_immunitytime 0; cl_mouseenable 0; net_graph 0; bot_dont_shoot 1; "
+             "setpos 0 2200 -116", .7)
+        send("setang 0 0 0; give weapon_awp", .8)
+        send("use weapon_awp", 1.5)
+        for shot in ("unscoped", "scoped", "blind", "smoke", "combined"):
+            if shot == "blind":
+                # Switch away from auto zoom before the next shot.
+                send("slot3", .8)
+                send("slot1", 1.5)
+            if shot == "smoke":
+                send("give weapon_smokegrenade", .8)
+                send("slot8", 1.1)
+                send("setang 89 90 0", .3)
+                send("+attack2", .6)
+                send("-attack2", 4)
+                send("slot1", 1.5)
+            send("setang 0 0 0", .3)
+            send("bot_place t", .7)
+            if shot == "scoped":
+                send("+attack2", .12)
+                send("-attack2", .5)
+            if shot in ("blind", "combined"):
+                send("give weapon_flashbang", .6)
+                send("slot7", 1.1)
+                send("setang 65 25 0", .25)
+                send("+attack2", .55)
+                send("-attack2", .55)
+                send("slot1; setang 0 0 0", 1.7)
+            send("+attack", .18)
+            send("-attack", 1.8)
+            send(f"jpeg notice_{shot} 100", .3)
+
+
 class Feet(Scenario):
     def play(self, send, ready, game, output):
         super().play(send, ready, game, output)
@@ -225,7 +270,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["observer", "pings", "entities", "wheel", "feet", "items", "items_dm"])
+    parser.add_argument("case", choices=["observer", "pings", "entities", "wheel", "feet", "items", "items_dm", "notices", "notices_dm"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     source, out = args.game.resolve(), args.output.resolve()
@@ -234,6 +279,7 @@ if __name__ == "__main__":
     out.mkdir(exist_ok=True, parents=True)
     scenario, name = {"observer": (Observer, "spectator"), "pings": (Pings, "doors"),
                       "items": (ItemPings, "items"), "items_dm": (ItemPings, "items_dm"),
+                      "notices": (KillNotices, "notices"), "notices_dm": (KillNotices, "notices_dm"),
                       "entities": (MapEntities, "hull"),
                       "wheel": (Wheel, "wheel"), "feet": (Feet, "doors")}[args.case]
     run(source, out, scenario=scenario(name, args.rate))

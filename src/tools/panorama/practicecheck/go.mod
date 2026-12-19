@@ -2,10 +2,12 @@ module local/practicecheck
 
 go 1.19
 
-require github.com/markus-wa/demoinfocs-golang/v3 v3.3.0
+require (
+	github.com/golang/geo v0.0.0-20210211234256-740aa86cb551
+	github.com/markus-wa/demoinfocs-golang/v3 v3.3.0
+)
 
 require (
-	github.com/golang/geo v0.0.0-20210211234256-740aa86cb551 // indirect
 	github.com/markus-wa/go-unassert v0.1.3 // indirect
 	github.com/markus-wa/gobitread v0.2.3 // indirect
 	github.com/markus-wa/godispatch v1.4.1 // indirect
