@@ -174,7 +174,10 @@ ConVar mat_depthwrite_new_path( "mat_depthwrite_new_path", "0", FCVAR_DEVELOPMEN
 
 #endif
 
-// On OSX, this does 
+// The June 2020 release did not publish the reduction coefficient.
+static ConVar mat_player_fog_scale( "mat_player_fog_scale", "0.75", FCVAR_CHEAT,
+	"Scale linear scene fog on player materials only.", true, 0.0f, true, 1.0f );
+
 #ifdef _OSX
 ConVar r_frameratesmoothing( "r_frameratesmoothing", "1", FCVAR_ARCHIVE, "Enable frame rate smoothing, which significantly reduces stutters but at the expense of overall frame rate." );
 #else
@@ -15916,6 +15919,17 @@ void CShaderAPIDx8::SetPixelShaderFogParams( int reg, ShaderFogMode_t fogMode )
 		fogParams[1] = m_DynamicState.m_FogZ; // water height
 		fogParams[2] = clamp( m_flFogMaxDensity, 0.0f, 1.0f ); // Max fog density
 		fogParams[3] = ooFogRange; // 1 / ( fogEnd - fogStart );
+
+		if ( pixelFogMode == MATERIAL_FOG_LINEAR && m_pMaterial &&
+			 !V_strnicmp( m_pMaterial->GetName(), "models/player/", 14 ) )
+		{
+			// Keep the start distance. Only scale the slope and ceiling
+			// of this draw, leaving world, sky and water state untouched.
+			const float scale = mat_player_fog_scale.GetFloat();
+			fogParams[0] *= scale;
+			fogParams[2] *= scale;
+			fogParams[3] *= scale;
+		}
 	}
 	else
 	{
