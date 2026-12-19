@@ -54,7 +54,7 @@ class Scenario:
         self.name = name
         self.rate = rate
         self.level = "de_nuke" if name == "doors" else "de_dust2"
-        self.deathmatch = name in ("healthshot", "bot", "spectator")
+        self.deathmatch = name in ("healthshot", "bot", "spectator", "cycle")
 
     def launch_args(self):
         extra = ["-maxplayers_override", "22"] if self.name == "spectator" else []
@@ -124,6 +124,13 @@ class Scenario:
             reply = send("disconnect", 2)
             if not all(key in reply for key in ("NetChannel", "count #1", "bytes #1", "time #1")):
                 raise RuntimeError("Missing server channel summary")
+
+    def cycle(self, send):
+        for grenade in ("hegrenade", "smokegrenade", "tagrenade"):
+            send("give weapon_" + grenade, .75)
+        send("slot3", .8)
+        for _ in range(7):
+            send("slot4", 1)
 
     def hull(self, send):
         send("mp_solid_teammates 1; net_graph 0")
@@ -410,7 +417,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["hull", "sky", "doors", "spectator", "defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
+    parser.add_argument("case", choices=["cycle", "hull", "sky", "doors", "spectator", "defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     out = args.output.resolve()

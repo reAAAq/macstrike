@@ -25,7 +25,7 @@ func require(ok bool, format string, args ...any) {
 }
 
 func main() {
-	require(len(os.Args) == 3, "usage: year2019 hull|sky|doors|spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
+	require(len(os.Args) == 3, "usage: year2019 cycle|hull|sky|doors|spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
 	mode, path := os.Args[1], os.Args[2]
 	f, err := os.Open(path)
 	require(err == nil, "open demo: %v", err)
@@ -121,6 +121,7 @@ func main() {
 			}
 		})
 	}
+	var cycle []string
 	var base, roofStart int
 	var stackedJump, landed, lowJump, crawled, stood bool
 	var plant, defuse, finish int
@@ -186,6 +187,19 @@ func main() {
 				if botStarted[pl.UserID] && pl.Health() == 90 {
 					botHeals++
 					delete(botStarted, pl.UserID)
+				}
+				continue
+			}
+			if mode == "cycle" {
+				// demoinfocs v3 does not give TAG its own equipment type.
+				// Check the replicated weapon classes, including wraparound.
+				if w := pl.ActiveWeapon(); w != nil && w.Entity != nil {
+					name := w.Entity.ServerClass().Name()
+					if name == "CKnife" || len(cycle) > 0 {
+						if len(cycle) == 0 || cycle[len(cycle)-1] != name {
+							cycle = append(cycle, name)
+						}
+					}
 				}
 				continue
 			}
@@ -316,6 +330,13 @@ func main() {
 	})
 	require(p.ParseToEnd() == nil, "incomplete demo")
 	switch mode {
+	case "cycle":
+		fmt.Println("slot4 sequence", cycle)
+		require(len(cycle) == 8, "expected a knife and seven grenade selections")
+		order := []string{"CHEGrenade", "CSmokeGrenade", "CSensorGrenade"}
+		for i, name := range cycle[1:] {
+			require(name == order[i%len(order)], "unexpected grenade at selection %d", i+1)
+		}
 	case "hull":
 		fmt.Printf("base entity %d, landed %t, low jump %t, crawled %t, stood %t\n", base, landed, lowJump, crawled, stood)
 		require(stood, "incomplete stacked jump and low ceiling sequence")
