@@ -19,6 +19,7 @@ class Scenario:
     def __init__(self, name, rate):
         self.name = name
         self.rate = rate
+        self.level = "de_nuke" if name == "doors" else "de_dust2"
         self.deathmatch = name in ("healthshot", "bot", "spectator")
 
     def launch_args(self):
@@ -49,6 +50,11 @@ class Scenario:
                  if self.deathmatch else "mp_startmoney 16000")
         send("sv_cheats 1; bot_stop 1; mp_ignore_round_win_conditions 1; mp_warmup_end; "
              "mp_buy_anywhere 1; mp_freezetime 0; mp_buytime 90; " + setup, .75)
+        if self.name in ("doors", "defuse"):
+            # Only the private test installation receives these binds.
+            send("unbindall; cl_mouseenable 0; -forward; -back; -moveleft; -moveright; -attack")
+        if self.name == "doors":
+            send("mp_give_player_c4 0; sv_spawn_afk_bomb_drop_time 100")
         if self.name == "defuse":
             send("mp_autoteambalance 0; mp_limitteams 0; mp_give_player_c4 0; "
                  "mp_respawn_on_death_ct 1; mp_respawn_on_death_t 1; mp_respawn_immunitytime 0; "
@@ -67,6 +73,36 @@ class Scenario:
             reply = send("disconnect", 2)
             if not all(key in reply for key in ("NetChannel", "count #1", "bytes #1", "time #1")):
                 raise RuntimeError("Missing server channel summary")
+
+    def doors(self, send):
+        send("developer 1; net_graph 0; sv_infinite_ammo 1; log on; sv_logecho 1")
+        # Place the T and bomb inside Nuke B before moving outside the door.
+        send("setpos 1021 -1011 -765", .7)
+        send("setang 0 180 0")
+        send("bot_place t")
+        send("ent_create weapon_c4 targetname testbomb")
+        send('ent_fire testbomb addoutput "origin 925 -1003 -756"')
+        send("setpos 1091 -1011 -765", .7)
+        send("setang 0 180 0")
+        send("jpeg closed 90")
+        send("give weapon_taser", 1.4)
+        send("use weapon_taser", 1.2)
+        send("+attack", .15)
+        send("-attack")
+        send("ent_fire door_01 open", 1.5)
+        send("jpeg opened 90")
+        send("setpos 1080 -1011 -765")
+        send("setang 3 180 0")
+        send("+attack", .4)
+        send("-attack")
+        send("ent_fire door_01 close", 1.3)
+        send("jpeg reclosed 90")
+        send("give weapon_smokegrenade", 1.2)
+        send("slot8", 1.1)
+        send("+attack2", .7)
+        send("cl_sim_grenade_trajectory 3")
+        send("-attack2", 4)
+        send("jpeg smoke 90")
 
     def spectator(self, send):
         send("mp_forcecamera 0; bot_quota_mode normal; bot_quota 16; "
@@ -286,7 +322,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["spectator", "defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
+    parser.add_argument("case", choices=["doors", "spectator", "defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     out = args.output.resolve()

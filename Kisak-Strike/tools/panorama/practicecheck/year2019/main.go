@@ -25,7 +25,7 @@ func require(ok bool, format string, args ...any) {
 }
 
 func main() {
-	require(len(os.Args) == 3, "usage: year2019 spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
+	require(len(os.Args) == 3, "usage: year2019 doors|spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
 	mode, path := os.Args[1], os.Args[2]
 	f, err := os.Open(path)
 	require(err == nil, "open demo: %v", err)
@@ -33,9 +33,52 @@ func main() {
 	p := demo.NewParser(f)
 	defer p.Close()
 	header, err := p.ParseHeader()
-	require(err == nil && header.MapName == "de_dust2", "expected Dust II, got %q (%v)", header.MapName, err)
+	level := "de_dust2"
+	if mode == "doors" {
+		level = "de_nuke"
+	}
+	require(err == nil && header.MapName == level, "expected %s, got %q (%v)", level, header.MapName, err)
 
 	tick := func() int { return p.GameState().IngameTick() }
+	var hidden, shown, dead int
+	if mode == "doors" {
+		p.RegisterEventHandler(func(events.FrameDone) {
+			players := p.GameState().Participants().Playing()
+			for _, local := range players {
+				if local.IsBot || local.Position().X <= 1047 || local.Position().Z > -740 {
+					continue
+				}
+				for _, bot := range players {
+					pos := bot.Position()
+					if !bot.IsBot || math.Abs(pos.X-941) > 2 || math.Abs(pos.Y+1011) > 2 {
+						continue
+					}
+					if !bot.IsAlive() {
+						if shown > 0 && dead == 0 {
+							dead = tick()
+						}
+						continue
+					}
+					for _, w := range p.GameState().Weapons() {
+						if w.Entity == nil || w.Entity.ServerClass().Name() != "CC4" {
+							continue
+						}
+						mask, ok := w.Entity.PropertyValue("m_bSpottedByMask.000")
+						if !ok {
+							continue
+						}
+						bomb := mask.IntVal&(1<<(local.EntityID-1)) != 0
+						if !bomb && !bot.IsSpottedBy(local) && hidden == 0 {
+							hidden = tick()
+						}
+						if bomb && bot.IsSpottedBy(local) && hidden > 0 && shown == 0 {
+							shown = tick()
+						}
+					}
+				}
+			}
+		})
+	}
 	var observed []int
 	if mode == "spectator" {
 		// No kills in this test. Resolve ties in the DM ranking by entity
@@ -229,6 +272,20 @@ func main() {
 	})
 	require(p.ParseToEnd() == nil, "incomplete demo")
 	switch mode {
+	case "doors":
+		require(hidden > 0 && float64(shown-hidden) > 2*p.TickRate() && dead > shown, "radar transition failed %d %d %d", hidden, shown, dead)
+		log, err := os.ReadFile(filepath.Join(filepath.Dir(path), "console.log"))
+		require(err == nil, "console log: %v", err)
+		closed, opened, ok := bytes.Cut(log, []byte("ent_fire door_01 open"))
+		require(ok && bytes.Contains(closed, []byte("+attack")) && !bytes.Contains(closed, []byte(`with "taser"`)) && bytes.Contains(opened, []byte(`with "taser"`)), "Zeus must kill only through the open doorway")
+		require(len(smoke) == 1 && smoke[0].Position.X > 1047, "smoke passed the closed door")
+		var x, y, z float64
+		_, rest, ok := bytes.Cut(log, []byte("Grenade preview endpoint "))
+		n, _ := fmt.Sscanf(string(rest), "%f %f %f", &x, &y, &z)
+		pos := smoke[0].Position
+		delta := math.Hypot(math.Hypot(x-pos.X, y-pos.Y), z-pos.Z)
+		fmt.Printf("hidden tick %d, visible %d, Zeus kill %d, smoke X %.2f, prediction error %.2f\n", hidden, shown, dead, pos.X, delta)
+		require(ok && n == 3 && delta < 2, "smoke preview does not match the closed-door bounce")
 	case "spectator":
 		fmt.Println("observed DM slots", observed)
 		// The automatic initial target can differ between spawns.
