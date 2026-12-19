@@ -7,8 +7,10 @@ using namespace SourcePanorama;
 static WKWebView *surface;
 static Page active;
 static int previousTime, previousCash;
+static int percent;
+static bool levelReady, documentReady;
 static NSMutableArray<NSDictionary *> *pending;
-static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymenu" };
+static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymenu", @"loadingscreen" };
 
 @interface SourcePanelHost : NSObject<WKScriptMessageHandler,WKNavigationDelegate>
 @property(nonatomic,copy) NSURL *entry;
@@ -22,6 +24,10 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
     NSString *type = body[@"type"];
     if (![type isKindOfClass:NSString.class]) return;
     if ([type isEqual:@"log"] || [type isEqual:@"ready"]) {
+        if ([type isEqual:@"ready"]) {
+            documentReady = true;
+            if (active == Loading) Progress(percent * .01f, levelReady);
+        }
         fprintf(stderr, "[Panorama] %s %s\n", type.UTF8String, [body[@"value"] description].UTF8String);
         return;
     }
@@ -61,7 +67,12 @@ static NSString *StateJSON(const State &s)
     }
     NSDictionary *data = @{@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
         @"local":@(s.local),@"players":players,@"map":String(s.map),@"items":items,
-        @"cash":@(s.cash),@"seconds":@(s.seconds)};
+        @"cash":@(s.cash),@"seconds":@(s.seconds),
+        @"bindings":@{@"bind_cancelselect":String(s.cancel),@"bind_rebuy":String(s.rebuy),
+            @"bind_autobuy":String(s.autobuy),@"buywheel_donate_key":String(s.donate)},
+        @"cvars":@{@"game_type":@(s.gameType).stringValue,@"game_mode":@(s.gameMode).stringValue,
+            @"mp_roundtime":@(s.roundTime).stringValue,@"mp_fraglimit":@(s.fragLimit).stringValue,
+            @"mp_maxrounds":@(s.maxRounds).stringValue}};
     NSData *json = [NSJSONSerialization dataWithJSONObject:data options:0 error:nil];
     return [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
 }
@@ -69,6 +80,7 @@ static NSString *StateJSON(const State &s)
 void SourcePanorama::Dismiss(Page page)
 {
     if (!surface || (page != None && page != active)) return;
+    fprintf(stderr,"[Panorama] closing %s\n",names[active].UTF8String);
     [surface.configuration.userContentController removeScriptMessageHandlerForName:@"panorama"];
     [surface stopLoading];
     [surface removeFromSuperview];
@@ -99,6 +111,8 @@ bool SourcePanorama::Present(const State &s)
         [config.userContentController addScriptMessageHandler:host name:@"panorama"];
         pending = [NSMutableArray array];
         active = s.page;
+        percent = 0;
+        levelReady = documentReady = false;
         previousTime = s.seconds;
         previousCash = s.cash;
         NSView *parent = window.contentView;
@@ -128,6 +142,16 @@ bool SourcePanorama::Poll(Action &out)
         [pending removeObjectAtIndex:0];
         return true;
     }
+}
+
+void SourcePanorama::Progress(float fraction, bool ready)
+{
+    if (!surface || active != Loading) return;
+    percent = MAX(percent, MIN(100, (int)lround(fraction * 100)));
+    levelReady |= ready;
+    if (!documentReady) return;
+    [surface evaluateJavaScript:[NSString stringWithFormat:@"Controls.progress(%d,%d)",percent,levelReady]
+              completionHandler:nil];
 }
 
 Page SourcePanorama::Current() { return active; }

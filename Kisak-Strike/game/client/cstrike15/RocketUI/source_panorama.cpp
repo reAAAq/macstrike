@@ -5,6 +5,7 @@
 #include "cs_gamerules.h"
 #include "legacy_ui.h"
 #include "rkhud_teammenu.h"
+#include "rkhud_loadingscreen.h"
 #include "source_panorama.h"
 
 static ConVar cl_panorama_source( "cl_panorama_source", "1", FCVAR_CLIENTDLL,
@@ -19,16 +20,40 @@ static int TeamSeconds( C_CSPlayer *player )
     return -1;
 }
 
-bool Show( Page page )
+static void Binding( const char *command, char (&out)[32] )
+{
+    const char *key = engine->Key_LookupBinding( command );
+    V_strncpy( out, key ? key : "-", sizeof( out ) );
+}
+
+static int Cvar( const char *name )
+{
+    ConVar *var = cvar->FindVar( name );
+    return var ? var->GetInt() : 0;
+}
+
+bool Show( Page page, const char *level )
 {
     if( !cl_panorama_source.GetBool() || !LegacyUI::Enabled() ||
         !g_pFullFileSystem->FileExists( "rocketui/legacy/index.html", "GAME" ) )
         return false;
+    // The engine rebuilds its main menu while starting a listen server.
+    // Leave the loading document in front until it signals that the level is ready.
+    if( page == Home && Current() == Loading ) return true;
     State state{};
     state.page = page;
     engine->GetUILanguage( state.language, sizeof( state.language ) );
     V_strncpy( state.game, engine->GetGameDirectory(), sizeof( state.game ) );
-    if( page != Home )
+    if( page == Loading )
+    {
+        V_FileBase( level && *level ? level : engine->GetLevelNameShort(), state.map, sizeof( state.map ) );
+        state.gameType = Cvar( "game_type" );
+        state.gameMode = Cvar( "game_mode" );
+        state.roundTime = Cvar( "mp_roundtime" );
+        state.fragLimit = Cvar( "mp_fraglimit" );
+        state.maxRounds = Cvar( "mp_maxrounds" );
+    }
+    else if( page != Home )
     {
         V_strncpy( state.map, engine->GetLevelNameShort(), sizeof( state.map ) );
         state.local = engine->GetLocalPlayer();
@@ -49,7 +74,14 @@ bool Show( Page page )
                 V_strncpy( p.name, gr->GetPlayerName( i ), sizeof( p.name ) );
             }
         }
-        if( page == Buy ) BuyState( state );
+        if( page == Buy )
+        {
+            Binding( "autobuy", state.autobuy );
+            Binding( "rebuy", state.rebuy );
+            Binding( "cancelselect", state.cancel );
+            Binding( "+speed", state.donate );
+            BuyState( state );
+        }
     }
     return Present( state );
 }
@@ -74,7 +106,12 @@ void Frame()
     Action a{};
     if( !Poll( a ) ) return;
     Msg( "[Panorama] %s %s\n", a.type, a.value );
-    if( a.page == Teams )
+    if( a.page == Loading && !V_strcmp( a.type, "close" ) )
+    {
+        if( RocketLoadingScreenDocument::IsVisible() && engine->IsInGame() )
+            RocketLoadingScreenDocument::ShowPanel( false );
+    }
+    else if( a.page == Teams )
     {
         if( !V_strcmp( a.type, "join" ) && strlen( a.value ) == 1 && a.value[0] >= '0' && a.value[0] <= '3' )
         {

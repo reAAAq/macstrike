@@ -1221,7 +1221,7 @@ void CBaseModPanel::OnLevelLoadingStarted( const char *levelName, bool bShowProg
 	}
 #elif defined( INCLUDE_ROCKETUI )
 	if ( !RocketLoadingScreenDocument::IsVisible() )
-		RocketLoadingScreenDocument::ShowPanel( true );
+		RocketLoadingScreenDocument::ShowPanel( true, false, levelName );
 #endif
 }
 

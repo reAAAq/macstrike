@@ -13,7 +13,7 @@ public:
     static void LevelReady();
     static void LoadDialog( void );
     static void UnloadDialog( void );
-    static void ShowPanel( bool bShow, bool immediate = false );
+    static void ShowPanel( bool bShow, bool immediate = false, const char *level = nullptr );
     static bool IsActive() { return m_pInstance != nullptr; }
     static bool IsVisible() { return m_bVisible; }
     static Rml::ElementDocument *GetInstance() { return m_pInstance; }

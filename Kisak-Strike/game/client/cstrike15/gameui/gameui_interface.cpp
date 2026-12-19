@@ -972,8 +972,14 @@ void CGameUI::OnLevelLoadingFinished(bool bError, const char *failureReason, con
 // Purpose: Updates progress bar
 // Output : Returns true if screen should be redrawn
 //-----------------------------------------------------------------------------
+#ifdef __APPLE__
+#include "RocketUI/source_panorama.h"
+#endif
 bool CGameUI::UpdateProgressBar(float progress, const char *statusText, bool showDialog )
 {
+#ifdef __APPLE__
+    SourcePanorama::Progress( progress, false );
+#endif
 	// if either the progress bar or the status text changes, redraw the screen
 	bool bRedraw = false;
 

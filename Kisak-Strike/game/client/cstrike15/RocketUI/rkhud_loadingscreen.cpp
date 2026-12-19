@@ -1,5 +1,6 @@
 #include "rkhud_loadingscreen.h"
 #include "legacy_ui.h"
+#include "source_panorama.h"
 
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
 
@@ -53,6 +54,7 @@ void RocketLoadingScreenDocument::LoadDialog()
 
 void RocketLoadingScreenDocument::UnloadDialog()
 {
+    SourcePanorama::Hide( SourcePanorama::Loading );
     m_bVisible = false;
     if( m_pInstance )
     {
@@ -74,10 +76,18 @@ void RocketLoadingScreenDocument::LevelReady()
     if( engine->IsPlayingDemo() )
         ShowPanel( false );
     else
+    {
         LegacyUI::LevelArtwork( m_pInstance );
+#ifdef __APPLE__
+        if( SourcePanorama::Current() != SourcePanorama::Loading &&
+            SourcePanorama::Show( SourcePanorama::Loading, engine->GetLevelNameShort() ) )
+            m_pInstance->Hide();
+        SourcePanorama::Progress( 1.f, true );
+#endif
+    }
 }
 
-void RocketLoadingScreenDocument::ShowPanel(bool bShow, bool immediate)
+void RocketLoadingScreenDocument::ShowPanel(bool bShow, bool immediate, const char *level)
 {
     // oh yeah buddy this'll get called before the loading sometimes
     // so if it does, load it for the caller.
@@ -87,7 +97,10 @@ void RocketLoadingScreenDocument::ShowPanel(bool bShow, bool immediate)
             LoadDialog();
 
         LegacyUI::LevelArtwork( m_pInstance );
-        m_pInstance->Show();
+        if( SourcePanorama::Show( SourcePanorama::Loading, level ) )
+            m_pInstance->Hide();
+        else
+            m_pInstance->Show();
 
         if( !m_bGrabbingInput )
         {
@@ -97,6 +110,7 @@ void RocketLoadingScreenDocument::ShowPanel(bool bShow, bool immediate)
     }
     else
     {
+        SourcePanorama::Hide( SourcePanorama::Loading );
         if( m_pInstance ){
             //UnloadDialog();
             m_pInstance->Hide();
