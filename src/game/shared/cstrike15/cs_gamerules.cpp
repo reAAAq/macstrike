@@ -8635,6 +8635,7 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
 				CCSPlayer *pPlayer = (CCSPlayer*) UTIL_PlayerByIndex( i );
 				if( pPlayer )
 				{
+					pPlayer->ResetMatchPurchases();
 					for ( int r = 0; r < MAX_MATCH_STATS_ROUNDS; r++ )
 					{
 
@@ -9050,6 +9051,11 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
 
     void CCSGameRules::Think()
     {
+		if ( m_bTeamDataEnemies != mp_teammates_are_enemies.GetBool() )
+		{
+			m_bTeamDataEnemies = mp_teammates_are_enemies.GetBool();
+			CCSPlayer::InvalidateTeamRecipients();
+		}
 		m_bPlayAllStepSoundsOnServer = mp_footsteps_serverside.GetBool();
         // NOTE: We are skipping calling CTeamplayRules::Think() and  CMultiplayRules::Think()
         // by calling CGameRules directly.   Be aware of this.

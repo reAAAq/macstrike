@@ -428,6 +428,49 @@ PRECACHE_REGISTER(player );
 
 
 
+// The packed snapshot caches proxy recipient bits on the owner entity.
+// Joining or switching team changes the eligible viewers of every loadout.
+void CCSPlayer::InvalidateTeamRecipients()
+{
+	for ( int slot = 1; slot <= gpGlobals->maxClients; ++slot )
+	{
+		CBasePlayer *player = UTIL_PlayerByIndex( slot );
+		if ( player )
+			player->NetworkStateChanged();
+	}
+}
+
+static void SendProxy_PurchaseCount( const SendProp *, const void *, const void *data,
+	DVariant *out, int, int )
+{
+	// Unlimited purchases on custom servers must not wrap to zero on
+	// the four-bit client counter. Keep the full count for server limits.
+	out->m_Int = clamp( *static_cast<const int *>( data ), 0, 15 );
+}
+
+static void *SendProxy_CSTeamData( const SendProp *, const void *object, const void *data,
+	CSendProxyRecipients *recipients, int )
+{
+	const auto *owner = static_cast<const CCSPlayer *>( object );
+	const int team = owner->GetTeamNumber();
+	recipients->ClearAllRecipients();
+	for ( int slot = 1; slot <= gpGlobals->maxClients; ++slot )
+	{
+		CBasePlayer *player = UTIL_PlayerByIndex( slot );
+		if ( player && ( player == owner || player->IsHLTV() ||
+			( !mp_teammates_are_enemies.GetBool() && ( team == TEAM_CT || team == TEAM_TERRORIST ) &&
+			team == player->GetTeamNumber() ) ) )
+			recipients->SetRecipient( slot - 1 );
+	}
+	return const_cast<void *>( data );
+}
+REGISTER_SEND_PROXY_NON_MODIFIED_POINTER( SendProxy_CSTeamData );
+
+BEGIN_SEND_TABLE_NOBASE( CCSPlayer, DT_CSTeamExclusive )
+	SendPropArray3( SENDINFO_ARRAY3( m_iWeaponPurchasesThisMatch ), SendPropInt( SENDINFO_ARRAY( m_iWeaponPurchasesThisMatch ), 1, SPROP_UNSIGNED ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_EquippedLoadoutItemDefIndices ), SendPropInt( SENDINFO_ARRAY( m_EquippedLoadoutItemDefIndices ), 8, SPROP_UNSIGNED ) ),
+END_SEND_TABLE()
+
 BEGIN_SEND_TABLE_NOBASE( CCSPlayer, DT_CSLocalPlayerExclusive )
 	SendPropVectorXY(SENDINFO(m_vecOrigin),               -1, SPROP_NOSCALE|SPROP_CHANGES_OFTEN, 0.0f, HIGH_DEFAULT, SendProxy_OriginXY, SENDPROP_LOCALPLAYER_ORIGINXY_PRIORITY ),
 	SendPropFloat   (SENDINFO_VECTORELEM(m_vecOrigin, 2), -1, SPROP_NOSCALE|SPROP_CHANGES_OFTEN, 0.0f, HIGH_DEFAULT, SendProxy_OriginZ, SENDPROP_LOCALPLAYER_ORIGINZ_PRIORITY ),
@@ -445,7 +488,7 @@ BEGIN_SEND_TABLE_NOBASE( CCSPlayer, DT_CSLocalPlayerExclusive )
 	SendPropArray3( SENDINFO_ARRAY3( m_bPlayerDominated ), SendPropBool( SENDINFO_ARRAY( m_bPlayerDominated ) ) ),
 	SendPropArray3( SENDINFO_ARRAY3( m_bPlayerDominatingMe ), SendPropBool( SENDINFO_ARRAY( m_bPlayerDominatingMe ) ) ),
 
-	SendPropArray3( SENDINFO_ARRAY3( m_iWeaponPurchasesThisRound ), SendPropInt( SENDINFO_ARRAY( m_iWeaponPurchasesThisRound ), 4, SPROP_UNSIGNED ) ),
+	SendPropArray3( SENDINFO_ARRAY3( m_iWeaponPurchasesThisRound ), SendPropInt( SENDINFO_ARRAY( m_iWeaponPurchasesThisRound ), 4, SPROP_UNSIGNED, SendProxy_PurchaseCount ) ),
 
 	SendPropInt( SENDINFO( m_unActiveQuestId ), 16, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_nQuestProgressReason ), QuestProgress::QuestReasonBits, SPROP_UNSIGNED ),
@@ -477,6 +520,7 @@ IMPLEMENT_SERVERCLASS_ST( CCSPlayer, DT_CSPlayer )
 	SendPropExclude( "DT_ServerAnimationData" , "m_flCycle" ),	
 	SendPropExclude( "DT_AnimTimeMustBeFirst" , "m_flAnimTime" ),
 	
+	SendPropDataTable( "csteamdata", 0, &REFERENCE_SEND_TABLE( DT_CSTeamExclusive ), SendProxy_CSTeamData ),
 	// Data that only gets sent to the local player.
 	SendPropDataTable( "cslocaldata", 0, &REFERENCE_SEND_TABLE(DT_CSLocalPlayerExclusive ), SendProxy_SendLocalDataTable ),
 	SendPropDataTable( "csnonlocaldata", 0, &REFERENCE_SEND_TABLE(DT_CSNonLocalPlayerExclusive ), SendProxy_SendNonLocalDataTable ),
@@ -1499,6 +1543,15 @@ void CCSPlayer::Spawn()
 	UpdateInventory( false );
 	const uint32 quest = GetActiveQuestID();
 	m_unActiveQuestId = quest <= 0xffff ? quest : 0;
+	COMPILE_TIME_ASSERT( LOADOUT_POSITION_COUNT == CS_LOADOUT_SLOTS );
+	for ( int pos = 0; pos < CS_LOADOUT_SLOTS; ++pos )
+	{
+		const int team = pos >= LOADOUT_POSITION_FIRST_ALL_CHARACTER ? 0 : GetTeamNumber();
+		CEconItemView *item = ( team == TEAM_TERRORIST || team == TEAM_CT || pos >= LOADOUT_POSITION_FIRST_ALL_CHARACTER )
+			? Inventory()->GetItemInLoadout( team, pos ) : NULL;
+		const int id = item && item->IsValid() && item->GetStaticData() ? item->GetStaticData()->GetDefinitionIndex() : 0;
+		m_EquippedLoadoutItemDefIndices.Set( pos, id > 0 && id <= 255 ? id : 0 );
+	}
 
 	// [pfreese] Clear the last known nav area (used to be done by CBasePlayer )
 	m_lastNavArea = NULL;
@@ -7905,8 +7958,10 @@ BuyResult_e CCSPlayer::HandleCommand_Buy_Internal( const char * wpnName, int nPo
 
 					AddToRebuy( weaponId, ullItemID );
 				}
-				m_iWeaponPurchasesThisRound.GetForModify(weaponId)++;
-				COMPILE_TIME_ASSERT( WEAPON_MAX < MAX_WEAPONS );
+				const int slot = PurchaseIndex( weaponId, pItem );
+				m_iWeaponPurchasesThisRound.GetForModify( slot )++;
+				m_iWeaponPurchasesThisMatch.Set( slot, 1 );
+				COMPILE_TIME_ASSERT( WEAPON_MAX < CS_PURCHASE_SLOTS );
 			}
 			return equipResult; // intentional early return here
 		}
@@ -8101,7 +8156,9 @@ BuyResult_e CCSPlayer::HandleCommand_Buy_Internal( const char * wpnName, int nPo
 		{
 			AddToRebuy( weaponId, nPos );
 		}
-		m_iWeaponPurchasesThisRound.GetForModify(weaponId)++;
+		const int slot = PurchaseIndex( weaponId, pItem );
+		m_iWeaponPurchasesThisRound.GetForModify( slot )++;
+		m_iWeaponPurchasesThisMatch.Set( slot, 1 );
 	}
 
 	return result;
@@ -13350,6 +13407,7 @@ void CCSPlayer::ChangeTeam( int iTeamNum )
 
 	// do the team change:
 	BaseClass::ChangeTeam( iTeamNum );
+	InvalidateTeamRecipients();
 
 	if ( !IsBot() )
 	{
@@ -13505,6 +13563,7 @@ void CCSPlayer::SwitchTeam( int iTeamNum )
 
 	// do the team change:
 	BaseClass::ChangeTeam( iTeamNum );
+	InvalidateTeamRecipients();
 
 	if( HasDefuser() )
 	{

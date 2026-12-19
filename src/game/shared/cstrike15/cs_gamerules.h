@@ -1183,6 +1183,7 @@ public:
 	};
 
 #ifndef CLIENT_DLL
+	bool m_bTeamDataEnemies = false;
 	EEndMatchMapVoteState_t m_eEndMatchMapVoteState;
 	CUtlVector<int>	m_nEndMatchTiedVotes;
 	void CreateEndMatchMapGroupVoteOptions( void );

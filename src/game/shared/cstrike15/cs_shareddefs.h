@@ -163,6 +163,10 @@ const float DecoyGrenadeRadius = CONSTANT_UNITS_GENERICGRENADERADIUS;
 #define ADDON_KNIFE				0x0400
 #define ADDON_MASK				0x0800
 #define ADDON_TAGRENADE			0x1000
+// The 2020 buy tables are indexed by item definition, independently of
+// the number of inventory handles and the legacy weapon class enum.
+enum { CS_PURCHASE_SLOTS = 256, CS_LOADOUT_SLOTS = 57 };
+
 #define NUM_ADDON_BITS			14
 
 #define ADDON_CLIENTSIDE_HOLIDAY_HAT			( 0x1 << NUM_ADDON_BITS )

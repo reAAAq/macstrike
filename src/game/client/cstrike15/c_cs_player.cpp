@@ -1472,6 +1472,11 @@ static bool __MsgFunc_WeaponSound( const CCSUsrMsg_WeaponSound &msg )
 }
 USER_MESSAGE_REGISTER( WeaponSound );
 
+BEGIN_RECV_TABLE_NOBASE( C_CSPlayer, DT_CSTeamExclusive )
+	RecvPropArray3( RECVINFO_ARRAY( m_iWeaponPurchasesThisMatch ), RecvPropInt( RECVINFO( m_iWeaponPurchasesThisMatch[0] ) ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_EquippedLoadoutItemDefIndices ), RecvPropInt( RECVINFO( m_EquippedLoadoutItemDefIndices[0] ) ) ),
+END_RECV_TABLE()
+
 BEGIN_RECV_TABLE_NOBASE( C_CSPlayer, DT_CSLocalPlayerExclusive )
 
 	// DEPRECATED; redundant origin positions. Kept for backwards demo compatible.
@@ -1506,6 +1511,7 @@ END_RECV_TABLE()
 
 IMPLEMENT_CLIENTCLASS_DT( C_CSPlayer, DT_CSPlayer, CCSPlayer )
 	// Data that only gets sent to the local player.
+	RecvPropDataTable( "csteamdata", 0, 0, &REFERENCE_RECV_TABLE( DT_CSTeamExclusive ) ),
 	RecvPropDataTable( "cslocaldata", 0, 0, &REFERENCE_RECV_TABLE(DT_CSLocalPlayerExclusive ) ),
 	RecvPropDataTable( "csnonlocaldata", 0, 0, &REFERENCE_RECV_TABLE(DT_CSNonLocalPlayerExclusive ) ),
 	

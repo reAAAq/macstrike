@@ -2713,6 +2713,27 @@ int CCSPlayer::GetCarryLimit( CSWeaponID weaponId )
 	return 1;
 }
 
+int CCSPlayer::PurchaseIndex( CSWeaponID weapon, CEconItemView *item )
+{
+	if ( item && item->IsValid() && item->GetStaticData() )
+	{
+		int id = item->GetStaticData()->GetDefinitionIndex();
+		if ( id > 0 && id < CS_PURCHASE_SLOTS )
+			return id;
+	}
+	// Equipment bought by alias has no loadout view. The old class enum
+	// includes a tactical grenade before C4 and diverges from the item IDs.
+	switch ( weapon )
+	{
+	case ITEM_KEVLAR: return 50;
+	case ITEM_ASSAULTSUIT: return 51;
+	case ITEM_HEAVYASSAULTSUIT: return 52;
+	case ITEM_DEFUSER: return 55;
+	case ITEM_CUTTERS: return 56;
+	default: return (unsigned)weapon < CS_PURCHASE_SLOTS ? weapon : WEAPON_NONE;
+	}
+}
+
 AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::Type acquireMethod, CEconItemView *pItem, bool donate )
 {
 	const CCSWeaponInfo *pWeaponInfo = NULL;
@@ -2911,7 +2932,7 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 	{
 		if ( !mp_weapons_allow_zeus.GetBool() )
 			return AcquireResult::NotAllowedForPurchase;
-		else if ( ( mp_weapons_allow_zeus.GetInt() > 0 ) && ( m_iWeaponPurchasesThisRound[ weaponId ] >= mp_weapons_allow_zeus.GetInt() ) )
+		else if ( ( mp_weapons_allow_zeus.GetInt() > 0 ) && ( m_iWeaponPurchasesThisRound[ PurchaseIndex( weaponId, pItem ) ] >= mp_weapons_allow_zeus.GetInt() ) )
 			return AcquireResult::AlreadyPurchased;
 		else
 			return AcquireResult::Allowed;
@@ -2941,7 +2962,7 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 			if ( weaponId == WEAPON_SMOKEGRENADE && carryLimitThisGrenade > 0 )
 				carryLimitThisGrenade--;
 
-			if ( m_iWeaponPurchasesThisRound[weaponId] > carryLimitThisGrenade )
+			if ( m_iWeaponPurchasesThisRound[ PurchaseIndex( weaponId, pItem ) ] > carryLimitThisGrenade )
 				return AcquireResult::AlreadyPurchased;
 		}
 
@@ -2953,7 +2974,7 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 		// Validate that each player can buy only so many instances of same weapon type
 		if ( mp_weapons_allow_typecount.GetInt() == 0 )
 			return AcquireResult::NotAllowedForPurchase;
-		else if ( ( mp_weapons_allow_typecount.GetInt() > 0 ) && ( m_iWeaponPurchasesThisRound[weaponId] >= mp_weapons_allow_typecount.GetInt() ) )
+		else if ( ( mp_weapons_allow_typecount.GetInt() > 0 ) && ( m_iWeaponPurchasesThisRound[ PurchaseIndex( weaponId, pItem ) ] >= mp_weapons_allow_typecount.GetInt() ) )
 			return AcquireResult::AlreadyPurchased;
 	}
 

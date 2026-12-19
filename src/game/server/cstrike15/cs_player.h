@@ -1518,8 +1518,11 @@ private:
 	CNetworkArray( bool, m_bPlayerDominated, MAX_PLAYERS+1 );		// array of state per other player whether player is dominating other players
 	CNetworkArray( bool, m_bPlayerDominatingMe, MAX_PLAYERS+1 );	// array of state per other player whether other players are dominating this player
 
+	static int PurchaseIndex( CSWeaponID weapon, CEconItemView *item );
 	CNetworkVar( int, m_unActiveQuestId );
-	CNetworkArray( int, m_iWeaponPurchasesThisRound, MAX_WEAPONS );	// number of times weapons purchased this round; used to limit repurchases
+	CNetworkArray( int, m_iWeaponPurchasesThisMatch, CS_PURCHASE_SLOTS );
+	CNetworkArray( int, m_EquippedLoadoutItemDefIndices, CS_LOADOUT_SLOTS );
+	CNetworkArray( int, m_iWeaponPurchasesThisRound, CS_PURCHASE_SLOTS );	// number of times weapons purchased this round; used to limit repurchases
 
 	CNetworkVar( bool, m_bIsTaunting );
 	CNetworkVar( bool, m_bIsThirdPersonTaunt );
@@ -1600,6 +1603,12 @@ public:
 	char const * IsAbleToApplySpray( trace_t *ptr, Vector *pvecForward, Vector *pvecRight );
 
 	uint32 GetActiveQuestID( void ) const;
+	static void InvalidateTeamRecipients();
+	void ResetMatchPurchases()
+	{
+		for ( int slot = 0; slot < CS_PURCHASE_SLOTS; ++slot )
+			m_iWeaponPurchasesThisMatch.Set( slot, 0 );
+	}
 	QuestProgress::Reason GetQuestProgressReason( void ) const;
 
 private:
