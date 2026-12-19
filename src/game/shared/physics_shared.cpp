@@ -4,6 +4,9 @@
 //
 //=============================================================================//
 #include "cbase.h"
+#if defined( CSTRIKE15 )
+#include "cstrike15/cs_footsteps.h"
+#endif
 #include "vcollide_parse.h"
 #include "filesystem.h"
 #include "movevars_shared.h"
@@ -1035,6 +1038,25 @@ static HSOUNDSCRIPTHASH PrecachePhysicsSoundByStringIndex( int idx )
 	return SOUNDEMITTER_INVALID_HASH;
 }
 
+static HSOUNDSCRIPTHASH PrecachePhysicsStep( int idx )
+{
+#if defined( CSTRIKE15 )
+	HSOUNDSCRIPTHASH handle = SOUNDEMITTER_INVALID_HASH;
+	if ( idx )
+	{
+		CacheStepSounds( physprops->GetString( idx ), [&]( const char *name, bool neutral )
+		{
+			HSOUNDSCRIPTHASH cached = CBaseEntity::PrecacheScriptSound( name );
+			if ( neutral )
+				handle = cached;
+		} );
+	}
+	return handle;
+#else
+	return PrecachePhysicsSoundByStringIndex( idx );
+#endif
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: Iterates all surfacedata sounds and precaches them
 // Output : static void
@@ -1047,10 +1069,10 @@ void PrecachePhysicsSounds()
 		surfacedata_t *pprop = physprops->GetSurfaceData( i );
 		Assert( pprop );
 
-		pprop->soundhandles.walkStepLeft = PrecachePhysicsSoundByStringIndex( pprop->sounds.walkStepLeft );
-		pprop->soundhandles.walkStepRight = PrecachePhysicsSoundByStringIndex( pprop->sounds.walkStepRight );
-		pprop->soundhandles.runStepLeft = PrecachePhysicsSoundByStringIndex( pprop->sounds.runStepLeft );
-		pprop->soundhandles.runStepRight = PrecachePhysicsSoundByStringIndex( pprop->sounds.runStepRight );
+		pprop->soundhandles.walkStepLeft = PrecachePhysicsStep( pprop->sounds.walkStepLeft );
+		pprop->soundhandles.walkStepRight = PrecachePhysicsStep( pprop->sounds.walkStepRight );
+		pprop->soundhandles.runStepLeft = PrecachePhysicsStep( pprop->sounds.runStepLeft );
+		pprop->soundhandles.runStepRight = PrecachePhysicsStep( pprop->sounds.runStepRight );
 		pprop->soundhandles.impactSoft = PrecachePhysicsSoundByStringIndex( pprop->sounds.impactSoft );
 		pprop->soundhandles.impactHard = PrecachePhysicsSoundByStringIndex( pprop->sounds.impactHard );
 		pprop->soundhandles.scrapeSmooth = PrecachePhysicsSoundByStringIndex( pprop->sounds.scrapeSmooth );

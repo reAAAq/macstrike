@@ -5,6 +5,9 @@
 // $NoKeywords: $
 //===========================================================================//
 #include "cbase.h"
+#if defined( CSTRIKE15 )
+#include "cstrike15/cs_footsteps.h"
+#endif
 #include "precache_register.h"
 #include "tier0/platform.h"
 #include "tier1/keyvalues.h"
@@ -164,14 +167,22 @@ void CPrecacheHandler::PrecachePhysicsSounds( const char *pName, bool bPrecache,
 
 		if ( bStepSounds )
 		{
-			const char *pSoundName = physprops->GetString( pprop->sounds.walkStepLeft );
-			CacheResource( GAMESOUND, pSoundName, bPrecache, hResourceList, NULL );
-			pSoundName = physprops->GetString( pprop->sounds.walkStepRight );
-			CacheResource( GAMESOUND, pSoundName, bPrecache, hResourceList, NULL );
-			pSoundName = physprops->GetString( pprop->sounds.runStepLeft );
-			CacheResource( GAMESOUND, pSoundName, bPrecache, hResourceList, NULL );
-			pSoundName = physprops->GetString( pprop->sounds.runStepRight );
-			CacheResource( GAMESOUND, pSoundName, bPrecache, hResourceList, NULL );
+			const unsigned short steps[] = { pprop->sounds.walkStepLeft, pprop->sounds.walkStepRight,
+											 pprop->sounds.runStepLeft, pprop->sounds.runStepRight };
+			for ( unsigned short idx : steps )
+			{
+				if ( !idx )
+					continue;
+				const char *name = physprops->GetString( idx );
+#if defined( CSTRIKE15 )
+				CacheStepSounds( name, [&]( const char *sound, bool )
+				{
+					CacheResource( GAMESOUND, sound, bPrecache, hResourceList, NULL );
+				} );
+#else
+				CacheResource( GAMESOUND, name, bPrecache, hResourceList, NULL );
+#endif
+			}
 		}
 
 		if ( bPhysicsImpactSounds )

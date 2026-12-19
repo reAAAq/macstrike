@@ -6,6 +6,9 @@
 //=============================================================================//
 
 #include "cbase.h"
+#if defined( CSTRIKE15 )
+#include "cstrike15/cs_footsteps.h"
+#endif
 #include "movevars_shared.h"
 #include "util_shared.h"
 #include "datacache/imdlcache.h"
@@ -813,38 +816,23 @@ void CBasePlayer::PlayStepSound( Vector &vecOrigin, surfacedata_t *psurface, flo
 
 	Assert( nSide == 0 || nSide == 1 );
 
-	if ( m_StepSoundCache[ nSide ].m_usSoundNameIndex == stepSoundName )
+	const char *pSoundName = MoveHelper()->GetSurfaceProps()->GetString( stepSoundName );
+	bool cached = m_StepSoundCache[ nSide ].m_usSoundNameIndex == stepSoundName;
+#if defined( CSTRIKE15 )
+	// Resolve once. Calling GetParametersForSound as a presence test also
+	// advances the sound script's random wave selection.
+	CFmtStr teamStep( "%s_%s", GetTeamNumber() == TEAM_CT ? "CT" : "T", pSoundName );
+	if ( HasStepSound( teamStep ) )
+		pSoundName = teamStep;
+	if ( cached )
+		cached = m_StepSoundCache[ nSide ].m_SoundParameters.m_hSoundScriptHash == soundemitterbase->HashSoundName( pSoundName );
+#endif
+	if ( cached )
 	{
 		params = m_StepSoundCache[ nSide ].m_SoundParameters;
 	}
 	else
 	{
-		IPhysicsSurfaceProps *physprops = MoveHelper()->GetSurfaceProps();
-		
-// footstep sounds
-#if defined( CSTRIKE15 )
-		const char *pRawSoundName = physprops->GetString( stepSoundName );
-		const char *pSoundName = NULL;
-		int const nStepCopyLen = V_strlen(pRawSoundName) + 4;
-		char *szStep = ( char * ) stackalloc( nStepCopyLen );
-		if ( GetTeamNumber() == TEAM_CT )
-		{
-			Q_snprintf(szStep, nStepCopyLen, "ct_%s", pRawSoundName);
-		}
-		else
-		{
-			Q_snprintf(szStep, nStepCopyLen, "t_%s", pRawSoundName);
-		}
-
-		pSoundName = szStep;
-		if ( !CBaseEntity::GetParametersForSound( pSoundName, params, NULL ) )
-		{
-			DevMsg( "Can't find specific footstep sound! (%s) - Using the default instead. (%s)\n", pSoundName, pRawSoundName );
-			pSoundName = pRawSoundName;
-		}
-#else
-		const char *pSoundName = physprops->GetString( stepSoundName );
-#endif
 		if ( !CBaseEntity::GetParametersForSound( pSoundName, params, NULL ) )
 			return;
 
