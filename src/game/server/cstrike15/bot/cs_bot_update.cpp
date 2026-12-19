@@ -12,7 +12,7 @@
 #include "cs_bot.h"
 #include "fmtstr.h"
 #include "cs_simple_hostage.h"
-#include "cs_bot_deathmatch.h"
+#include "cs_bot_dm_tree.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
