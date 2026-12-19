@@ -49,6 +49,12 @@ public:
 		context->Bind( m_font );
 		IMesh *mesh = context->GetDynamicMesh();
 		CMeshBuilder builder;
+		// Older recordings carry only the base render tint. An absent
+		// text-specific color defaults to white and keeps that tint intact.
+		const byte r = m_textColor.r * GetRenderColorR() / 255;
+		const byte g = m_textColor.g * GetRenderColorG() / 255;
+		const byte b = m_textColor.b * GetRenderColorB() / 255;
+		const byte a = m_textColor.a * instance.m_nAlpha / 255;
 		builder.Begin( mesh, MATERIAL_QUADS, V_strlen( m_szText ) );
 		for ( const unsigned char *s = (const unsigned char *)m_szText; *s; ++s )
 		{
@@ -68,7 +74,7 @@ public:
 				builder.Position3fv( vertex.Base() );
 				builder.TexCoord2f( 0, ( ( cell % 16 ) * 64 + x * 63 + .5f ) / 1024.f,
 					( ( cell / 16 ) * 64 + y * 63 + .5f ) / 1024.f );
-				builder.Color4ub( GetRenderColorR(), GetRenderColorG(), GetRenderColorB(), instance.m_nAlpha );
+				builder.Color4ub( r, g, b, a );
 				builder.AdvanceVertex();
 			}
 			cursor += right;
@@ -83,9 +89,11 @@ private:
 	CMaterialReference m_font;
 	char m_szText[MAX_PATH] = {};
 	float m_flTextSize = 0;
+	color32 m_textColor = { 255, 255, 255, 255 };
 };
 
 IMPLEMENT_CLIENTCLASS_DT( C_PointWorldText, DT_PointWorldText, CPointWorldText )
 	RecvPropString( RECVINFO( m_szText ) ),
 	RecvPropFloat( RECVINFO( m_flTextSize ) ),
+	RecvPropInt( RECVINFO( m_textColor ) ),
 END_RECV_TABLE()
