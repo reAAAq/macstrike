@@ -20,6 +20,11 @@
 const float PLAYER_RESOURCE_THINK_INTERVAL = 0.2f;
 #define PLAYER_DEBUG_NAME "WWWWWWWWWWWWWWW"
 
+#if defined( CSTRIKE15 )
+ConVar cl_sanitize_player_names( "cl_sanitize_player_names", "0", FCVAR_CLIENTDLL | FCVAR_ARCHIVE | FCVAR_RELEASE,
+	"Use localized aliases for other players.", true, 0, true, 1 );
+#endif
+
 ConVar cl_names_debug( "cl_names_debug", "0", FCVAR_DEVELOPMENTONLY );
 
 
@@ -432,6 +437,13 @@ const char *C_PlayerResource::GetPlayerName( int iIndex )
 			}
 		}
 	}
+
+#if defined( CSTRIKE15 )
+	// Preserve the locked suspect above. Resolve ordinary aliases at read
+	// time so toggling the setting never overwrites a connected player's name.
+	if ( cl_sanitize_player_names.GetBool() && iIndex != engine->GetLocalPlayer() )
+		return g_staticPlayerNames.GetName( iIndex );
+#endif
 
 	// This gets updated in ClientThink, so it could be up to 1 second out of date, oh well.
 	return m_szName[iIndex];

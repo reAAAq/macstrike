@@ -431,6 +431,10 @@ const char *C_CS_PlayerResource::GetClanTag( int iIndex )
 			return "";
 	}
 
+	extern ConVar cl_sanitize_player_names;
+	if ( cl_sanitize_player_names.GetBool() && iIndex != engine->GetLocalPlayer() )
+		return "";
+
 	g_BannedWords.CensorBannedWordsInplace( m_szClan[iIndex] );
 	return m_szClan[iIndex];
 }
