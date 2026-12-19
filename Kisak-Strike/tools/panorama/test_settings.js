@@ -76,6 +76,35 @@
         document.getElementById('AudioRadio').click();
         Host.log('EDITED',JSON.stringify({edited,rows:read()}));
     });
+    // Test the actual WebKit range steps at both ends, along with every
+    // offered dropdown entry. Do this after the save/reload checks.
+    let pass=0;
+    $.RegisterKeyBind(null,'key_limits',()=>{
+        const expected={};
+        let more=false;
+        for(const el of controls()){
+            const k=key(el);
+            if(k in expected || el.type==='checkbox')continue;
+            if(el.tagName==='SELECT'){
+                const choices=[...el.options].filter(o=>!o.disabled);
+                if(pass>=choices.length)continue;
+                more ||= pass+1<choices.length;
+                expected[k]=choices[pass].value;
+                el.value=expected[k];
+                el.dispatchEvent(new Event('change',{bubbles:true}));
+            }else if(pass<2){
+                const row=el.closest('p-csgosettingsslider');
+                const toggle=row.querySelector('input[type=checkbox]');
+                if(toggle && !toggle.checked)toggle.click();
+                const slider=row.querySelector('input[type=range]');
+                if(slider.disabled)throw Error('Disabled slider '+k);
+                expected[k]=pass?slider.max:slider.min;
+                slider.value=expected[k];
+                for(const name of ['input','change'])slider.dispatchEvent(new Event(name,{bubbles:true}));
+            }
+        }
+        Host.log('LIMITS'+pass++,JSON.stringify({expected,rows:read(),more}));
+    });
     $.RegisterKeyBind(null,'key_reset',()=>{
         const restored={};
         for(const tab of ['AudioRadio','GameRadio']){

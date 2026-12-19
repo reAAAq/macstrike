@@ -116,6 +116,17 @@ def session(game, output, phase, previous):
                     check('edited keys', dict.fromkeys(names, 1), dict.fromkeys(expected, 1))
                 check('display', expected, info['rows'])
                 check('engine', expected, engine(names))
+                if previous:
+                    for i in range(64):
+                        send('pano_key key_limits', 1.2 if i<2 else .35)
+                        data = json.loads(wait(f'[Panorama] log LIMITS{i} '))
+                        options = data['expected']
+                        check(f'limits {i} display', options, data['rows'])
+                        check(f'limits {i} engine', options, engine(options))
+                        if not data['more']:
+                            break
+                    else:
+                        raise RuntimeError('Too many dropdown entries')
                 sock.sendall(b'quit\r\n')
             if proc.wait(timeout=40):
                 raise RuntimeError(f'Client exited with {proc.returncode}')
