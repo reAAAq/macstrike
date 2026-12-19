@@ -152,12 +152,15 @@ def check_messages(repo):
 def check_interfaces(repo):
     """Cross-check the local bindings against the shipped names, not private implementation details."""
     april = "64e06346f92f59087188f16cf01640b1318cfba5"
+    may = "e40a2255597c41a65e8cbcc7796afff66cd5d4b8"
     june = "425cc090f7e6e95734f06578aba884560b0ec782"
     december = "edc31b9b2f888ba13b50890b3a2208ad054a96c3"
     ping_fix = "8149528fc2e42b971c3e3e5b9369aa82fc4e56e8"
     client = GROUPS["client"][-1]
     files = {
         april + ":" + GROUPS["server"][0]: "crosshair",
+        may + ":bin/linux64/materialsystem_client_strings.txt": "streaming",
+        may + ":" + GROUPS["client"][0]: "streaming_ui",
         june + "^:csgo/pak01_dir.txt": "before",
         june + ":csgo/pak01_dir.txt": "after",
         june + ":" + client: "contrast",
@@ -183,6 +186,8 @@ def check_interfaces(repo):
     wheel = {key for pair in pairs for key in pair} | keys
     expected = {
         "crosshair": {"CrosshairCode", "m_szCrosshairCodes"},
+        "streaming": {"mat_texturestreaming"},
+        "streaming_ui": {"TextureStreaming", "setting.mat_texturestreaming"},
         "contrast": {"r_player_visibility_mode", "PlayerContrast", "dev/player_visibility",
                      "dev/player_visibility_datacolor"},
         "wheel": wheel | {"chatwheel_ping %s"},
@@ -215,7 +220,32 @@ def check_interfaces(repo):
             fields = b"CRC:0033df3b91 size:2121" if name == "before" else b"CRC:00f25de3e8 size:1069"
             if not line.endswith(fields):
                 raise ValueError(f"Unexpected {name} C4 entry: {line!r}")
-    print("Checked crosshair, player contrast, 45 radio concepts and tokens, 24 slots, wheel marker commands, ping events and icons, world text and C4 history")
+    print("Checked crosshair, texture streaming, player contrast, 45 radio concepts and tokens, 24 slots, wheel marker commands, ping events and icons, world text and C4 history")
+
+
+def check_bots(repo, csgo):
+    """Compare the installed tree, its config and transitive modules after EOL normalization."""
+    pending = ["scripts/ai/deathmatch/bt_default.kv3"]
+    checked = set()
+    kinds = set()
+    while pending:
+        name = pending.pop()
+        if name in checked:
+            continue
+        data = git(repo, "show", TIP + ":csgo/" + name)
+        if (csgo / name).read_bytes().splitlines() != data.splitlines():
+            raise ValueError(f"Installed {name} differs from the 2020 script")
+        checked.add(name)
+        text = data.decode("utf-8")
+        kinds.update(re.findall(r'\btype\s*=\s*"(\w+)"', text))
+        pending.extend(re.findall(r'\b(?:config|file)\s*=\s*"(scripts/ai/[\w/]+\.kv3)"', text))
+    with LEDGER.with_name("dm-bot-nodes.csv").open(encoding="utf-8-sig") as f:
+        expected = {row["type"] for row in csv.DictReader(f)}
+    header = Path(__file__).resolve().parents[1] / "src/game/server/cstrike15/bot/cs_bot_dm_tree.h"
+    supported = set(re.findall(r'X\( (\w+) \)', header.read_text()))
+    if len(checked) != 9 or kinds != expected or kinds != supported:
+        raise ValueError(f"Unexpected scripts or types: {checked}, {kinds ^ expected}, {kinds ^ supported}")
+    print(f"Checked {len(checked)} deathmatch scripts and {len(kinds)} node and sensor types")
 
 
 def main():
@@ -223,6 +253,7 @@ def main():
     parser.add_argument("--repo", type=Path, help="Existing GameTracking-CS2 repository with the pinned commits")
     parser.add_argument("--write", action="store_true", help="Regenerate the tracked ledger after validation")
     parser.add_argument("--cfg-dir", type=Path, help="Export the two year-end configs to a new test directory")
+    parser.add_argument("--bot-dir", type=Path, help="Compare installed csgo/scripts/ai via the csgo directory")
     parser.add_argument("--interfaces", action="store_true", help="Verify shipped interfaces, message schemas and material/model manifests")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
@@ -236,6 +267,8 @@ def main():
             check_release_deltas(repo)
             check_interfaces(repo)
             check_messages(repo)
+        if args.bot_dir:
+            check_bots(repo, args.bot_dir)
         if args.cfg_dir:
             export_cfg(repo, args.cfg_dir)
     stream = io.StringIO()
