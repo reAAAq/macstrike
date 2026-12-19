@@ -188,8 +188,8 @@ void Frame()
             V_snprintf( buffer, sizeof( buffer ), "maps/%s.bsp", a.value );
             if( !g_pFullFileSystem->FileExists( buffer, "GAME" ) ) return;
             V_snprintf( buffer, sizeof( buffer ),
-                "game_type %d;game_mode %d;bot_difficulty %d;bot_quota_mode fill;bot_quota %d;map %s",
-                a.gameType, a.gameMode, clamp( a.difficulty - 2, 0, 3 ), a.difficulty == 0 ? 0 : 10, a.value );
+                "game_type %d;game_mode %d;game_online 0;custom_bot_difficulty %d;map %s",
+                a.gameType, a.gameMode, a.difficulty, a.value );
             Dismiss( Home );
             engine->ClientCmd_Unrestricted( buffer );
         }
