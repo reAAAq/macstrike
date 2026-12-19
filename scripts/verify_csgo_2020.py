@@ -86,6 +86,7 @@ def check_interfaces(repo):
     april = "64e06346f92f59087188f16cf01640b1318cfba5"
     june = "425cc090f7e6e95734f06578aba884560b0ec782"
     december = "edc31b9b2f888ba13b50890b3a2208ad054a96c3"
+    ping_fix = "8149528fc2e42b971c3e3e5b9369aa82fc4e56e8"
     client = GROUPS["client"][-1]
     files = {
         april + ":" + GROUPS["server"][0]: "crosshair",
@@ -93,6 +94,7 @@ def check_interfaces(repo):
         june + ":csgo/pak01_dir.txt": "after",
         TIP + ":csgo/pak01_dir.txt": "year_end",
         december + ":" + client: "wheel",
+        ping_fix + ":csgo/pak01_dir.txt": "ping_assets",
         TIP + ":" + client: "hud",
         TIP + ":" + GROUPS["events"][0]: "events",
     }
@@ -122,13 +124,19 @@ def check_interfaces(repo):
             missing = expected[name] - {line.strip() for line in data.decode(errors="replace").splitlines()}
             if missing:
                 raise ValueError(f"{name} missing {sorted(missing)}")
+        elif name == "ping_assets":
+            prefix = b"materials/panorama/images/icons/equipment/"
+            icons = {line.split()[0] for line in data.splitlines() if line.startswith(prefix)}
+            for key in (b"ak47", b"c4", b"planted_c4"):
+                if prefix + key + b".svg" not in icons:
+                    raise ValueError(f"Missing ping icon in client 1210: {key!r}")
         else:
             model = b"models/weapons/w_ied_dropped.phy "
             line = next(line for line in data.splitlines() if line.startswith(model))
             fields = b"CRC:0033df3b91 size:2121" if name == "before" else b"CRC:00f25de3e8 size:1069"
             if not line.endswith(fields):
                 raise ValueError(f"Unexpected {name} C4 entry: {line!r}")
-    print("Checked crosshair, 45 radio concepts and tokens, 24 slots, ping events, world text and C4 history")
+    print("Checked crosshair, 45 radio concepts and tokens, 24 slots, ping events and icons, world text and C4 history")
 
 
 def main():
