@@ -617,7 +617,7 @@ public:
 	float m_flRadioRefresh = 0;
 	int m_nRadioTokens = 0;
 	bool ConsumeRadioToken();
-	void SendTeamPing();
+	void SendTeamPing( bool aboveSender = false );
 	int m_iRadioMessages;
 	int iRadioMenu;
 

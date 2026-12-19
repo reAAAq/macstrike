@@ -8312,7 +8312,7 @@ RadioType NameToRadioEvent( const char *name )
 static ConVar player_ping_token_cooldown( "player_ping_token_cooldown", "20", FCVAR_CHEAT | FCVAR_RELEASE,
 	"Seconds before a spent player ping token is available again.", true, 0, false, 0 );
 
-void CCSPlayer::SendTeamPing()
+void CCSPlayer::SendTeamPing( bool aboveSender )
 {
 	if ( !IsAlive() || ( GetTeamNumber() != TEAM_CT && GetTeamNumber() != TEAM_TERRORIST ) )
 		return;
@@ -8323,13 +8323,20 @@ void CCSPlayer::SendTeamPing()
 	if ( token == ARRAYSIZE( m_flPingReady ) )
 		return;
 
-	Vector forward;
-	AngleVectors( EyeAngles(), &forward );
-	trace_t hit;
-	UTIL_TraceLine( EyePosition(), EyePosition() + MAX_TRACE_LENGTH * forward,
-		MASK_SHOT, this, COLLISION_GROUP_NONE, &hit );
-	if ( !hit.DidHit() || hit.startsolid || ( hit.surface.flags & SURF_SKY ) )
-		return;
+	Vector position = EyePosition() + Vector( 0, 0, 16 );
+	int target = entindex();
+	if ( !aboveSender )
+	{
+		Vector forward;
+		AngleVectors( EyeAngles(), &forward );
+		trace_t hit;
+		UTIL_TraceLine( EyePosition(), EyePosition() + MAX_TRACE_LENGTH * forward,
+			MASK_SHOT, this, COLLISION_GROUP_NONE, &hit );
+		if ( !hit.DidHit() || hit.startsolid || ( hit.surface.flags & SURF_SKY ) )
+			return;
+		target = hit.m_pEnt ? hit.m_pEnt->entindex() : 0;
+		position = hit.endpos;
+	}
 
 	IGameEvent *event = gameeventmanager->CreateEvent( "player_ping" );
 	if ( !event )
@@ -8343,12 +8350,13 @@ void CCSPlayer::SendTeamPing()
 	}
 	event->SetUint64( "_recipients", recipients );
 	event->SetInt( "userid", GetUserID() );
-	event->SetInt( "entityid", hit.m_pEnt ? hit.m_pEnt->entindex() : 0 );
-	event->SetFloat( "x", hit.endpos.x );
-	event->SetFloat( "y", hit.endpos.y );
-	event->SetFloat( "z", hit.endpos.z );
-	event->SetBool( "urgent", now >= m_flLastPing && now - m_flLastPing < 0.5f );
-	m_flLastPing = now;
+	event->SetInt( "entityid", target );
+	event->SetFloat( "x", position.x );
+	event->SetFloat( "y", position.y );
+	event->SetFloat( "z", position.z );
+	event->SetBool( "urgent", !aboveSender && now >= m_flLastPing && now - m_flLastPing < 0.5f );
+	if ( !aboveSender )
+		m_flLastPing = now;
 	m_flPingReady[token] = now + player_ping_token_cooldown.GetFloat();
 	gameeventmanager->FireEvent( event );
 }
@@ -9269,6 +9277,16 @@ bool CCSPlayer::ClientCommand( const CCommand &args )
 		{
 			Radio( phrase->conceptName, phrase->token );
 			DevMsg( "Chat wheel from slot %d: %s\n", entindex(), phrase->token );
+		}
+		return true;
+	}
+	else if ( FStrEq( pcmd, "chatwheel_ping" ) )
+	{
+		if ( args.ArgC() == 2 )
+		{
+			const ChatWheelPing ping = GetChatWheelPing( args[1] );
+			if ( ping != ChatWheelPing::None )
+				SendTeamPing( ping == ChatWheelPing::Sender );
 		}
 		return true;
 	}

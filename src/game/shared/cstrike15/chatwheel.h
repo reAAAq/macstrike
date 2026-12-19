@@ -9,6 +9,20 @@ struct ChatWheelPhrase
 	const char *token;
 };
 
+// Only wheel actions with a known destination also create a team marker.
+// Keep the command allowlist identical on both sides of the connection.
+enum class ChatWheelPing { None, Aim, Sender };
+
+inline ChatWheelPing GetChatWheelPing( const char *token )
+{
+	if ( !V_stricmp( token, "#Chatwheel_enemyspotted" ) )
+		return ChatWheelPing::Aim;
+	if ( !V_stricmp( token, "#Chatwheel_followme" ) || !V_stricmp( token, "#Chatwheel_onmyway" ) ||
+		 !V_stricmp( token, "#Chatwheel_rotatetome" ) )
+		return ChatWheelPing::Sender;
+	return ChatWheelPing::None;
+}
+
 inline const ChatWheelPhrase *FindChatWheelPhrase( const char *token )
 {
 	static const ChatWheelPhrase phrases[] = {
