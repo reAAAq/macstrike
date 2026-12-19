@@ -127,6 +127,7 @@ def check_interfaces(repo):
         april + ":" + GROUPS["server"][0]: "crosshair",
         june + "^:csgo/pak01_dir.txt": "before",
         june + ":csgo/pak01_dir.txt": "after",
+        june + ":" + client: "contrast",
         TIP + ":csgo/pak01_dir.txt": "year_end",
         december + ":" + client: "wheel",
         ping_fix + ":csgo/pak01_dir.txt": "ping_assets",
@@ -148,6 +149,8 @@ def check_interfaces(repo):
     wheel = {key for pair in pairs for key in pair} | keys
     expected = {
         "crosshair": {"CrosshairCode", "m_szCrosshairCodes"},
+        "contrast": {"r_player_visibility_mode", "PlayerContrast", "dev/player_visibility",
+                     "dev/player_visibility_datacolor"},
         "wheel": wheel,
         "hud": wheel | {"cl_ping_fade_distance", "cl_ping_fade_deadzone", "DT_PointWorldText",
                         "editor/worldtext", "cl_observed_bot_crosshair", "cl_show_observer_crosshair"},
@@ -166,12 +169,17 @@ def check_interfaces(repo):
                 if prefix + key + b".svg" not in icons:
                     raise ValueError(f"Missing ping icon in client 1210: {key!r}")
         else:
+            if name == "after":
+                materials = {b"materials/dev/player_visibility.vmt CRC:004e032c6e size:517",
+                             b"materials/dev/player_visibility_datacolor.vmt CRC:0067c52bd9 size:174"}
+                if not materials.issubset(data.splitlines()):
+                    raise ValueError("Unexpected June player contrast materials")
             model = b"models/weapons/w_ied_dropped.phy "
             line = next(line for line in data.splitlines() if line.startswith(model))
             fields = b"CRC:0033df3b91 size:2121" if name == "before" else b"CRC:00f25de3e8 size:1069"
             if not line.endswith(fields):
                 raise ValueError(f"Unexpected {name} C4 entry: {line!r}")
-    print("Checked crosshair, 45 radio concepts and tokens, 24 slots, ping events and icons, world text and C4 history")
+    print("Checked crosshair, player contrast, 45 radio concepts and tokens, 24 slots, ping events and icons, world text and C4 history")
 
 
 def main():
