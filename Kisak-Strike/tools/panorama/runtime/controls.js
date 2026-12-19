@@ -63,6 +63,31 @@ const Controls = {
         };
         p.OnShow();
     },
+    background(p,key) {
+        // The video names in the XML refer to WebM assets. This installation
+        // has local map stills, so offer only those plus the random option.
+        const select=document.createElement('select');
+        select.setAttribute('aria-label',key);
+        p.RemoveAllOptions();
+        for(const map of [...Game.scenes,'random']){
+            const option=$.CreatePanel('Label',p,'ui_mainmenu_bkgnd_movie_'+map,
+                {value:map,text:'#SFUI_Map_'+map});
+            select.add(new Option(option.text,map));
+        }
+        p.append(select);
+        const display=value=>{
+            p.SetSelected('ui_mainmenu_bkgnd_movie_'+value);
+            select.value=value;
+        };
+        select.onchange=()=>{
+            const value=select.value;
+            display(value);
+            GameInterfaceAPI.SetSettingString(key,value);
+            $.DispatchEvent('CSGOMainInitBackgroundMovie');
+            Host.send('background',value);
+        };
+        display(GameInterfaceAPI.GetSettingString(key));
+    },
     displaySetting(p) {
         // Video controls without a convar are populated by the native client.
         // Use its render dimensions, independent of the WebKit viewport.
@@ -98,6 +123,7 @@ const Controls = {
             Host.send('setting',setting,{number});
         };
         if(p.paneltype==='CSGOSettingsEnumDropDown'){
+            if(key==='ui_mainmenu_bkgnd_movie' && Game.scenes.length)return this.background(p,key);
             if(!key)return this.displaySetting(p);
             const entries=p.Children();
             if(!entries.length)return;
@@ -238,7 +264,8 @@ const Controls = {
             movie.SetMovie=path=>{
                 const scene=path.split('/').pop().replace(/\.webm$/,'');
                 const image=key=>Styles.image('map_icons/screenshots/1080p/'+key+'.png');
-                const source=image(Host.state.background)||image(scene)||image('de_'+scene)||image('de_dust2')||image('default');
+                const name=scene==='random'?Game.scenes[Math.floor(Math.random()*Game.scenes.length)]:scene;
+                const source=image(name)||image('de_dust2')||image('default');
                 if(source)movie.style.background='center / cover url("'+source+'")';
             };
             movie.SetSound=()=>{};

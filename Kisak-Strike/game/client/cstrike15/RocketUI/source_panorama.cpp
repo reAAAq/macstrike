@@ -14,6 +14,9 @@
 static ConVar cl_panorama_source( "cl_panorama_source", "1", FCVAR_CLIENTDLL,
     "Use installed 2023 XML/CSS/JS for supported menus" );
 
+static ConVar cl_panorama_background( "cl_panorama_background", "de_dust2", FCVAR_CLIENTDLL | FCVAR_ARCHIVE,
+    "Map image used for the local main menu" );
+
 namespace SourcePanorama
 {
 // Only numeric, local settings. Never forward a panel-supplied console command.
@@ -143,6 +146,7 @@ bool Show( Page page, const char *level )
     if( page == Home )
     {
         // Desktop fullscreen may use a render size smaller than the panel.
+        V_strncpy( state.background, cl_panorama_background.GetString(), sizeof( state.background ) );
         engine->GetScreenSize( state.width, state.height );
         const auto &video = materials->GetCurrentConfigForVideoCard();
         const bool desktop = video.NoWindowBorder() ||
@@ -265,16 +269,22 @@ void Frame()
                 }
             }
         }
-        else if( !V_strcmp( a.type, "map" ) && a.value[0] && strlen( a.value ) < 64 &&
+        else if( !V_strcmp( a.type, "background" ) && !V_strcmp( a.value, "random" ) )
+            cl_panorama_background.SetValue( "random" );
+        else if( ( !V_strcmp( a.type, "map" ) || !V_strcmp( a.type, "background" ) ) && a.value[0] && strlen( a.value ) < 64 &&
             strspn( a.value, "abcdefghijklmnopqrstuvwxyz0123456789_" ) == strlen( a.value ) )
         {
-            // Only local modes with installed single-map groups are offered.
-            if( a.difficulty < 0 || a.difficulty > 5 || !( (a.gameType == 0 && a.gameMode >= 0 && a.gameMode <= 3) ||
-                   (a.gameType == 1 && a.gameMode >= 0 && a.gameMode <= 2) ) )
-                return;
             char buffer[256];
             V_snprintf( buffer, sizeof( buffer ), "maps/%s.bsp", a.value );
             if( !g_pFullFileSystem->FileExists( buffer, "GAME" ) ) return;
+            if( !V_strcmp( a.type, "background" ) )
+            {
+                cl_panorama_background.SetValue( a.value );
+                return;
+            }
+            if( a.difficulty < 0 || a.difficulty > 5 || !( (a.gameType == 0 && a.gameMode >= 0 && a.gameMode <= 3) ||
+                   (a.gameType == 1 && a.gameMode >= 0 && a.gameMode <= 2) ) )
+                return;
             V_snprintf( buffer, sizeof( buffer ),
                 "game_type %d;game_mode %d;game_online 0;custom_bot_difficulty %d;map %s",
                 a.gameType, a.gameMode, a.difficulty, a.value );

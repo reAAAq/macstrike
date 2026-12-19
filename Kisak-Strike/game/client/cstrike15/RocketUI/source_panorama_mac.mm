@@ -33,7 +33,7 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         return;
     }
     // Restoring a settings tab can update every numeric control at once.
-    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"rebuy",@"autobuy",@"map",@"exit",@"setting",@"bindings"] containsObject:type])
+    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"rebuy",@"autobuy",@"map",@"exit",@"setting",@"bindings",@"background"] containsObject:type])
         [pending addObject:body];
 }
 - (void)webView:(WKWebView *)view decidePolicyForNavigationAction:(WKNavigationAction *)action
@@ -82,6 +82,7 @@ static NSString *StateJSON(const State &s)
     }
     NSDictionary *data = @{@"settings":settings,@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
         @"settingDefaults":defaults,@"showLegacyNotice":@(s.page == Home && !homeShown),
+        @"background":String(s.background),
         @"display":@{@"width":@(s.width),@"height":@(s.height),@"samples":@(s.samples),
             @"DisplayModeEnum":@(s.displayMode),@"FilteringMode":@(s.filtering),
             @"VSync":@(s.vsync),@"ColorMode":@(int(s.tv)),@"MotionBlur":@(int(s.motionBlur))},

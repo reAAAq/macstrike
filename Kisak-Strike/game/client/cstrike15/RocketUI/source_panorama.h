@@ -18,7 +18,7 @@ namespace SourcePanorama
     {
         Page page;
         int local, team, count, itemCount, seconds, cash;
-        char language[64], map[128], game[1024];
+        char language[64], map[128], game[1024], background[64];
         int gameType, gameMode, roundTime, fragLimit, maxRounds;
         char autobuy[32], rebuy[32], cancel[32], donate[32];
         int width, height, displayMode, samples, vsync, filtering;

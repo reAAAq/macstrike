@@ -68,6 +68,12 @@ async function exercise(browser,site,width,language,aspect) {
     assert.equal(await page.evaluate(()=>Host.state.settings.cl_hud_color),'4');
     assert(await page.locator('input[aria-label="cl_crosshair_outlinethickness"]').isDisabled());
     await click('VideoRadio');
+    const backgrounds=page.locator('#MainMenuMovieSceneSelector select');
+    assert.equal(await backgrounds.inputValue(),'de_dust2');
+    await backgrounds.selectOption('de_nuke');
+    assert.equal((await messages('background')).at(-1).value,'de_nuke');
+    assert.match(await page.locator('#MainMenuMovie').evaluate(p=>p.style.backgroundImage),/de_nuke/);
+    await backgrounds.selectOption('de_dust2');
     assert.equal(await page.locator('#ResolutionEnum').innerText(),'1280 × 800');
     assert.match(await page.locator('#AspectRatioEnum').innerText(),/16:10/);
     assert(await page.locator('#displaymode2').isVisible());
