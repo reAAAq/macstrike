@@ -52,6 +52,9 @@ class ServerProbe(Scenario):
         send("tv_stoprecord", 1)
         send("quit", 3)
         shutil.copyfile(game / "csgo/trace.dem", output / "trace.dem")
+        mode = "deathmatch" if self.deathmatch else "competitive"
+        subprocess.run(["go", "run", "./year2020", mode, output / "trace.dem"],
+                       cwd=Path(__file__).resolve().parent / "practicecheck", check=True)
 
 
 class Donation(Scenario):
