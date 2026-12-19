@@ -15,7 +15,7 @@
 class CServerLogDestination
 {
 public:
-	CServerLogDestination( const char* szDestAddress )
+	CServerLogDestination( const char* szDestAddress, int delaySeconds ) : m_delaySeconds( delaySeconds )
 	{
 		m_sURI.Set( szDestAddress );
 		m_flTimeout = 10.0f;
@@ -41,6 +41,7 @@ public:
 	}
 	
 	bool BRequestPending( void ) const { return m_hHTTPRequestHandle != INVALID_HTTPREQUEST_HANDLE; }
+	bool Due( double loggedAt, double now ) const { return loggedAt + m_delaySeconds <= now; }
 	bool BIsFinished( void ) const { return m_bIsFinished;  }
 	bool SendUpdate( int32 iFromTIck, int32 iToTick, CServerLogHTTPDispatcher::LogLinesList_t::IndexType_t idxEndOfUpdate, const char* pLogLines, size_t unUpdateStrLenBytes );
 	CServerLogHTTPDispatcher::LogLinesList_t::IndexType_t LastUpdateIndex() const { return m_idxLastAcknowledgedUpdate; }
@@ -59,6 +60,7 @@ public:
 private:
 	void Steam_OnHTTPRequestCompleted( HTTPRequestCompleted_t *p, bool bError );
 
+	const int m_delaySeconds;
 	CUtlString m_sURI; // Base url for this destination
 
 	// Keep track of the linked list node from the last successful update so we can continue where we left off
@@ -86,6 +88,19 @@ CON_COMMAND( logaddress_add_http, "Set URI of a listener to receive logs via htt
 	}
 
 	GetServerLogHTTPDispatcher()->AddListener( args[ 1 ] );
+}
+
+CON_COMMAND_F( logaddress_add_http_delayed, "Delay in seconds followed by a quoted HTTP log listener URI.", FCVAR_UNLOGGED | FCVAR_RELEASE )
+{
+	// The October 2019 server accepts the delay before the URI.
+	char *end = NULL;
+	long seconds = args.ArgC() == 3 ? strtol( args[1], &end, 10 ) : -1;
+	if ( seconds < 0 || seconds > INT_MAX || !end || end == args[1] || *end || !args[2][0] )
+	{
+		ConMsg( "Usage: logaddress_add_http_delayed <seconds> \"http://127.0.0.1:3001\"\n" );
+		return;
+	}
+	GetServerLogHTTPDispatcher()->AddListener( args[2], int( seconds ) );
 }
 
 CON_COMMAND( logaddress_delall_http, "Remove all http listeners from the dispatch list." )
@@ -129,9 +144,20 @@ bool CServerLogHTTPDispatcher::LogForHTTPListeners( const char* szLogLine )
 	return true;
 }
 
-void CServerLogHTTPDispatcher::AddListener( const char* szURI )
+void CServerLogHTTPDispatcher::AddListener( const char* szURI, int delaySeconds )
 {
-	m_vecListeners.AddToTail( new CServerLogDestination( szURI ) );
+	// Accept the config-friendly aliases shown in the shipped command help.
+	CUtlString uri( szURI );
+	if ( !V_strnicmp( szURI, "http$", 5 ) )
+		uri.Format( "http://%s", szURI + 5 );
+	else if ( !V_strnicmp( szURI, "https$", 6 ) )
+		uri.Format( "https://%s", szURI + 6 );
+	if ( V_strnicmp( uri.Get(), "http://", 7 ) && V_strnicmp( uri.Get(), "https://", 8 ) )
+	{
+		Warning( "Expected an HTTP or HTTPS listener URI.\n" );
+		return;
+	}
+	m_vecListeners.AddToTail( new CServerLogDestination( uri.Get(), delaySeconds ) );
 }
 
 void CServerLogHTTPDispatcher::RemoveAllListeners( void )
@@ -147,7 +173,8 @@ void CServerLogHTTPDispatcher::DumpListenersToConsole( void ) const
 		if ( pDest )
 		{
 			pDest->DumpStatusToConsole();
-			ConMsg( "\tlast acknowledged tick %d\n", m_llLogPerTick[ pDest->LastUpdateIndex() ].iTick );
+			if ( pDest->LastUpdateIndex() != LogLinesList_t::InvalidIndex() )
+				ConMsg( "\tlast acknowledged tick %d\n", m_llLogPerTick[ pDest->LastUpdateIndex() ].iTick );
 		}
 	}
 }
@@ -259,12 +286,22 @@ void CServerLogHTTPDispatcher::PreClientUpdate()
 			LogLineStartForTick_t &updateStart = m_llLogPerTick[ idxFrom ];
 			Assert( updateStart.iTick <= iTickLastLogged ); 
 
+			// Check both ends of every batch. An old unacknowledged line must
+			// never cause newer lines to leak into a delayed stream early.
+			const double now = Plat_FloatTime();
+			if ( !pDest->Due( updateStart.loggedAt, now ) )
+				continue;
+
 			LogLinesList_t::IndexType_t idxTo = idxFrom;
 			size_t unUpdateStringSize = updateStart.unLength;
 			while ( unUpdateStringSize < pDest->MaxUpdateStringSizeBytes() && m_llLogPerTick.Next( idxTo ) != LogLinesList_t::InvalidIndex() )
 			{
-				idxTo = m_llLogPerTick.Next( idxTo );
-				unUpdateStringSize += m_llLogPerTick[ idxTo ].unLength;
+				LogLinesList_t::IndexType_t next = m_llLogPerTick.Next( idxTo );
+				const LogLineStartForTick_t &line = m_llLogPerTick[next];
+				if ( !pDest->Due( line.loggedAt, now ) || unUpdateStringSize + line.unLength > pDest->MaxUpdateStringSizeBytes() )
+					break;
+				idxTo = next;
+				unUpdateStringSize += line.unLength;
 			}
 			
 			Assert( idxFrom != LogLinesList_t::InvalidIndex() && idxTo != LogLinesList_t::InvalidIndex() );
@@ -311,7 +348,7 @@ bool CServerLogDestination::SendUpdate( int32 iFromTick, int32 iToTick, CServerL
 
 void CServerLogDestination::DumpStatusToConsole( void ) const
 {
-	ConMsg( "%s - %s pending request\n", m_sURI.Get(), BRequestPending() ? "has" : "no" );
+	ConMsg( "%s - delay %ds, %s pending request\n", m_sURI.Get(), m_delaySeconds, BRequestPending() ? "has" : "no" );
 }
 
 void CServerLogDestination::Steam_OnHTTPRequestCompleted( HTTPRequestCompleted_t *p, bool bError )

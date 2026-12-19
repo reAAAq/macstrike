@@ -12,7 +12,7 @@ class CServerLogHTTPDispatcher : public CAutoGameSystemPerFrame
 public:
 	CServerLogHTTPDispatcher();
 	bool LogForHTTPListeners( const char* szLogLine );
-	void AddListener( const char* szURI );
+	void AddListener( const char* szURI, int delaySeconds = 0 );
 	void RemoveAllListeners( void );
 	void DumpListenersToConsole( void ) const;
 
@@ -28,9 +28,10 @@ public:
 	struct LogLineStartForTick_t
 	{
 		LogLineStartForTick_t( int32 _iTick, size_t _unOffsetStart, size_t _unLength ) :
-			iTick( _iTick ), unOffsetStart( _unOffsetStart ), unLength( _unLength ) { }
+			iTick( _iTick ), loggedAt( Plat_FloatTime() ), unOffsetStart( _unOffsetStart ), unLength( _unLength ) { }
 
 		int32 iTick;
+		double loggedAt; // Monotonic seconds, unaffected by pauses and host_timescale.
 		size_t unOffsetStart; // Offset from start of m_strServerLog storage
 		size_t unLength; // Length of lines for this tick in characters
 	};
