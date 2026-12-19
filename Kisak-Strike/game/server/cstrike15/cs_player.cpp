@@ -155,6 +155,8 @@ ConVar sv_health_approach_enabled( "sv_health_approach_enabled", "0", FCVAR_RELE
 	"Apply healing over time.", true, 0, true, 1 );
 ConVar sv_health_approach_speed( "sv_health_approach_speed", "20", FCVAR_RELEASE,
 	"Health points restored per second.", true, 0, false, 0 );
+ConVar healthshot_healthboost_time( "healthshot_healthboost_time", "0", FCVAR_RELEASE,
+	"Duration of the healthshot boost in seconds.", true, 0, false, 0 );
 extern ConVar mp_respawn_on_death_t;
 extern ConVar mp_respawn_on_death_ct;
 extern ConVar mp_ct_default_melee;
@@ -501,6 +503,7 @@ IMPLEMENT_SERVERCLASS_ST( CCSPlayer, DT_CSPlayer )
 	SendPropBool( SENDINFO( m_bIsDefusing ) ),
 	SendPropBool( SENDINFO( m_bIsGrabbingHostage ) ),
 	SendPropBool( SENDINFO( m_bIsScoped ) ),
+	SendPropFloat( SENDINFO( m_flHealthShotBoostExpirationTime ), 0, SPROP_NOSCALE ),
 	SendPropBool( SENDINFO( m_bIsWalking ) ),
 	SendPropBool( SENDINFO( m_bResumeZoom ) ),
 	SendPropFloat( SENDINFO( m_fImmuneToGunGameDamageTime ) ),
@@ -696,6 +699,7 @@ CCSPlayer::CCSPlayer()
 	m_receivesMoneyNextRound = true;
 	m_nHealthshotRemaining = 0;
 	m_flHealthAccumulator = 0.0f;
+	m_flHealthShotBoostExpirationTime = 0.0f;
 	m_bIsBeingGivenItem = false;
 	m_isVIP = false;
 	m_bIsRespawningForDMBonus = false;
@@ -1735,6 +1739,7 @@ void CCSPlayer::Spawn()
 	RemoveCarriedHostage();
 
 	ResetKillStreak();
+	m_flHealthShotBoostExpirationTime = 0.0f;
 	m_nHealthshotRemaining = 0;
 	m_flHealthAccumulator = 0.0f;
 
@@ -15354,6 +15359,7 @@ void CCSPlayer::SetHealth( int amt )
 void CCSPlayer::OnHealthshotUsed( void )
 {
 	EmitSound( "Healthshot.Success" );
+	m_flHealthShotBoostExpirationTime = gpGlobals->curtime + healthshot_healthboost_time.GetFloat();
 	const int missing = MAX( 0, GetMaxHealth() - GetHealth() );
 	m_nHealthshotRemaining += clamp( healthshot_health.GetInt(), 0, MAX( 0, missing - m_nHealthshotRemaining ) );
 	if ( !sv_health_approach_enabled.GetBool() || sv_health_approach_speed.GetFloat() <= 0.0f )

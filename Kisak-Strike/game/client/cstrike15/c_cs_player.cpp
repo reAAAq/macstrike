@@ -1515,6 +1515,7 @@ IMPLEMENT_CLIENTCLASS_DT( C_CSPlayer, DT_CSPlayer, CCSPlayer )
 	RecvPropBool( RECVINFO( m_bIsDefusing ) ),
 	RecvPropBool( RECVINFO( m_bIsGrabbingHostage ) ),
 	RecvPropBool( RECVINFO( m_bIsScoped ) ),
+	RecvPropFloat( RECVINFO( m_flHealthShotBoostExpirationTime ) ),
 	RecvPropBool( RECVINFO( m_bIsWalking ) ),
 	RecvPropBool( RECVINFO( m_bResumeZoom ) ),
 	RecvPropFloat( RECVINFO( m_fImmuneToGunGameDamageTime ) ),

@@ -833,6 +833,7 @@ protected:
 public:
 
 	CNetworkVar( bool, m_bIsScoped );
+	CNetworkVar( float, m_flHealthShotBoostExpirationTime );
 	CNetworkVar( bool, m_bIsWalking );
 	// Predicted variables.
 	CNetworkVar( bool, m_bResumeZoom );

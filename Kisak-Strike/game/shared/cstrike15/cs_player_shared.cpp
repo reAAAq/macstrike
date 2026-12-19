@@ -320,6 +320,9 @@ char const * CCSPlayer::IsAbleToApplySpray( trace_t *ptr, Vector *pvecForward, V
 	return NULL; // all trace tests passed
 }
 
+ConVar healthshot_healthboost_speed_multiplier( "healthshot_healthboost_speed_multiplier", "1", FCVAR_RELEASE | FCVAR_REPLICATED,
+	"Movement speed multiplier while the healthshot boost is active.", true, 0, false, 0 );
+
 float CCSPlayer::GetPlayerMaxSpeed()
 {
 	if ( GetMoveType() == MOVETYPE_NONE )
@@ -372,6 +375,8 @@ float CCSPlayer::GetPlayerMaxSpeed()
 //	if ( HasExosuit() )
 //		speed *= CS_PLAYER_SPEED_EXOSUIT_RUN_BONUS;
 
+	if ( gpGlobals->curtime < m_flHealthShotBoostExpirationTime )
+		speed *= healthshot_healthboost_speed_multiplier.GetFloat();
 	return speed;
 }
 
