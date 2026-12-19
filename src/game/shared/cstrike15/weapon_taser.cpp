@@ -40,8 +40,7 @@ public:
 	virtual const char* GetMuzzleFlashEffectName_3rdPerson( void );
 
 #if defined( GAME_DLL )
-	virtual bool Holster( CBaseCombatWeapon *pSwitchingTo );
-	virtual void ItemPostFrame();
+	void FinishDischarge();
 	void WeaponReset() OVERRIDE;
 	void Recharge();
 #endif
@@ -92,8 +91,11 @@ void CWeaponTaser::PrimaryAttack( void )
 
 	m_fFireTime = gpGlobals->curtime;
 #ifdef GAME_DLL
-	if ( mp_taser_recharge_time.GetFloat() >= 0 )
-		SetContextThink( &CWeaponTaser::Recharge, gpGlobals->curtime + MAX( TICK_INTERVAL, mp_taser_recharge_time.GetFloat() ), "ZeusCharge" );
+	// HasAmmo() also accepts selectable empty weapons. Schedule the
+	// discharge on the weapon so holstering cannot leave a spent Zeus.
+	const float charge = mp_taser_recharge_time.GetFloat();
+	SetContextThink( &CWeaponTaser::FinishDischarge,
+		gpGlobals->curtime + ( charge < 0 ? 0.5f : MAX( TICK_INTERVAL, charge ) ), "ZeusCharge" );
 #endif
 
 	if ( CSGameRules() && CSGameRules()->IsCSGOBirthday() )
@@ -139,36 +141,25 @@ void CWeaponTaser::Recharge()
 		m_iClip1 = GetMaxClip1();
 }
 
+void CWeaponTaser::FinishDischarge()
+{
+	if ( Clip1() > 0 )
+		return;
+	if ( mp_taser_recharge_time.GetFloat() >= 0 )
+	{
+		Recharge();
+		return;
+	}
+
+	if ( GetPlayerOwner() )
+		GetPlayerOwner()->Weapon_Drop( this, NULL, NULL );
+	UTIL_Remove( this );
+}
+
 void CWeaponTaser::WeaponReset()
 {
 	SetContextThink( NULL, TICK_NEVER_THINK, "ZeusCharge" );
-	Recharge();
-}
-
-bool CWeaponTaser::Holster( CBaseCombatWeapon *pSwitchingTo )
-{
-	if ( !HasAmmo() && mp_taser_recharge_time.GetFloat() < 0 )
-	{
-		// just drop it if it's out of ammo and we're trying to switch away
-		GetPlayerOwner()->CSWeaponDrop( this );
-	}
-
-	return BaseClass::Holster(pSwitchingTo);
-}
-
-void CWeaponTaser::ItemPostFrame()
-{
-	const float kTaserDropDelay = 0.5f;
-	BaseClass::ItemPostFrame();
-
-	if ( GetPlayerOwner() && !HasAmmo() && mp_taser_recharge_time.GetFloat() < 0 && gpGlobals->curtime >= m_fFireTime + kTaserDropDelay )
-	{
-		GetPlayerOwner()->Weapon_Drop( this, NULL, NULL );
-#ifndef CLIENT_DLL
-		//pPlayer->RemoveWeaponOnPlayer( this );
-		UTIL_Remove(this);
-#endif
-	}
+	FinishDischarge();
 }
 
 #endif

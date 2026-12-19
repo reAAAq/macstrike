@@ -11469,7 +11469,7 @@ bool CCSPlayer::Weapon_CanUse( CBaseCombatWeapon *pBaseWeapon )
 				return false;
 		}
 
-		if ( pWeapon->IsA(WEAPON_TASER) && !pWeapon->HasAnyAmmo() )
+		if ( pWeapon->IsA(WEAPON_TASER) && pWeapon->Clip1() <= 0 )
 			return false;
 
 		if ( CanAcquire( pWeapon->GetCSWeaponID(), AcquireMethod::PickUp ) != AcquireResult::Allowed )
@@ -13208,7 +13208,7 @@ void CCSPlayer::DropWeapons( bool fromDeath, bool killedByEnemy )
 		// The Zeus shares a slot with the knife. Drop only the charged
 		// taser, independently of the rifle/pistol selector.
 		CBaseCombatWeapon *taser = Weapon_OwnsThisType( "weapon_taser" );
-		if ( taser && taser->HasAnyAmmo() )
+		if ( taser && taser->Clip1() > 0 )
 			CSWeaponDrop( taser, false );
 	}
 
