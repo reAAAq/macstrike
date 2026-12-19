@@ -293,6 +293,8 @@ static void UnloadRkChat()
     pChat->ShowPanel( false, false );
     pChat->m_pInstance->Close();
     pChat->m_pInstance = nullptr;
+    pChat->m_elemChatLines = nullptr;
+    pChat->m_elemChatInput = nullptr;
 }
 
 static void LoadRkChat()
@@ -340,6 +342,8 @@ static void LoadRkChat()
 // HudElementHelper::CreateAllElements
 RkHudChat::RkHudChat(const char *value) : CHudElement( value ),
                                           m_pInstance( nullptr ),
+                                          m_elemChatLines( nullptr ),
+                                          m_elemChatInput( nullptr ),
                                           m_bVisible( false ),
                                           m_iMode( MM_NONE ),
                                           m_bGrabbingInput( false ),
@@ -441,8 +445,9 @@ bool RkHudChat::ShouldDraw( void )
 
 void RkHudChat::StartMessageMode( int mode )
 {
-    // Already in chat mode.
-    if( ChatRaised() )
+    // The menu and transitions into GOTV can receive a chat key before
+    // LevelInit has created the document, or after LevelShutdown closed it.
+    if( !m_pInstance || !m_elemChatInput || ChatRaised() )
         return;
     
     if( GetHud().HudDisabled() )
@@ -459,7 +464,8 @@ void RkHudChat::StopMessageMode()
 {
     m_iMode = MM_NONE;
 
-    m_elemChatInput->Blur();
+    if( m_pInstance && m_elemChatInput )
+        m_elemChatInput->Blur();
 }
 
 bool RkHudChat::ChatRaised()
