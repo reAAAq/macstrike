@@ -665,6 +665,8 @@ BEGIN_NETWORK_TABLE_NOBASE( CCSGameRules, DT_CSGameRules )
 		RecvPropArray3( RECVINFO_ARRAY(m_flNextRespawnWave), RecvPropTime( RECVINFO(m_flNextRespawnWave[0]) ) ),
 		RecvPropInt( RECVINFO( m_nNextMapInMapgroup ) ),
 		RecvPropArray3( RECVINFO_ARRAY( m_nEndMatchMapGroupVoteOptions ), RecvPropInt( RECVINFO( m_nEndMatchMapGroupVoteOptions[0] ) ) ),
+		RecvPropArray3( RECVINFO_ARRAY( m_nEndMatchMapGroupVoteTypes ), RecvPropInt( RECVINFO( m_nEndMatchMapGroupVoteTypes[0] ) ) ),
+		RecvPropInt( RECVINFO( m_nEndMatchMapVoteWinner ) ),
 		RecvPropBool( RECVINFO( m_bIsDroppingItems ) ),
 		RecvPropInt( RECVINFO( m_iActiveAssassinationTargetMissionID ) ),
 		RecvPropFloat( RECVINFO( m_fMatchStartTime ) ),
@@ -758,6 +760,8 @@ BEGIN_NETWORK_TABLE_NOBASE( CCSGameRules, DT_CSGameRules )
 		SendPropArray3( SENDINFO_ARRAY3(m_flNextRespawnWave), SendPropTime( SENDINFO_ARRAY(m_flNextRespawnWave) ) ),
 		SendPropInt( SENDINFO( m_nNextMapInMapgroup ) ),
 		SendPropArray3( SENDINFO_ARRAY3( m_nEndMatchMapGroupVoteOptions ), SendPropInt (SENDINFO_ARRAY( m_nEndMatchMapGroupVoteOptions ) ) ),
+		SendPropArray3( SENDINFO_ARRAY3( m_nEndMatchMapGroupVoteTypes ), SendPropInt (SENDINFO_ARRAY( m_nEndMatchMapGroupVoteTypes ) ) ),
+		SendPropInt( SENDINFO( m_nEndMatchMapVoteWinner ) ),
 		SendPropBool( SENDINFO( m_bIsDroppingItems ) ),
 		SendPropInt( SENDINFO( m_iActiveAssassinationTargetMissionID ) ),
 		SendPropFloat( SENDINFO( m_fMatchStartTime ), 32, SPROP_NOSCALE ),
@@ -4246,7 +4250,11 @@ ConVar cl_autohelp(
 		}
 
 		for ( int iVoteOption = 0; iVoteOption < MAX_ENDMATCH_VOTE_PANELS; ++ iVoteOption )
-			m_nEndMatchMapGroupVoteOptions.Set( iVoteOption,  -1 );
+		{
+			m_nEndMatchMapGroupVoteOptions.Set( iVoteOption, -1 );
+			m_nEndMatchMapGroupVoteTypes.Set( iVoteOption, -1 );
+		}
+		m_nEndMatchMapVoteWinner = -1;
 
 		
 
@@ -10165,7 +10173,7 @@ void ServerThinkReplayUploader()
 							m_nEndMatchMapVoteWinner = m_nEndMatchTiedVotes.Head();
 							if ( mp_verbose_changelevel_spew.GetInt() >= 2 )
 							{
-								Msg( "NEXTLEVELVOTE: Absolute winner map %d\n", m_nEndMatchMapVoteWinner );
+								Msg( "NEXTLEVELVOTE: Absolute winner map %d\n", m_nEndMatchMapVoteWinner.Get() );
 							}
 						}
 
@@ -10234,7 +10242,7 @@ void ServerThinkReplayUploader()
 									m_nEndMatchMapVoteWinner = m_nEndMatchTiedVotes[ RandomInt( 0, (m_nEndMatchTiedVotes.Count()-1) ) ];
 									if ( mp_verbose_changelevel_spew.GetInt() >= 2 )
 									{
-										Msg( "NEXTLEVELVOTE: Randomly picked winner map=%d from %d tied for nextlevel\n", m_nEndMatchMapVoteWinner, m_nEndMatchTiedVotes.Count() );
+										Msg( "NEXTLEVELVOTE: Randomly picked winner map=%d from %d tied for nextlevel\n", m_nEndMatchMapVoteWinner.Get(), m_nEndMatchTiedVotes.Count() );
 									}
 								}
 
@@ -13771,7 +13779,11 @@ void ServerThinkReplayUploader()
 			}
 		}
 		for ( int iVoteOption = 0; iVoteOption < MAX_ENDMATCH_VOTE_PANELS; ++ iVoteOption )
-			m_nEndMatchMapGroupVoteOptions.Set( iVoteOption, arrVoteCandidates.IsValidIndex( iVoteOption ) ? arrVoteCandidates[iVoteOption] : -1 );
+		{
+			const int map = arrVoteCandidates.IsValidIndex( iVoteOption ) ? arrVoteCandidates[iVoteOption] : -1;
+			m_nEndMatchMapGroupVoteOptions.Set( iVoteOption, map );
+			m_nEndMatchMapGroupVoteTypes.Set( iVoteOption, map >= 0 ? 0 : -1 );
+		}
 	}
 
 	void CCSGameRules::ReportRoundEndStatsToGC( CMsgGCCStrike15_v2_MatchmakingServerRoundStats **ppAllocateStats )

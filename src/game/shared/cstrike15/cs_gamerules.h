@@ -765,6 +765,8 @@ public:
 	bool			IsEndMatchVotingForNextMapEnabled();
 
 	// End Match Voting
+	CNetworkVar( int, m_nEndMatchMapVoteWinner );
+	CNetworkArray( int, m_nEndMatchMapGroupVoteTypes, MAX_ENDMATCH_VOTE_PANELS );
 	CNetworkArray( int, m_nEndMatchMapGroupVoteOptions, MAX_ENDMATCH_VOTE_PANELS );				// For mapgroups >10 maps these will be vote options
 
 	// these functions cover recording and sending item drops for display in game modes where you don't allow drops during the match/round
@@ -1179,7 +1181,6 @@ public:
 
 #ifndef CLIENT_DLL
 	EEndMatchMapVoteState_t m_eEndMatchMapVoteState;
-	int m_nEndMatchMapVoteWinner;
 	CUtlVector<int>	m_nEndMatchTiedVotes;
 	void CreateEndMatchMapGroupVoteOptions( void );
 
