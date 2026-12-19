@@ -518,6 +518,7 @@ public:
 	bool IsPlayingCoopMission( void ) const;
 
 	bool IsQueuedMatchmaking( void ) const;
+	bool PlayAllStepSoundsOnServer() const { return m_bPlayAllStepSoundsOnServer.Get(); }
 	bool IsValveDS( void ) const;
 	bool IsQuestEligible( void ) const;
 	bool ShouldRecordMatchStats( void ) const;
@@ -635,6 +636,7 @@ private:
 	CNetworkVar( bool, m_bMapHasBombTarget );
 	CNetworkVar( bool, m_bMapHasRescueZone );
 	CNetworkVar( bool, m_bMapHasBuyZone );	
+	CNetworkVar( bool, m_bPlayAllStepSoundsOnServer );
 	CNetworkVar( bool, m_bIsQueuedMatchmaking );	
 	CNetworkVar( int, m_nQueuedMatchmakingMode );
 	CNetworkVar( bool, m_bIsValveDS );

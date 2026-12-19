@@ -35,6 +35,7 @@
 #if defined( CSTRIKE15 )
 	#include "weapon_selection.h"
 	#include "c_cs_player.h"
+	#include "cs_gamerules.h"
 #endif
 
 	#define CRecipientFilter C_RecipientFilter
@@ -797,6 +798,10 @@ void CBasePlayer::PlayStepSound( Vector &vecOrigin, surfacedata_t *psurface, flo
 		return;
 
 #if defined( CLIENT_DLL )
+#if defined( CSTRIKE15 )
+	if ( CSGameRules() && CSGameRules()->PlayAllStepSoundsOnServer() )
+		return;
+#endif
 	// during prediction play footstep sounds only once
 	if ( prediction->InPrediction() && !prediction->IsFirstTimePredicted() )
 		return;
@@ -862,21 +867,23 @@ void CBasePlayer::PlayStepSound( Vector &vecOrigin, surfacedata_t *psurface, flo
 	}
 
 #ifndef CLIENT_DLL
-	// in MP, server removes all players in the vecOrigin's PVS, these players generate the footsteps client side
-	if ( gpGlobals->maxClients > 1 && !bForce )
-	{
+#if defined( CSTRIKE15 )
+	const bool serverSteps = CSGameRules() && CSGameRules()->PlayAllStepSoundsOnServer();
+#else
+	const bool serverSteps = false;
+#endif
+	if ( !serverSteps && gpGlobals->maxClients > 1 && !bForce )
 		filter.RemoveRecipientsByPVS( vecOrigin );
-	}
 	
 	if( bForce )
 	{
 		filter.AddAllPlayers();
 	}
-	// the client plays it's own sound
-	filter.RemoveRecipient( this );
+	if ( !serverSteps )
+		filter.RemoveRecipient( this );
 
 	// Don't transmit footsteps if they are outside maximum footstep transmission range.
-	for ( int i = 0; i < filter.GetRecipientCount(); ++i )
+	for ( int i = filter.GetRecipientCount() - 1; i >= 0; --i )
 	{
 		int entIndex = filter.GetRecipientIndex( i );
 		IHandleEntity* entity = gEntList.LookupEntityByNetworkIndex( entIndex );

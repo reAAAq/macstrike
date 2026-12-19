@@ -592,6 +592,9 @@ void CCoopBonusCoin::CoinFadeOut( void )
 REGISTER_GAMERULES_CLASS( CCSGameRules );
 
 #ifdef GAME_DLL
+ConVar mp_footsteps_serverside( "mp_footsteps_serverside", "1", FCVAR_RELEASE,
+	"Play all player footsteps on the server instead of predicting them locally." );
+
 // Keep extended server settings usable, but don't wrap the replicated
 // loss count when a custom match allows more than the wire can express.
 static void SendProxy_LossCount( const SendProp *, const void *, const void *data,
@@ -634,6 +637,7 @@ BEGIN_NETWORK_TABLE_NOBASE( CCSGameRules, DT_CSGameRules )
         RecvPropBool( RECVINFO( m_bMapHasBuyZone ) ),
 		RecvPropBool( RECVINFO( m_bIsQueuedMatchmaking ) ),
 		RecvPropInt( RECVINFO( m_nQueuedMatchmakingMode ) ),
+		RecvPropBool( RECVINFO( m_bPlayAllStepSoundsOnServer ) ),
 		RecvPropBool( RECVINFO( m_bIsValveDS ) ),
 		RecvPropBool( RECVINFO( m_bIsQuestEligible ) ),
         RecvPropBool( RECVINFO( m_bLogoMap ) ),
@@ -729,6 +733,7 @@ BEGIN_NETWORK_TABLE_NOBASE( CCSGameRules, DT_CSGameRules )
         SendPropBool( SENDINFO( m_bMapHasBuyZone ) ),
 		SendPropBool( SENDINFO( m_bIsQueuedMatchmaking ) ),
 		SendPropInt( SENDINFO( m_nQueuedMatchmakingMode ), 4, SPROP_UNSIGNED ),
+		SendPropBool( SENDINFO( m_bPlayAllStepSoundsOnServer ) ),
 		SendPropBool( SENDINFO( m_bIsValveDS ) ),
 		SendPropBool( SENDINFO( m_bIsQuestEligible ) ),
         SendPropBool( SENDINFO( m_bLogoMap ) ),
@@ -3931,6 +3936,7 @@ ConVar cl_autohelp(
 		m_bIsQuestEligible = IsQuestEligible();
 		m_bIsQueuedMatchmaking = IsQueuedMatchmaking();
 		m_nQueuedMatchmakingMode = m_bIsQueuedMatchmaking ? g_pGameTypes->GetCurrentGameMode() : 0;
+		m_bPlayAllStepSoundsOnServer = mp_footsteps_serverside.GetBool();
 		m_bIsValveDS = IsValveDS();
 		m_pQueuedMatchmakingReservationString = NULL;
 		m_eQueuedMatchmakingRematchState = k_EQueuedMatchmakingRematchState_MatchInProgress;
@@ -9044,6 +9050,7 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
 
     void CCSGameRules::Think()
     {
+		m_bPlayAllStepSoundsOnServer = mp_footsteps_serverside.GetBool();
         // NOTE: We are skipping calling CTeamplayRules::Think() and  CMultiplayRules::Think()
         // by calling CGameRules directly.   Be aware of this.
         CGameRules::Think();
