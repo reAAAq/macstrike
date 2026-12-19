@@ -8,8 +8,11 @@ TEAMS = (("ct", "#b5d4ee"), ("t", "#ead18a"))
 def hudteamcounter(p):
     w = float(p.defines["GameScoreWidth"][:-2])
     h = p.px("#GameTime", "height")
-    p.root.set("style", f"left: 50%; top: 0; width: {rem(w*2)}; margin-left: -{rem(w)}; height: {rem(h*2)};")
+    p.root.set("style", f"left: 50%; width: {rem(w*2)}; margin-left: -{rem(w)}; height: {rem(h*2)};")
+    p.root.set("data-class-bottom", "counter_bottom")
     p.style.text += f"""
+#hudteamcounter {{ top: 0; }}
+#hudteamcounter.bottom {{ top: auto; bottom: 0; }}
 .digits {{ text-align: center; font-size: {rem(p.px('.TeamScore', 'font-size'))}; }}
 .tile {{ background-color: #000000bb; }}
 .urgent {{ color: #ff5544; }}

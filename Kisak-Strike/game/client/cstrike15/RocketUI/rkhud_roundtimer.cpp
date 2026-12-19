@@ -13,6 +13,7 @@ DECLARE_HUDELEMENT( RkHudRoundTimer );
 
 // Struct layout for data-binding model.
 extern ConVar cl_hud_playercount_showcount;
+extern ConVar cl_hud_playercount_pos;
 static LegacyUI::Overlay teamCounter, winPanel, progressBar, alerts, spectator;
 static int winningTeam;
 static float winUntil, alertUntil;
@@ -24,7 +25,7 @@ struct RoundTimerData
     int winner, progress, spec_team;
     bool has_mvp;
     Rml::String clock;
-    bool urgent, counts;
+    bool urgent, counts, bottom;
     int ct_alive, t_alive, ct_total, t_total;
     int MinutesLeft;
     int SecondsLeft;
@@ -117,6 +118,7 @@ static void LoadRkRoundTimer()
     constructor.Bind( "clock", &roundTimerData.clock );
     constructor.Bind( "urgent", &roundTimerData.urgent );
     constructor.Bind( "counts", &roundTimerData.counts );
+    constructor.Bind( "counter_bottom", &roundTimerData.bottom );
     constructor.Bind( "ct_alive", &roundTimerData.ct_alive );
     constructor.Bind( "t_alive", &roundTimerData.t_alive );
     constructor.Bind( "ct_total", &roundTimerData.ct_total );
@@ -276,6 +278,7 @@ void RkHudRoundTimer::ShowPanel(bool bShow, bool force)
             }
         }
         update( "counts", roundTimerData.counts, cl_hud_playercount_showcount.GetBool() || ct > 5 || t > 5 );
+        update( "counter_bottom", roundTimerData.bottom, cl_hud_playercount_pos.GetBool() );
         update( "ct_alive", roundTimerData.ct_alive, ctAlive );
         update( "t_alive", roundTimerData.t_alive, tAlive );
         update( "ct_total", roundTimerData.ct_total, ct );

@@ -11,14 +11,22 @@ static ConVar rocket_hud_panorama( "rocket_hud_panorama", "4", FCVAR_NONE,
     "Use converted Legacy HUD panels (1 = health/armor, 2 = ammo, 3 = both, 4 = all available panels).", true, 0, true, 4 );
 static ConVar rocket_hud_panorama_scale( "rocket_hud_panorama_scale", "1", FCVAR_NONE,
     "Scale the converted panels relative to the 1080p design.", true, 0.5f, true, 1.5f );
+#ifndef INCLUDE_SCALEFORM
+static ConVar hud_scaling( "hud_scaling", "0.85", FCVAR_ARCHIVE, "Scales HUD elements",
+    true, 0.5f, true, 0.95f );
+#endif
 
 int Mode() { return rocket_hud_panorama.GetInt(); }
 bool Enabled() { return Mode() == 4; }
 
 float Size()
 {
-    return RocketUI()->AccessHudContext()->GetDimensions().y *
-           rocket_hud_panorama_scale.GetFloat() * (100.0f / 1080);
+    float scale = rocket_hud_panorama_scale.GetFloat();
+#ifndef INCLUDE_SCALEFORM
+    // The converted panels already use the default HUD size.
+    scale *= hud_scaling.GetFloat() / 0.85f;
+#endif
+    return RocketUI()->AccessHudContext()->GetDimensions().y * scale * (100.0f / 1080);
 }
 
 // Event names can come from the server. Only select local equipment sprites.
