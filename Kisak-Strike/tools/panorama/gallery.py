@@ -5,12 +5,17 @@ from shutil import copy2
 
 
 SCREENS = (
+    ("source_welcome.png", "首次启动", "旧版支持说明，确认后进入主菜单"),
     ("source_mainmenu.png", "主菜单", "新闻、离线提示和 CT 人物预览"),
     ("source_news.png", "离线新闻", "读取本地缓存，按 Esc 关闭"),
     ("source_quit.png", "退出确认", "取消后返回首页"),
+    ("source_watch.png", "观战", "本地赛事记录、冠军队伍和前八名"),
+    ("source_video.png", "视频设置", "当前渲染分辨率、画幅与显示模式"),
+    ("source_controller.png", "控制器", "手柄选项与当前引擎数值"),
     ("source_settings.png", "游戏设置", "HUD 比例、颜色和队伍计分板"),
     ("source_audio.png", "音频设置", "音量百分比与音乐滑块"),
     ("source_keyboard.png", "键盘和鼠标", "显示当前绑定，未绑定项显示横线"),
+    ("source_wingman.png", "搭档模式", "只列出本机安装的三张搭档模式地图"),
     ("source_play.png", "开始游戏", "选择休闲模式和 Mirage"),
     ("source_loadingscreen.png", "加载地图", "地图概览、模式说明和游戏提示"),
     ("source_teamselectmenu.png", "选择阵营", "双方人物预览与队伍信息"),
@@ -25,7 +30,9 @@ SCREENS = (
 
 
 def collect(source, output, before=None):
-    screens = [screen for screen in SCREENS if screen[0] != "source_news.png"
+    optional = {"source_news.png", "source_welcome.png", "source_watch.png", "source_video.png",
+                "source_controller.png", "source_wingman.png"}
+    screens = [screen for screen in SCREENS if screen[0] not in optional
                or (source / screen[0]).is_file()]
     for filename, _, _ in screens:
         if not (source / filename).is_file():
