@@ -99,6 +99,7 @@ enum ECsgoGCMsg {
 	k_EMsgGCCStrike15_v2_ClientReportValidation = 9205;
 	k_EMsgGCCStrike15_v2_GC2ClientRefuseSecureMode = 9206;
 	k_EMsgGCCStrike15_v2_GC2ClientRequestValidation = 9207;
+	k_EMsgGCCStrike15_v2_ClientRedeemMissionReward = 9209;
 	k_EMsgGCCStrike15_ClientDeepStats = 9210;
 }
 
@@ -952,6 +953,8 @@ message CSOAccountSeasonalOperation {
 	optional uint32 premium_tiers = 3;
 	optional uint32 mission_id = 4;
 	optional uint32 missions_completed = 5;
+	optional uint32 redeemable_balance = 6;
+	optional uint32 season_pass_time = 7;
 }
 
 message CSOPersonaDataPublic {
@@ -1273,4 +1276,11 @@ message CMsgGCCStrike15_ClientDeepStats {
 	optional uint32 account_id = 1;
 	optional .CMsgGCCStrike15_ClientDeepStats.DeepStatsRange range = 2;
 	repeated .CMsgGCCStrike15_ClientDeepStats.DeepStatsMatch matches = 3;
+}
+
+message CMsgGCCstrike15_v2_ClientRedeemMissionReward {
+	optional uint32 campaign_id = 1;
+	optional uint32 redeem_id = 2;
+	optional uint32 redeemable_balance = 3;
+	optional uint32 expected_cost = 4;
 }
