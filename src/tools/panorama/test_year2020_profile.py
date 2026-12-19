@@ -55,7 +55,11 @@ class Profile:
         send("quit", 3)
         if self.original != (game / f"csgo/cfg/gamemode_{self.mode}.cfg").read_bytes():
             raise RuntimeError("Modified the mounted configuration")
-        tuning = b"Using MacStrike 2020 weapon tuning" in (output / "server.log").read_bytes()
+        log = (output / "server.log").read_bytes()
+        missing = re.findall(rb"PrecacheScriptSound '([^']+)' failed", log)
+        if missing:
+            raise RuntimeError(f"Missing precached sound scripts: {missing}")
+        tuning = b"Using MacStrike 2020 weapon tuning" in log
         if tuning != bool(self.server_args):
             raise RuntimeError("Weapon and mode profiles disagree")
         print(self.case, len(players), "bots", expected, flush=True)
