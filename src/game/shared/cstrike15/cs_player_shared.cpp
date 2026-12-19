@@ -2713,7 +2713,7 @@ int CCSPlayer::GetCarryLimit( CSWeaponID weaponId )
 	return 1;
 }
 
-AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::Type acquireMethod, CEconItemView *pItem )
+AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::Type acquireMethod, CEconItemView *pItem, bool donate )
 {
 	const CCSWeaponInfo *pWeaponInfo = NULL;
 	if ( weaponId == WEAPON_NONE && (pItem == NULL || !pItem->IsValid()) )
@@ -2899,7 +2899,7 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 		if ( acquireMethod == AcquireMethod::Buy )
 			return AcquireResult::NotAllowedForPurchase;
 	}
-	else if ( CSWeapon_OwnsThisType( pItem ) )	
+	else if ( !donate && CSWeapon_OwnsThisType( pItem ) )
 	{
 		return AcquireResult::AlreadyOwned;
 	}

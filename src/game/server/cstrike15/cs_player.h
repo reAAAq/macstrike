@@ -595,14 +595,14 @@ public:
 	bool HandleCommand_JoinClass( void );
 	bool HandleCommand_JoinTeam( int iTeam, bool bQueue = false, int iCoachTeam = 0 ); // if bQueue is true then the team move will not occur until round restart
 
-	BuyResult_e HandleCommand_Buy( const char *item, int nPos = -1, bool bAddToRebuy = true );
-	BuyResult_e HandleCommand_Buy_Internal( const char * item, int nPos = -1, bool bAddToRebuy = true  );
+	BuyResult_e HandleCommand_Buy( const char *item, int nPos = -1, bool bAddToRebuy = true, bool donate = false );
+	BuyResult_e HandleCommand_Buy_Internal( const char * item, int nPos = -1, bool bAddToRebuy = true, bool donate = false );
 
 	CNetworkVar( bool, m_bIsBuyMenuOpen );
 	bool IsBuyMenuOpen( void ) { return m_bIsBuyMenuOpen; } 
 	void SetBuyMenuOpen( bool bOpen );
 
-	AcquireResult::Type CanAcquire( CSWeaponID weaponId, AcquireMethod::Type acquireMethod, CEconItemView *pItem = NULL );
+	AcquireResult::Type CanAcquire( CSWeaponID weaponId, AcquireMethod::Type acquireMethod, CEconItemView *pItem = NULL, bool donate = false );
 	int					GetCarryLimit( CSWeaponID weaponId );
 	int	GetWeaponPrice( CSWeaponID weaponId, const CEconItemView *pWepView = NULL ) const;
 	CWeaponCSBase*		CSWeapon_OwnsThisType( CEconItemView *pItem ) const;

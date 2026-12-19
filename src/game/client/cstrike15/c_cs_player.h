@@ -486,7 +486,7 @@ public:
 	// check autoaim
 	bool IsCursorOnAutoAimTarget();
 
-	AcquireResult::Type CanAcquire( CSWeaponID weaponId, AcquireMethod::Type acquireMethod, CEconItemView *pItem = NULL );
+	AcquireResult::Type CanAcquire( CSWeaponID weaponId, AcquireMethod::Type acquireMethod, CEconItemView *pItem = NULL, bool donate = false );
 	int					GetCarryLimit( CSWeaponID weaponId );
 	int					GetWeaponPrice( CSWeaponID weaponId, const CEconItemView *pWepView = NULL ) const;
 	CWeaponCSBase*		CSWeapon_OwnsThisType( CEconItemView *pItem ) const;

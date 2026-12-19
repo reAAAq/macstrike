@@ -7716,7 +7716,7 @@ BuyResult_e CCSPlayer::AttemptToBuyNightVision( void )
 
 // Handles the special "buy" alias commands we're creating to accommodate the buy
 // scripts players use (now that we've rearranged the buy menus and broken the scripts )
-BuyResult_e CCSPlayer::HandleCommand_Buy( const char *item, int nPos, bool bAddToRebuy/* = true */  )
+BuyResult_e CCSPlayer::HandleCommand_Buy( const char *item, int nPos, bool bAddToRebuy, bool donate )
 {
 	bAddToRebuy = ( bAddToRebuy && !m_bIsInRebuy ); // Only addtorebuy if bAddToRebuy is default and we're not in rebuy.
 
@@ -7729,7 +7729,7 @@ BuyResult_e CCSPlayer::HandleCommand_Buy( const char *item, int nPos, bool bAddT
 		}
 	}
 
-	BuyResult_e result = HandleCommand_Buy_Internal( item, nPos, bAddToRebuy );
+	BuyResult_e result = HandleCommand_Buy_Internal( item, nPos, bAddToRebuy, donate );
 	if (result == BUY_BOUGHT )
 	{
 		m_bMadePurchseThisRound = true;
@@ -7757,7 +7757,7 @@ BuyResult_e CCSPlayer::HandleCommand_Buy( const char *item, int nPos, bool bAddT
 	return result;
 }
 
-BuyResult_e CCSPlayer::HandleCommand_Buy_Internal( const char * wpnName, int nPos, bool bAddToRebuy/* = true */ ) 
+BuyResult_e CCSPlayer::HandleCommand_Buy_Internal( const char * wpnName, int nPos, bool bAddToRebuy, bool donate )
 {
 	char itemNameUsed[ 256 ];
 
@@ -7794,6 +7794,11 @@ BuyResult_e CCSPlayer::HandleCommand_Buy_Internal( const char * wpnName, int nPo
 		}
 	}
 
+	if ( donate && ( !IsAlive() || !CSGameRules()->IsPlayingClassic() ||
+		!mp_death_drop_gun.GetInt() || !pItem || !pItem->IsValid() || !pWeaponInfo ||
+		weaponId == WEAPON_TASER || !IsPrimaryOrSecondaryWeapon( pWeaponInfo->GetWeaponType( pItem ) ) ) )
+		return BUY_NOT_ALLOWED;
+
 	if ( pWeaponInfo == NULL )
 	{
 		if ( Q_stricmp( itemNameUsed, "primammo" ) == 0 )
@@ -7812,7 +7817,7 @@ BuyResult_e CCSPlayer::HandleCommand_Buy_Internal( const char * wpnName, int nPo
 			return BUY_PLAYER_CANT_BUY;
 		}
 
-		AcquireResult::Type acquireResult = CanAcquire( weaponId, AcquireMethod::Buy, pItem );
+		AcquireResult::Type acquireResult = CanAcquire( weaponId, AcquireMethod::Buy, pItem, donate );
 		switch ( acquireResult )
 		{
 		case AcquireResult::Allowed:
@@ -7902,7 +7907,7 @@ BuyResult_e CCSPlayer::HandleCommand_Buy_Internal( const char * wpnName, int nPo
 		}
 		else // essentially means: ( GetAccountBalance() >= pWeaponInfo->GetWeaponPrice( pItem ) )
 		{
-			if ( m_lifeState != LIFE_DEAD )
+			if ( !donate && m_lifeState != LIFE_DEAD )
 			{
 				if ( pWeaponInfo->iSlot == WEAPON_SLOT_PISTOL )
 				{
@@ -7929,7 +7934,7 @@ BuyResult_e CCSPlayer::HandleCommand_Buy_Internal( const char * wpnName, int nPo
 		{
 			result = BUY_BOUGHT;
 
-			if ( pWeaponInfo->iSlot == WEAPON_SLOT_PISTOL )
+			if ( !donate && pWeaponInfo->iSlot == WEAPON_SLOT_PISTOL )
 				m_bUsingDefaultPistol = false;
 
 // 			if ( IsGrenadeWeapon( weaponId ) )
@@ -8012,6 +8017,8 @@ BuyResult_e CCSPlayer::HandleCommand_Buy_Internal( const char * wpnName, int nPo
 
 				// if the item didn't match, first look up the price in the item definition
 
+				if ( donate && bWeaponMismatch )
+					return BUY_NOT_ALLOWED;
 				if ( bWeaponMismatch )
 				{
 					int price = 0;
@@ -8041,8 +8048,35 @@ BuyResult_e CCSPlayer::HandleCommand_Buy_Internal( const char * wpnName, int nPo
 				}
 				else
 				{
+					if ( donate )
+					{
+						// Spawn a separate copy. Equipping it even briefly would replace
+						// the buyer's weapon and reset its ammo and recoil state.
+						CBaseEntity *entity = ItemGeneration()->GenerateItemFromScriptData( pResultItem,
+							Weapon_ShootPosition(), vec3_angle, pResultItem->GetStaticData()->GetItemClass() );
+						CWeaponCSBase *gift = dynamic_cast<CWeaponCSBase *>( entity );
+						if ( !gift )
+						{
+							if ( entity )
+								UTIL_Remove( entity );
+							return BUY_INVALID_ITEM;
+						}
+						gift->AddSpawnFlags( SF_NORESPAWN );
+						if ( DispatchSpawn( gift ) < 0 )
+							return BUY_INVALID_ITEM;
+						gift->SetOwner( this );
+						StockPlayerAmmo( gift );
+						gift->SetDonated( true );
+						gift->SetDonor( this );
+						if ( !CSWeaponDrop( gift, false, true ) )
+						{
+							UTIL_Remove( gift );
+							return BUY_NOT_ALLOWED;
+						}
+					}
 					AddAccount( -pWeaponInfo->GetWeaponPrice( pItem ), true, true, szWeaponName );
-					GiveNamedItem( szWeaponName, 0, pResultItem );
+					if ( !donate )
+						GiveNamedItem( szWeaponName, 0, pResultItem );
 				}
 			}
 		}
@@ -9240,7 +9274,12 @@ bool CCSPlayer::ClientCommand( const CCommand &args )
 	else if ( FStrEq( pcmd, "buy" ) )
 	{
 		BuyResult_e result = BUY_INVALID_ITEM;
-		if ( args.ArgC() == 3 )
+		if ( args.ArgC() == 3 && FStrEq( args[2], "donate" ) )
+		{
+			if ( AutoBuyInfoStruct *info = GetAutoBuyCommandInfo( args[1] ) )
+				result = HandleCommand_Buy( args[1], info->m_LoadoutPosition, false, true );
+		}
+		else if ( args.ArgC() == 3 )
 		{
 			int nPos = atoi( args[2] );
 			result = HandleCommand_Buy( args[1], nPos );
