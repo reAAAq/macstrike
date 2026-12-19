@@ -359,12 +359,17 @@ class Scenario:
         send("bot_stop 1", 2)
 
 
-def economy(source, output, rate, restore):
+def economy(source, output, rate, restore, probe=None):
     with isolated_game(source, output) as game, (output / "server.log").open("wb") as log:
+        if probe:
+            probe.prepare(game)
         env = dict(os.environ, DYLD_LIBRARY_PATH=f"{game}/bin/osx64:{game}/csgo/bin/osx64:/opt/homebrew/lib")
         args = ["./srcds_osx", "-game", "csgo", "-console", "-insecure", "-nobreakpad", "-ip", "127.0.0.1",
                 "-tickrate", str(rate), "-port", "28841", "+sv_lan", "1", "+game_type", "0", "+game_mode", "1",
                 "+sv_hibernate_when_empty", "0", "+tv_enable", "1", "+map", "de_dust2"]
+        if probe and probe.deathmatch:
+            args[args.index("+game_type") + 1] = "1"
+            args[args.index("+game_mode") + 1] = "2"
         master, slave = pty.openpty()
         proc = subprocess.Popen(args, cwd=game, env=env, stdin=slave, stdout=slave, stderr=slave)
 
@@ -392,6 +397,9 @@ def economy(source, output, rate, restore):
             else:
                 raise TimeoutError("Server did not enter LAN mode")
             send("", 1.2)
+            if probe:
+                probe.check(send, game, output)
+                return
             if restore:
                 (game / "csgo/test_restore.txt").write_text(
                     '"RoundBackup" { "timestamp" "test" "round" "2" '
