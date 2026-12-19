@@ -45,11 +45,12 @@ public:
     {
         Vector position = vec3_origin;
         CBaseHandle target;
+        char icon[96] = {};
         float time = 0;
         int team = 0;
         bool urgent = false;
 
-        float Resolve( int viewerTeam, Vector &world ) const;
+        float Resolve( int viewerTeam, Vector &world );
     };
     Ping m_pings[MAX_PLAYERS] = {};
 

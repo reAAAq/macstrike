@@ -3,6 +3,8 @@
 #include "cbase.h"
 #include "hud_macros.h"
 #include "c_cs_player.h"
+#include "c_plantedc4.h"
+#include "legacy_ui.h"
 
 #include <tier0/valve_minmax_off.h> // included to fix an error with min/max and rocketui
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
@@ -308,7 +310,7 @@ RkHudRadar::~RkHudRadar() noexcept
     UnloadRkRadar();
 }
 
-float RkHudRadar::Ping::Resolve( int viewerTeam, Vector &world ) const
+float RkHudRadar::Ping::Resolve( int viewerTeam, Vector &world )
 {
     const float age = gpGlobals->curtime - time;
     if( !team || team != viewerTeam || age < 0 || age >= 5 )
@@ -317,8 +319,15 @@ float RkHudRadar::Ping::Resolve( int viewerTeam, Vector &world ) const
     if( target.IsValid() )
     {
         C_BaseEntity *entity = cl_entitylist->GetBaseEntityFromHandle( target );
-        if( !entity || entity->IsDormant() || entity->GetOwnerEntity() )
+        if( !entity || entity->IsDormant() )
             return 0;
+        // A picked-up item may be dropped again before the five-second timeout.
+        // Never move its old marker to the carrier's subsequent drop location.
+        if( entity->GetOwnerEntity() )
+        {
+            *this = Ping{};
+            return 0;
+        }
         VectorTransform( position, entity->EntityToWorldTransform(), world );
     }
     else
@@ -367,9 +376,20 @@ void RkHudRadar::FireGameEvent( IGameEvent *event )
             ping.target = entity->GetRefEHandle();
             const Vector world = ping.position;
             VectorITransform( world, entity->EntityToWorldTransform(), ping.position );
+
+            // Pick a local inventory sprite once, when the event arrives.
+            // Missing assets and non-equipment hits retain the plain marker.
+            const char *name = NULL;
+            if( C_BaseCombatWeapon *weapon = entity->MyCombatWeaponPointer() )
+                name = weapon->GetName();
+            else if( dynamic_cast<C_PlantedC4 *>( entity ) )
+                name = "planted_c4";
+            char file[96];
+            if( name && LegacyUI::Equipment( name, file, sizeof(file) ) )
+                V_snprintf( ping.icon, sizeof(ping.icon), "panorama/%s", file );
         }
     }
-    DevMsg( "Team ping from slot %d, urgent %d\n", slot, int( m_pings[slot-1].urgent ) );
+    DevMsg( "Team ping from slot %d, urgent %d, icon %s\n", slot, int( ping.urgent ), ping.icon );
 }
 
 void RkHudRadar::LevelInit()

@@ -10,6 +10,7 @@
 #include <tier0/valve_minmax_off.h>
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core/Geometry.h"
+#include "../../../../thirdparty/RmlUi/Include/RmlUi/Core/GeometryUtilities.h"
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core/Texture.h"
 
 extern ConVar cl_hud_radar_scale;
@@ -38,7 +39,7 @@ static ConVar cl_ping_fade_distance( "cl_ping_fade_distance", "300", FCVAR_ARCHI
     "Distance from the crosshair over which a ping fades.", true, 1, false, 0 );
 
 // A sibling of the overview so map rotation, zoom and clipping do not affect
-// the world-space marker. Batch all visible markers into one untextured draw.
+// the world-space marker. Batch all diamonds into one untextured draw.
 class WorldPings final : public Rml::Element
 {
 public:
@@ -75,8 +76,9 @@ private:
         const float scale = size.y / 1080.f;
         const Point center( size.x * .5f, size.y * .5f );
         mesh.Release( true );
-        for( const auto &ping : hud->m_pings )
+        for( int slot = 0; slot < MAX_PLAYERS; ++slot )
         {
+            auto &ping = hud->m_pings[slot];
             Vector world, screen;
             const float opacity = ping.Resolve( viewer->GetTeamNumber(), world );
             if( opacity <= 0 || ScreenTransform( world, screen ) || !screen.IsValid() ||
@@ -94,6 +96,24 @@ private:
             Diamond( at, radius * .88f, color );
             Diamond( at, radius * .58f, Tint( 28, 28, 28, alpha ) );
             Diamond( at, radius * .24f, color );
+            if( ping.icon[0] )
+            {
+                // Inventory silhouettes are centered on a 300 x 96 canvas.
+                const Point extent( 100.f * scale, 32.f * scale );
+                const Point origin = at - Point( extent.x * .5f, radius + 3.f * scale + extent.y );
+                auto &texture = icons[slot];
+                if( texture.GetSource() != ping.icon )
+                    texture.Set( ping.icon );
+                sprite.SetTexture( &texture );
+                auto &v = sprite.GetVertices();
+                auto &i = sprite.GetIndices();
+                v.resize( 8 );
+                i.resize( 12 );
+                Rml::GeometryUtilities::GenerateQuad( v.data(), i.data(), origin + Point( scale, scale ),
+                    extent, Tint( 0, 0, 0, alpha ) );
+                Rml::GeometryUtilities::GenerateQuad( v.data()+4, i.data()+6, origin, extent, color, 4 );
+                sprite.Render( Point( 0, 0 ) );
+            }
         }
         if( !mesh.GetIndices().empty() )
             mesh.Render( Point( 0, 0 ) );
@@ -101,6 +121,8 @@ private:
 
     RkHudRadar *hud;
     Rml::Geometry mesh{this};
+    Rml::Texture icons[MAX_PLAYERS];
+    Rml::Geometry sprite{this};
 };
 
 class Overview final : public Rml::Element
@@ -271,7 +293,7 @@ private:
             Icon( (outside ? 6 : 0) + !ally, mid + delta, r*.15f, tint,
                   outside ? atan2f( delta.y, delta.x ) + M_PI*.5f : 0 );
         }
-        for( const auto &ping : hud->m_pings )
+        for( auto &ping : hud->m_pings )
         {
             Vector world;
             const float opacity = ping.Resolve( player->GetTeamNumber(), world );
