@@ -70,6 +70,13 @@ class InstalledGameTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             game, out = Path(os.environ["CSGO_DIR"]), Path(tmp)
             build(game, out, verify=True)
+            for file in out.glob("*.rml"):
+                # RmlUi reads data expressions literally, without XML entity decoding.
+                self.assertNotRegex(file.read_bytes(), rb'data-[\w-]+="[^"]*&(?:lt|gt|amp);', file.name)
+            counter = (out / "hudteamcounter.rml").read_text()
+            for slot in range(10):
+                self.assertIn(f"avatar{slot} == 0", counter)
+                self.assertIn(f"life{slot} + '%'", counter)
             options = {el.get("convar"): el for el in ET.parse(out / "settings.rml").findall(".//*[@convar]")}
             for name in ("cpu_level", "gpu_mem_level"):
                 self.assertEqual(options[name].get("enum-alias-3"), "2")
@@ -114,6 +121,7 @@ class InstalledGameTests(unittest.TestCase):
                     if name in ("buymenu", "huddeathnotice", "hudweaponselection"):
                         for icon in ("ak47", "knife", "glock", "awp", "m4a1"):
                             self.assertIn(f"equipment_{icon}.tga", files)
+                            self.assertTrue((out / f"selection_{icon}.tga").is_file())
             for name, ids in (("hudhealtharmor", ["HealthBar", "ArmorBar"]),
                               ("hudweaponpanel", ["AmmoTextClip", "AmmoTextTotal", "DefuseIcon"])):
                 doc = ET.parse(out / (name + ".rml"))
