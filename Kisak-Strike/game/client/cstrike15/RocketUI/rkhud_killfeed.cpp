@@ -5,6 +5,7 @@
 #include "c_cs_player.h"
 #include "legacy_ui.h"
 #include "c_playerresource.h"
+#include "c_cs_playerresource.h"
 
 #include <tier0/valve_minmax_off.h> // included to fix an error with min/max and rocketui
 
@@ -45,22 +46,36 @@ void RkHudKillfeed::OnPlayerDeath( IGameEvent *event )
     if( !m_dataModel || !g_PR || nVictim < 1 || !g_PR->IsConnected( nVictim ) )
         return;
 
+    extern ConVar cl_show_clan_in_death_notice;
+    const auto displayName = []( int index ) {
+        Rml::String result;
+        if( cl_show_clan_in_death_notice.GetBool() )
+        {
+            if( auto *gr = GetCSResources() )
+            {
+                // This accessor also suppresses tags for anonymized players.
+                const char *clan = gr->GetClanTag( index );
+                if( clan && *clan ) result = Rml::String( clan ) + " ";
+            }
+        }
+        return result + g_PR->GetPlayerName( index );
+    };
     extern ConVar mp_display_kill_assists;
     const int nAssister = engine->GetPlayerForUserID( event->GetInt( "assister" ) );
     entry.assisted = mp_display_kill_assists.GetBool() && nAssister > 0 && nAssister != nAttacker
         && nAssister != nVictim && g_PR->IsConnected( nAssister );
     if( entry.assisted )
     {
-        entry.assisterName = g_PR->GetPlayerName( nAssister );
+        entry.assisterName = displayName( nAssister );
         entry.assister_ct = g_PR->GetTeam( nAssister ) == TEAM_CT;
         entry.assistedFlash = event->GetBool( "assistedflash" );
     }
-    entry.victimName = g_PR->GetPlayerName( nVictim );
+    entry.victimName = displayName( nVictim );
     entry.victim_ct = g_PR->GetTeam( nVictim ) == TEAM_CT;
     entry.suicide = nAttacker == nVictim || nAttacker < 1 || !g_PR->IsConnected( nAttacker );
     if( !entry.suicide )
     {
-        entry.attackerName = g_PR->GetPlayerName( nAttacker );
+        entry.attackerName = displayName( nAttacker );
         entry.attacker_ct = g_PR->GetTeam( nAttacker ) == TEAM_CT;
     }
     entry.local = nAttacker == engine->GetLocalPlayer() || nVictim == engine->GetLocalPlayer();
