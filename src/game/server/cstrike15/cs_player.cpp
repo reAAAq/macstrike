@@ -178,6 +178,7 @@ extern ConVar mp_use_respawn_waves;
 extern ConVar cash_player_respawn_amount;
 extern ConVar cash_player_get_killed;
 extern ConVar mp_death_drop_c4;
+extern ConVar mp_death_drop_taser;
 extern ConVar mp_buy_anywhere;
 extern ConVar sv_staminamax;
 extern ConVar sv_coaching_enabled;
@@ -7032,7 +7033,8 @@ bool CCSPlayer::CSWeaponDrop( CBaseCombatWeapon *pWeapon, Vector targetPos, bool
 	if ( pWeapon )
 		pWeapon->ShowWeaponWorldModel( false );
 
-	if (  mp_death_drop_gun.GetInt() == 0 && pCSWeapon && !pCSWeapon->IsA( WEAPON_C4 ))
+	if ( mp_death_drop_gun.GetInt() == 0 && pCSWeapon && !pCSWeapon->IsA( WEAPON_C4 ) &&
+		!( pCSWeapon->IsA( WEAPON_TASER ) && mp_death_drop_taser.GetBool() ) )
 	{
 		if ( pWeapon )
 			UTIL_Remove( pWeapon );
@@ -13135,6 +13137,15 @@ void CCSPlayer::DropWeapons( bool fromDeath, bool killedByEnemy )
 	if ( HasShield() )
 	{
 		DropShield();
+	}
+
+	if ( fromDeath && mp_death_drop_taser.GetBool() )
+	{
+		// The Zeus shares a slot with the knife. Drop only the charged
+		// taser, independently of the rifle/pistol selector.
+		CBaseCombatWeapon *taser = Weapon_OwnsThisType( "weapon_taser" );
+		if ( taser && taser->HasAnyAmmo() )
+			CSWeaponDrop( taser, false );
 	}
 
 	if ( mp_death_drop_gun.GetInt() != 0 )

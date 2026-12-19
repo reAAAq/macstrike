@@ -2251,6 +2251,9 @@ ConVar mp_death_drop_c4(
 	FCVAR_REPLICATED | FCVAR_RELEASE,
 	"Whether c4 is droppable" );
 
+ConVar mp_death_drop_taser( "mp_death_drop_taser", "1", FCVAR_REPLICATED | FCVAR_RELEASE,
+	"Drop taser on player death", true, 0, true, 1 );
+
 ConVar sv_falldamage_scale( "sv_falldamage_scale", "1", FCVAR_REPLICATED | FCVAR_RELEASE,
 	"Multiplier for player fall damage", true, 0, false, 0 );
 
