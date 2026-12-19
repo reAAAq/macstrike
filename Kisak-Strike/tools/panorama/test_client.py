@@ -8,6 +8,7 @@ import secrets
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -24,7 +25,7 @@ def connect(process, port):
     raise RuntimeError(f"Could not connect to the test client (exit={process.poll()})")
 
 
-def exercise(sock, game, output, log, demo, source_ui=False):
+def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False):
     def send(command, delay=.5):
         sock.sendall((command + "\r\n").encode())
         end = time.monotonic() + delay
@@ -80,6 +81,37 @@ def exercise(sock, game, output, log, demo, source_ui=False):
                     return
                 send("echo waiting_for_source", .25)
             raise RuntimeError(f"No source menu event for {marker}")
+
+        if benchmark:
+            import ctypes
+            quartz = ctypes.CDLL("/System/Library/Frameworks/QuartzCore.framework/QuartzCore")
+            now = quartz.CACurrentMediaTime
+            now.restype = ctypes.c_double
+
+            def measure(label):
+                print(f"Timing {label}", flush=True)
+                start = now()
+                time.sleep(12)
+                return f"{label} {start:.9f} {now():.9f}\n"
+
+            ready(10)
+            send("sv_cheats 1; mp_freezetime 0; mp_warmup_end; bot_stop 1")
+            wait_for("ready loadingscreen")
+            send("pano_key key_enter", 1)
+            wait_for("model TeamCharCT ct-idle")
+            send("pano_activate BtnSelectTeam-CT", 1)
+            ready(9)
+            send("mp_restartgame 1", 3)
+            send("god; fps_max 300; mat_vsync; cl_showfps 1; getpos", 1)
+            send("cl_yawspeed 130; +right", 2.5)
+            periods = measure("turn_stopped_bots")
+            send("-right; getpos", 1)
+            send("bot_stop 0; +left", 5)
+            periods += measure("turn_active_bots")
+            send("-left; getpos", .6)
+            (output / "samples.txt").write_text(periods)
+            sock.sendall(b"quit\r\n")
+            return
 
         def snapshot(page, name=None):
             # Metal's jpeg command does not include the native WebKit subview.
@@ -224,7 +256,8 @@ def exercise(sock, game, output, log, demo, source_ui=False):
     sock.sendall(b"quit\r\n")
 
 
-def run(source, output, demo=False, source_ui=False):
+def run(source, output, demo=False, source_ui=False, present=None, desktop=False):
+    source_ui = source_ui or bool(present)
     source, output = source.resolve(), output.resolve()
     if source == output or source in output.parents:
         raise ValueError("Choose an output directory outside the game tree")
@@ -260,14 +293,24 @@ def run(source, output, demo=False, source_ui=False):
                "-clientport", "27852", "+con_enable", "1", "+sv_lan", "1",
                "+bot_join_after_player", "0", "+bot_quota_mode", "fill", "+bot_quota", "10",
                "+cl_panorama_source", "1" if source_ui else "0"]
-        if not source_ui:
+        if present:
+            if desktop:
+                cmd[cmd.index("-windowed")] = "-fullscreen"
+                cmd.append("-noexclusivefs")
+                env["SDL_VIDEO_MAC_FULLSCREEN_SPACES"] = "0"
+            if present == "display-link":
+                cmd.append("-metal_display_link")
+            cmd.extend(["-metal_present_trace", "+map", "de_mirage"])
+        elif not source_ui:
             cmd.extend(["+map", "de_dust2"])
         with (output / "client.log").open("wb") as client_log, (output / "console.log").open("w") as log:
             process = subprocess.Popen(cmd, cwd=game, env=env, stdout=client_log, stderr=subprocess.STDOUT)
             try:
                 with connect(process, port) as sock:
                     sock.sendall(f"PASS {password}\r\n".encode())
-                    exercise(sock, game, output, log, demo, source_ui)
+                    if present:
+                        print(f"Isolated PID {process.pid}", flush=True)
+                    exercise(sock, game, output, log, demo, source_ui, bool(present))
                 if process.wait(timeout=30):
                     raise RuntimeError(f"Client exited with {process.returncode}")
             finally:
@@ -278,6 +321,19 @@ def run(source, output, demo=False, source_ui=False):
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait()
+    if present:
+        messages = (output / "client.log").read_text(errors="replace")
+        if ("[MetalTrace] tick " in messages) != (present == "display-link"):
+            raise RuntimeError("Unexpected presentation mode. Check OS support and mat_vsync.")
+        if ("[MetalTrace] present " not in messages or "Display copy failed" in messages
+                or "GPU submission failed" in messages):
+            raise RuntimeError("No drawable results or the display queue failed")
+        if present == "prefetch" and "Async presentation enabled" not in messages:
+            raise RuntimeError("Drawable prefetch disabled. Check mat_vsync.")
+        trace = Path(__file__).resolve().parents[2] / "tometal/tests/present_trace.py"
+        subprocess.run([sys.executable, str(trace), str(output / "client.log"),
+                        "--samples", str(output / "samples.txt")], check=True)
+        return
     if source_ui:
         messages = (output / "client.log").read_text(errors="replace")
         if "[Panorama] log ERROR" in messages or "[Panorama] input failed" in messages:
@@ -301,5 +357,10 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--source", action="store_true", help="Exercise stock XML/JS menus in the native window")
     mode.add_argument("--demo", action="store_true", help="Also record, pause and resume a local demo")
+    mode.add_argument("--present", choices=["prefetch", "display-link"],
+                      help="Measure two Mirage turn samples with the selected Metal presentation mode")
+    parser.add_argument("--desktop", action="store_true", help="Use desktop fullscreen with --present")
     args = parser.parse_args()
-    run(args.game, args.output, args.demo, args.source)
+    if args.desktop and not args.present:
+        parser.error("--desktop requires --present")
+    run(args.game, args.output, args.demo, args.source, args.present, args.desktop)
