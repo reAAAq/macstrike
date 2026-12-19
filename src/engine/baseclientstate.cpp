@@ -3262,7 +3262,8 @@ bool CBaseClientState::GetClassBaseline( int iClass, SerializedEntityHandle_t *p
 	}
 
 	int slot = m_BaselineHandles.Find( pInfo->m_InstanceBaselineIndex );
-	Assert( slot != m_BaselineHandles.InvalidIndex() );
+	if ( slot == m_BaselineHandles.InvalidIndex() )
+		return false;
 
 	*pHandle = m_BaselineHandles[ slot ];
 	if ( *pHandle == SERIALIZED_ENTITY_HANDLE_INVALID )
@@ -3272,9 +3273,18 @@ bool CBaseClientState::GetClassBaseline( int iClass, SerializedEntityHandle_t *p
 		int nLength = 0;
 		const void *pData = pBaselineTable->GetStringUserData( pInfo->m_InstanceBaselineIndex, &nLength );
 
+		if ( !pData || nLength <= 0 )
+		{
+			g_pSerializedEntities->ReleaseSerializedEntity( handle );
+			return false;
+		}
 		bf_read readbuf( "UpdateInstanceBaseline", pData, nLength );
 
-		RecvTable_ReadFieldList( pInfo->m_pClientClass->m_pRecvTable, readbuf, handle, -1, false );
+		if ( !RecvTable_ReadFieldList( pInfo->m_pClientClass->m_pRecvTable, readbuf, handle, -1, false ) )
+		{
+			g_pSerializedEntities->ReleaseSerializedEntity( handle );
+			return false;
+		}
 
 		*pHandle = m_BaselineHandles[ slot ] = handle;
 	}

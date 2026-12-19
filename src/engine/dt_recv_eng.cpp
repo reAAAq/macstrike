@@ -18,6 +18,7 @@
 #include "tier0/icommandline.h"
 #include "dt_common_eng.h"
 #include "common.h"
+#include "host.h"
 #include "serializedentity.h"
 #include "netmessages.h"
 
@@ -862,7 +863,11 @@ bool RecvTable_ReadFieldList_Guts(
 	pEntity->Clear();
 
 	CUtlVector< int > fieldBits;
-	pEntity->ReadFieldPaths( &buf, bDTIEnabled ? &fieldBits : NULL );
+	if ( !pEntity->ReadFieldPaths( &buf, bDTIEnabled ? &fieldBits : NULL ) )
+	{
+		Host_Error( "Unreadable field list for %s (%d bytes)", pTable ? pTable->GetName() : "unknown", buf.GetNumBytesRead() );
+		return false;
+	}
 
 	ErrorIfNot( pTable, ("RecvTable_ReadFieldListt: Missing RecvTable for class\n" ) );
 	if ( !pTable )
@@ -880,10 +885,20 @@ bool RecvTable_ReadFieldList_Guts(
 		int nDataOffset = buf.GetNumBitsRead();
 
 		path = pEntity->GetFieldPath( nFieldIndex );
+		if ( path >= pDecoder->GetNumProps() )
+		{
+			Host_Error( "Field %d exceeds %s property count", (int)path, pTable->GetName() );
+			return false;
+		}
 		pEntity->SetFieldDataBitOffset( nFieldIndex, nDataOffset - nStartBit ); // Offset from start of data payload
 
 		const SendProp *pSendProp = pDecoder->GetSendProp( path );
 		g_PropTypeFns[ pSendProp->GetType() ].SkipProp( pSendProp, &buf );
+		if ( buf.IsOverflowed() )
+		{
+			Host_Error( "Incomplete field data for %s", pTable->GetName() );
+			return false;
+		}
 		// buffer now just after payload
 
 		if ( bDTIEnabled )

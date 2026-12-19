@@ -181,6 +181,13 @@ bool CSerializedEntity::ReadFieldPaths( bf_read *pBuf, CUtlVector< int > *pvecFi
 	int iProp;
 	while ( -1 != (iProp = reader.ReadNextPropIndex()) )
 	{
+		// Running out of bits does not produce an end marker. In particular,
+		// a missing class baseline must not grow the field list indefinitely.
+		if ( pBuf->IsOverflowed() || (unsigned)iProp >= MAX_DATATABLE_PROPS )
+		{
+			reader.ForceFinished();
+			return false;
+		}
 		if ( m_nFieldCount == m_nNumReservedFields )
 		{
 			Grow();
@@ -191,7 +198,7 @@ bool CSerializedEntity::ReadFieldPaths( bf_read *pBuf, CUtlVector< int > *pvecFi
 			pvecFieldPathBits->AddToTail( reader.GetFieldPathBits() );
 		}
 	}
-	return true;
+	return !pBuf->IsOverflowed();
 }
 
 //given a data chunk, this will make sure that the resulting bits in the last byte are cleared to zero to ensure that they are consistent across compares
