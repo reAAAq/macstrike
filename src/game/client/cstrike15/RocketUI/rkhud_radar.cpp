@@ -328,7 +328,17 @@ float RkHudRadar::Ping::Resolve( int viewerTeam, Vector &world )
             *this = Ping{};
             return 0;
         }
-        VectorTransform( position, entity->EntityToWorldTransform(), world );
+        if( entity->IsPlayer() )
+        {
+            if( !entity->IsAlive() || entity->GetTeamNumber() != team )
+            {
+                *this = Ping{};
+                return 0;
+            }
+            world = entity->EyePosition() + Vector( 0, 0, 16 );
+        }
+        else
+            VectorTransform( position, entity->EntityToWorldTransform(), world );
     }
     else
         world = position;
@@ -366,9 +376,11 @@ void RkHudRadar::FireGameEvent( IGameEvent *event )
     ping.team = sender->GetTeamNumber();
     ping.urgent = event->GetBool( "urgent" );
 
-    // Player hits are fixed callouts. Store other unowned hits in model space,
-    // using the serial number so a reused entity index cannot inherit the ping.
-    if( index > gpGlobals->maxClients && index < MAX_EDICTS )
+    // Only a self marker can follow a player. An aimed hit on any other
+    // player stays at the original point, even if the target changes team.
+    if( index == slot )
+        ping.target = sender->GetRefEHandle();
+    else if( index > gpGlobals->maxClients && index < MAX_EDICTS )
     {
         C_BaseEntity *entity = cl_entitylist->GetBaseEntity( index );
         if( entity && !entity->IsPlayer() && !entity->IsDormant() && !entity->GetOwnerEntity() )
@@ -389,7 +401,7 @@ void RkHudRadar::FireGameEvent( IGameEvent *event )
                 V_snprintf( ping.icon, sizeof(ping.icon), "panorama/%s", file );
         }
     }
-    DevMsg( "Team ping from slot %d, urgent %d, icon %s\n", slot, int( ping.urgent ), ping.icon );
+    DevMsg( "Team ping from slot %d, urgent %d, icon %s, target %d\n", slot, int( ping.urgent ), ping.icon, index );
 }
 
 void RkHudRadar::LevelInit()
