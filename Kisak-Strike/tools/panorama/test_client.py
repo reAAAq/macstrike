@@ -70,6 +70,34 @@ def exercise_practice(mode, send, ready, wait_for, snapshot, game, output):
             else:
                 send("buy vesthelm")
             send("buy vest")
+
+        # Keep one wheel open for the vest and helmet. The vest disappears and the
+        # helmet moves into its slot. Test the exact remaining budget and a full buy.
+        for opening, cash, zeus, key in [(2, 1000, 0, 1), (3, 16000, 5, 2)]:
+            send(f"mp_startmoney {cash}; mp_weapons_allow_zeus {zeus}; "
+                 "mp_free_armor 0; mp_max_armor 2; mp_restartgame 1", 3.5)
+            send("buymenu", 1)
+            wait_for("[Panorama] ready buymenu", opening)
+            send("pano_key key_5")
+            send(f"pano_key key_{key}", 1)
+            send("pano_key key_5")
+            snapshot("buymenu", f"upgrade_{cash}")
+            send(f"pano_key key_{key}", 1)
+            send("buymenu 0")
+
+        send("mp_free_armor 1; mp_restartgame 1", 3.5)
+        send("cl_autobuy vesthelm; autobuy", 1)
+        send("mp_free_armor 0; mp_weapons_allow_zeus 0")
+        for enabled, cap in [(0, 2), (1, 0), (1, 1), (1, 2)]:
+            send(f"mp_weapons_allow_heavyassaultsuit {enabled}; mp_max_armor {cap}; mp_restartgame 1", 3.5)
+            if enabled and cap == 2:
+                send("buymenu", 1)
+                wait_for("[Panorama] ready buymenu", 4)
+                send("pano_key key_5")
+                send("pano_key key_3", 1)
+                send("buymenu 0")
+            else:
+                send("buy heavyassaultsuit -1")
     else:
         send("kill", 5)
         ready(9)
@@ -457,7 +485,7 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
         if practice:
             events = ["map de_dust2", "close loadingscreen", "join 3"]
             if practice == "competitive":
-                events.append("buy assaultsuit")
+                events.extend(["buy kevlar", "buy assaultsuit", "buy heavyassaultsuit"])
         else:
             events = ["map de_mirage", "close loadingscreen", "join 3", "buy aug"]
         for event in events:

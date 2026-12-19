@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"reflect"
 
 	demo "github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs"
 	"github.com/markus-wa/demoinfocs-golang/v3/pkg/demoinfocs/events"
@@ -16,19 +17,23 @@ type state struct {
 	cash   int
 }
 
-type round struct {
-	spawn, last state
-}
-
-// Order matches exercise_practice. Each restart resets the balance to 16000.
-var competitive = []round{
-	{state{0, false, 16000}, state{100, true, 15000}},    // 0/2, vest and helmet
-	{state{100, false, 16000}, state{100, true, 15650}},  // 1/2, helmet via the buy wheel
-	{state{100, true, 16000}, state{100, true, 16000}},   // 2/2
-	{state{0, false, 16000}, state{0, false, 16000}},     // 0/0
-	{state{0, false, 16000}, state{100, false, 15350}},   // 0/1, vest only
-	{state{100, false, 16000}, state{100, false, 16000}}, // 1/1
-	{state{100, true, 16000}, state{100, true, 16000}},   // 2/0, cap only affects purchases
+// Expected consecutive states in exercise_practice order. A rejected purchase
+// keeps its initial state. The two continuous wheel purchases must pay twice.
+var competitive = [][]state{
+	{{0, false, 16000}, {100, true, 15000}},                      // 0/2, vest and helmet
+	{{100, false, 16000}, {100, true, 15650}},                    // 1/2, helmet via the buy wheel
+	{{100, true, 16000}},                                         // 2/2
+	{{0, false, 16000}},                                          // 0/0
+	{{0, false, 16000}, {100, false, 15350}},                     // 0/1, vest only
+	{{100, false, 16000}},                                        // 1/1
+	{{100, true, 16000}},                                         // 2/0, cap only affects purchases
+	{{0, false, 1000}, {100, false, 350}, {100, true, 0}},        // exact budget
+	{{0, false, 16000}, {100, false, 15350}, {100, true, 15000}}, // Zeus present
+	{{100, false, 16000}, {100, true, 15650}},                    // autobuy vesthelm
+	{{0, false, 16000}},                                          // heavy armor disabled
+	{{0, false, 16000}},                                          // enabled but no armor allowed
+	{{0, false, 16000}},                                          // enabled but helmets disallowed
+	{{0, false, 16000}, {200, true, 14750}},                      // heavy suit via wheel
 }
 
 func main() {
@@ -51,7 +56,7 @@ func main() {
 		log.Fatalf("unexpected map %q", header.MapName)
 	}
 
-	var rounds []round
+	var rounds [][]state
 	var newRound, equipped, died, respawned bool
 	p.RegisterEventHandler(func(events.RoundStart) { newRound = true })
 	// Read after entity updates. A purchase event alone cannot prove how much was charged.
@@ -71,11 +76,15 @@ func main() {
 			}
 			now := state{pl.Armor(), pl.HasHelmet(), pl.Money()}
 			if newRound {
-				rounds = append(rounds, round{spawn: now})
+				rounds = append(rounds, nil)
 				newRound = false
 			}
 			if len(rounds) > 0 {
-				rounds[len(rounds)-1].last = now
+				i := len(rounds) - 1
+				states := rounds[i]
+				if len(states) == 0 || states[len(states)-1] != now {
+					rounds[i] = append(states, now)
+				}
 			}
 		}
 	})
@@ -93,7 +102,7 @@ func main() {
 		log.Fatalf("got %d rounds, expected %d", len(rounds), len(competitive))
 	}
 	for i, want := range competitive {
-		if rounds[i] != want {
+		if !reflect.DeepEqual(rounds[i], want) {
 			log.Fatalf("round %d got %+v, expected %+v", i+1, rounds[i], want)
 		}
 		fmt.Printf("Round %d OK, %+v\n", i+1, want)
