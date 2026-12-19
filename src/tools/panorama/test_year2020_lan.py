@@ -73,7 +73,7 @@ class GrenadeLAN(Scenario):
             send("-attack2", .7)
             # Keep any equipment dropped by the departing player out of
             # the blast sightlines. Move the control thrower identically.
-            place(4, -160, .22)
+            place(4, -75, .22)
             send({"stay": "status", "switch": "jointeam 2 1", "disconnect": "disconnect"}[action], 1)
             self.server("status", 3.5)
 
