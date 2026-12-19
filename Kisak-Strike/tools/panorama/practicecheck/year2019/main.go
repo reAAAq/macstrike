@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"math"
 	"os"
@@ -23,7 +24,7 @@ func require(ok bool, format string, args ...any) {
 }
 
 func main() {
-	require(len(os.Args) == 3, "usage: year2019 economy|grenades|rethrow|nova|healthshot|bot recording.dem")
+	require(len(os.Args) == 3, "usage: year2019 economy|restore|grenades|rethrow|nova|healthshot|bot recording.dem")
 	mode, path := os.Args[1], os.Args[2]
 	f, err := os.Open(path)
 	require(err == nil, "open demo: %v", err)
@@ -68,7 +69,7 @@ func main() {
 			before := doses[pl.UserID]
 			doses[pl.UserID] = dose
 			if pl.IsBot {
-				if mode == "economy" && pl.Team == common.TeamTerrorists {
+				if (mode == "economy" || mode == "restore") && pl.Team == common.TeamTerrorists {
 					if playerID < 0 && pl.Money() == 800 {
 						playerID = pl.UserID
 					}
@@ -134,6 +135,21 @@ func main() {
 	})
 	require(p.ParseToEnd() == nil, "incomplete demo")
 	switch mode {
+	case "restore":
+		log, err := os.ReadFile(filepath.Join(filepath.Dir(path), "server.log"))
+		require(err == nil, "server log: %v", err)
+		before, after, found := bytes.Cut(log, []byte(`World triggered "Match_Reloaded" on "de_dust2"`))
+		require(found, "no reload event")
+		for _, part := range [][]byte{before, after} {
+			for _, state := range []string{"enabled", "disabled"} {
+				require(bytes.Count(part, []byte("Match pause is "+state)) == 1, "missing or duplicate pause %s", state)
+			}
+		}
+		for _, line := range []string{`Team playing "CT": ALPHA`, `Team playing "TERRORIST": BRAVO`, "score 2:0 after round 2", `Team "CT" scored "3"`} {
+			require(bytes.Contains(after, []byte(line)), "missing after reload: %s", line)
+		}
+		require(fmt.Sprint(teamMoney) == "[800 3700]", "restored T balances %v", teamMoney)
+		fmt.Println("restored 2:0, pause transitions OK, T balances", teamMoney)
 	case "economy":
 		want := []int{800, 2700, 5100, 8350, 10750, 13650, 17050, 20450, 23850, 27250, 30500, 33400}
 		require(fmt.Sprint(teamMoney) == fmt.Sprint(want), "T balances %v, expected %v", teamMoney, want)

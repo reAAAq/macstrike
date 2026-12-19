@@ -111,7 +111,7 @@ class Scenario:
         send("bot_stop 1", 2)
 
 
-def economy(source, output, rate):
+def economy(source, output, rate, restore):
     with isolated_game(source, output) as game, (output / "server.log").open("wb") as log:
         env = dict(os.environ, DYLD_LIBRARY_PATH=f"{game}/bin/osx64:{game}/csgo/bin/osx64:/opt/homebrew/lib")
         args = ["./srcds_osx", "-game", "csgo", "-console", "-insecure", "-nobreakpad", "-ip", "127.0.0.1",
@@ -144,6 +144,12 @@ def economy(source, output, rate):
             else:
                 raise TimeoutError("Server did not enter LAN mode")
             send("", 1.2)
+            if restore:
+                (game / "csgo/test_restore.txt").write_text(
+                    '"RoundBackup" { "timestamp" "test" "round" "2" '
+                    '"FirstHalfScore" { "team1" "2" "team2" "0" } '
+                    '"History" { "NumConsecutiveTerroristLoses" "3" "NumConsecutiveCTLoses" "0" } }')
+                send("sv_logecho 1; log on; mp_teamname_1 ALPHA; mp_teamname_2 BRAVO", 1)
             send("sv_cheats 1;bot_stop 1;mp_autoteambalance 0;bot_join_after_player 0;"
                  "bot_quota_mode normal;bot_quota 4;mp_startmoney 800;mp_buytime 0;"
                  "mp_playercashawards 0;mp_freezetime 1;mp_round_restart_delay 1;mp_maxmoney 60000;mp_autokick 0", 5)
@@ -151,7 +157,12 @@ def economy(source, output, rate):
             send("tv_record trace", 2)
             send("mp_warmup_end", 4.5)
             send("mp_restartgame 1", 6)
-            for result in "LLWLLLLLLWL":
+            if restore:
+                send("mp_pause_match;mp_pause_match", .65)
+                send("mp_unpause_match;mp_unpause_match", .65)
+                send("mp_backup_restore_load_file test_restore.txt", 4)
+                send("mp_unpause_match", 2)
+            for result in ("L" if restore else "LLWLLLLLLWL"):
                 send("bot_kill all " + ("t" if result == "L" else "ct"), 6.75)
             send("tv_stoprecord", 1)
             send("quit", 4)
@@ -172,7 +183,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["grenades", "rethrow", "nova", "healthshot", "bot", "economy"])
+    parser.add_argument("case", choices=["grenades", "rethrow", "nova", "healthshot", "bot", "economy", "restore"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     out = args.output.resolve()
@@ -184,8 +195,8 @@ if __name__ == "__main__":
         checker = Path(tmp) / "check"
         subprocess.run(["go", "build", "-o", checker, "./year2019"],
                        cwd=Path(__file__).resolve().parent / "practicecheck", check=True)
-        if args.case == "economy":
-            economy(source, out, args.rate)
+        if args.case in ("economy", "restore"):
+            economy(source, out, args.rate, args.case == "restore")
         else:
             run(source, out, scenario=Scenario(args.case, args.rate))
         subprocess.run([checker, args.case, out / "trace.dem"], check=True)
