@@ -1211,7 +1211,25 @@ void CWeaponCSBase::ItemPostFrame_ProcessPrimaryAttack( CCSPlayer *pPlayer )
 
 	}
 
+#ifndef CLIENT_DLL
+	const int clipBefore = m_iClip1;
+#endif
 	PrimaryAttack();
+#ifndef CLIENT_DLL
+	// The bot hearing service and GOTV consume the same authoritative
+	// shot. Exclude failed attacks, reloads and non-firearm item actions.
+	if ( clipBefore > 0 && m_iClip1 < clipBefore && GetWeaponType() >= WEAPONTYPE_PISTOL &&
+		GetWeaponType() <= WEAPONTYPE_MACHINEGUN )
+	{
+		if ( IGameEvent *event = gameeventmanager->CreateEvent( "weapon_fire" ) )
+		{
+			event->SetInt( "userid", pPlayer->GetUserID() );
+			event->SetString( "weapon", GetEconItemView()->GetStaticData() ? GetDefinitionName() : GetClassname() );
+			event->SetBool( "silenced", IsSilenced() );
+			gameeventmanager->FireEvent( event );
+		}
+	}
+#endif
 	m_fLastShotTime = gpGlobals->curtime;
 
 	if ( IsRevolver() )

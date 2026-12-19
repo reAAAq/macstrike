@@ -47,7 +47,7 @@ void CCSBot::OnWeaponFire( IGameEvent *event )
 	const char *weaponName = event->GetString( "weapon" );
 	if ( weaponName )
 	{
-		iWeaponID = AliasToWeaponID( weaponName );
+		iWeaponID = AliasToWeaponID( !V_strnicmp( weaponName, "weapon_", 7 ) ? weaponName + 7 : weaponName );
 	}
 	
 	if ( iWeaponID == -1 )
