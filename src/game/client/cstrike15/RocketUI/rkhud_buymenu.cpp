@@ -12,11 +12,14 @@
 
 DECLARE_HUDELEMENT( RkHudBuyMenu );
 
+static ConVar cl_buywheel_donate_key( "cl_buywheel_donate_key", "0", FCVAR_ARCHIVE | FCVAR_SS,
+    "Donation modifier: 0 left Control, 1 left Alt, 2 left Shift.", true, 0, true, 2 );
+
 struct ItemListEntry
 {
     Rml::String itemName;
     Rml::String title, icon;
-    bool known;
+    bool known, canDonate;
     int itemPrice;
 };
 
@@ -63,7 +66,11 @@ static void Purchase( RkHudBuyMenu *menu, const ItemListEntry &item )
     const char *alias = name + 1;
     if( StringHasPrefix( item.itemName.c_str(), "item_" ) )
         alias = GetWeaponAliasFromTranslated( alias );
-    const auto command = Rml::String( "buy " ) + alias;
+    auto command = Rml::String( "buy " ) + alias;
+#ifdef __APPLE__
+    if( item.canDonate && SourcePanorama::DonationHeld( cl_buywheel_donate_key.GetInt() ) )
+        command += " donate";
+#endif
     engine->ExecuteClientCmd( command.c_str() );
     SelectCategory( menu, -1 );
     menu->UpdateBuyMenu();
@@ -77,6 +84,8 @@ bool SourcePanorama::BuyItemsDirty()
 
 void SourcePanorama::BuyState( State &state )
 {
+    const char *keys[] = { "CTRL", "ALT", "SHIFT" };
+    V_strncpy( state.donate, keys[cl_buywheel_donate_key.GetInt()], sizeof( state.donate ) );
     state.cash = buyMenuData.playerCash;
     state.seconds = buyMenuData.buyTimeLeft;
     for( int i = 0; i < 6; ++i )
@@ -224,14 +233,15 @@ void RkHudBuyMenu::UpdateBuyMenu()
             case WEAPON_SCAR17:
                 continue;
         }
-        if( localPlayer->CanAcquire( (CSWeaponID)i, AcquireMethod::Buy ) != AcquireResult::Allowed )
-            continue;
-
         const CCSWeaponInfo* info = GetWeaponInfo( (CSWeaponID)i );
         if( !info )
             continue;
 
         ItemListEntry entry;
+        entry.canDonate = CSGameRules() && CSGameRules()->IsPlayingClassic() && i != WEAPON_TASER &&
+            localPlayer->IsPrimaryOrSecondaryWeapon( info->GetWeaponType() );
+        if( localPlayer->CanAcquire( (CSWeaponID)i, AcquireMethod::Buy, nullptr, entry.canDonate ) != AcquireResult::Allowed )
+            continue;
         entry.itemPrice = localPlayer->GetWeaponPrice( (CSWeaponID)i );
         const char *name = i == WEAPON_MP5NAVY ? "weapon_mp5sd" : WeaponIdAsString( (CSWeaponID)i );
         if( !name || !strchr( name, '_' ) )

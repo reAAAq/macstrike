@@ -280,7 +280,6 @@ bool Show( Page page, const char *level )
             Binding( "autobuy", state.autobuy );
             Binding( "rebuy", state.rebuy );
             Binding( "cancelselect", state.cancel );
-            Binding( "+speed", state.donate );
             BuyState( state );
         }
     }

@@ -53,6 +53,7 @@ namespace SourcePanorama
     bool BuyItemsDirty();
     void BuyState( State &state );
     void ReadWeaponStats( State &state );
+    bool DonationHeld( int key );
     void BuyAction( const char *gun );
     bool Show( Page page, const char *level = nullptr );
     void Progress( float fraction, bool ready );

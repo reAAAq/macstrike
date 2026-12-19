@@ -1,5 +1,6 @@
 // Keep Cocoa and WebKit headers isolated from the engine's platform macros.
 #import <Cocoa/Cocoa.h>
+#import <Carbon/Carbon.h>
 #import <WebKit/WebKit.h>
 #include "source_panorama.h"
 
@@ -185,6 +186,12 @@ bool SourcePanorama::Present(const State &s)
                 parent.bounds.size.width,parent.bounds.size.height);
         return true;
     }
+}
+
+bool SourcePanorama::DonationHeld(int key)
+{
+    const CGKeyCode codes[] = { kVK_Control, kVK_Option, kVK_Shift };
+    return key >= 0 && key < 3 && CGEventSourceKeyState(kCGEventSourceStateCombinedSessionState, codes[key]);
 }
 
 bool SourcePanorama::Poll(Action &out)
