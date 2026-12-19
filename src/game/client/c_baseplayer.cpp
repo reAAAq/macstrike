@@ -2799,6 +2799,9 @@ C_BaseViewModel *C_BasePlayer::GetViewModel( int index /*= 0*/ ) const
 {
 	Assert( index >= 0 && index < MAX_VIEWMODELS );
 
+	// Two wire bits also allow 3, which is outside the three slots.
+	if ( index < 0 || index >= MAX_VIEWMODELS )
+		return NULL;
 	C_BaseViewModel *vm = m_hViewModel[ index ];
 	
 	if ( GetObserverMode() == OBS_MODE_IN_EYE )

@@ -331,7 +331,7 @@ enum AmmoPosition_t
 //  than two, sigh
 #if defined( CSTRIKE15 )
 
-#define MAX_VIEWMODELS			2
+#define MAX_VIEWMODELS			3
 
 #else
 

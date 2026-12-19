@@ -52,7 +52,11 @@ private:
 
 #endif
 
+#ifdef CSTRIKE15
+#define VIEWMODEL_INDEX_BITS 2
+#else
 #define VIEWMODEL_INDEX_BITS 1
+#endif
 
 class CBaseViewModel : public CBaseAnimating, public IHasOwner
 {
