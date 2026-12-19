@@ -108,6 +108,33 @@ namespace
 	}
 } // anonymous namespace
 
+// -1 keeps the D3D9 alpha comparison dynamic. Values 1..8
+// specialize one comparison while leaving its reference value dynamic.
+static id<MTLFunction> MakePixelFunction( id<MTLLibrary> library, int mode )
+{
+	MTLFunctionConstantValues *values = [[MTLFunctionConstantValues alloc] init];
+	[values setConstantValue:&mode type:MTLDataTypeInt atIndex:0];
+	NSError *err = nil;
+	id<MTLFunction> fn = [library newFunctionWithName:@"ps_main" constantValues:values error:&err];
+	if ( !fn )
+		Warning( "[ToMetal] Pixel shader variant %d failed: %s\n", mode, err.localizedDescription.UTF8String );
+	return fn;
+}
+
+MetalFunctionHandle CMetalShader::GetPixelFunction( int alphaMode )
+{
+	if ( !m_transResult.bUsesAlphaTest || alphaMode < 1 || alphaMode > 8 )
+		return m_mtlFunction;
+	auto &fn = m_pixelVariants[alphaMode];
+	if ( !fn )
+	{
+		fn = MakePixelFunction( m_mtlLibrary, alphaMode );
+		if ( !fn )
+			fn = m_mtlFunction;
+	}
+	return fn;
+}
+
 void ToMetal_ClearShaderLibraryCache()
 {
 	std::lock_guard<std::mutex> lock( g_shaderCacheMutex );
@@ -202,7 +229,7 @@ CMetalShader::CMetalShader(
 	}
 
 	NSString *entryName = [NSString stringWithUTF8String:m_transResult.entryPointName.c_str()];
-	id<MTLFunction> fn = [lib newFunctionWithName:entryName];
+	id<MTLFunction> fn = m_transResult.bUsesAlphaTest ? MakePixelFunction( lib, -1 ) : [lib newFunctionWithName:entryName];
 	if ( !fn )
 	{
 		Warning( "[ToMetal] Entry point '%s' missing in '%s'\n",

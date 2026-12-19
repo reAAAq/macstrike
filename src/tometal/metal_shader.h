@@ -45,6 +45,7 @@ public:
 	const DX9ToMSLResult &GetReflection() const { return m_transResult; }
 	const std::string &GetDebugLabel() const { return m_debugLabel; }
 	MetalFunctionHandle GetMTLFunction() const { return m_mtlFunction; }
+	MetalFunctionHandle GetPixelFunction( int alphaMode );
 
 	// Returns a VS function guaranteed to declare all varyings requested by a paired PS.
 	// Fast-path returns m_mtlFunction directly when masks are already satisfied.
@@ -69,6 +70,7 @@ private:
 
 	// Key: ((uint64_t)extraColorMask << 32) | extraTexCoordMask
 	std::unordered_map<uint64_t, MetalFunctionHandle> m_patchedVSFuncs;
+	MetalFunctionHandle m_pixelVariants[9] = {};
 };
 
 // Clear process-wide Metal shader library cache on context shutdown

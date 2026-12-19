@@ -1785,7 +1785,7 @@ namespace
 			res.colorOutputMask = psColorOutMask;
 			res.bWritesDepth = bWritesDepth;
 			res.bUsesClipPlanes = res.bIsVertexShader && opts.bDoUserClipPlanes;
-			res.bUsesAlphaTest = !res.bIsVertexShader;
+			res.bUsesAlphaTest = !res.bIsVertexShader && ( !psColorOutMask || ( psColorOutMask & 1u ) );
 
 			if ( res.bIsVertexShader )
 			{
@@ -1950,6 +1950,8 @@ namespace
 			else // Pixel Shader
 			{
 				res.entryPointName = "ps_main";
+				if ( res.bUsesAlphaTest )
+					ss << "constant int msAlphaMode [[function_constant(0)]];\n";
 				ss << "struct PSExtra {\n"
 				   << "    int4 i[16];\n"
 				   << "    int b[16];\n"
@@ -2066,11 +2068,12 @@ namespace
 				if ( psColorOutMask & 1u )
 				{
 					ss << "\n"
+					   << "    int alphaMode = msAlphaMode < 0 ? psExtra.alphaTestFunc : msAlphaMode;\n"
 					   << "    if (psExtra.alphaTestEnable != 0) {\n"
 					   << "        float a = oC0.a;\n"
 					   << "        float r = psExtra.alphaTestRef;\n"
 					   << "        bool pass = true;\n"
-					   << "        switch (psExtra.alphaTestFunc) {\n"
+					   << "        switch (alphaMode) {\n"
 					   << "            case 1: pass = false; break;\n"
 					   << "            case 2: pass = (a < r); break;\n"
 					   << "            case 3: pass = (a == r); break;\n"
