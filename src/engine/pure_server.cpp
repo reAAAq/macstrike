@@ -22,6 +22,10 @@
 extern ConVar sv_pure_consensus;
 extern ConVar sv_pure_retiretime;
 extern ConVar sv_pure_trace;
+static ConVar sv_pure_allow_missing_files( "sv_pure_allow_missing_files", "1", FCVAR_RELEASE,
+	"Allow files absent on the pure server to continue through normal consistency checks." );
+static ConVar sv_pure_allow_loose_file_loads( "sv_pure_allow_loose_file_loads", "1", FCVAR_RELEASE,
+	"Allow non-VPK files from protected directories to undergo normal consistency checks." );
 
 // NOTE: This has to be the last file included!
 #include "tier0/memdbgon.h"
@@ -643,6 +647,10 @@ bool CPureFileTracker::DoesFileMatch( const char *pPathID, const char *pRelative
 		return true;
 	}
 
+	// Unprotected files already returned above. Never exempt a mismatched hash.
+	if ( !pFileHash->m_PackFileID && !sv_pure_allow_loose_file_loads.GetBool() )
+		return false;
+
 	char rgchFilenameFixed[MAX_PATH];
 	Q_strncpy( rgchFilenameFixed, pRelativeFilename, sizeof( rgchFilenameFixed ) );
 	Q_FixSlashes( rgchFilenameFixed );
@@ -683,6 +691,9 @@ bool CPureFileTracker::DoesFileMatch( const char *pPathID, const char *pRelative
 		FileRenderHelper( userID, "file should be in VPK", pPathID, rgchFilenameFixed, pFileHash, nFileFraction, NULL );
 		return false;
 	}
+	if ( !sv_pure_allow_missing_files.GetBool() && !pFileHash->m_PackFileID &&
+		eStatus != k_eFileCRCStatus_GotCRC && !g_pFileSystem->FileExists( rgchFilenameFixed, pPathID ) )
+		return false;
 	// if the user sent us a full file hash, but we dont have one, hash it now
 	if ( pFileHash->m_eFileHashType == FileHash_t::k_EFileHashTypeEntireFile && 
 		( eStatus != k_eFileCRCStatus_GotCRC || filehashLocal.m_eFileHashType != FileHash_t::k_EFileHashTypeEntireFile ) )
@@ -710,7 +721,8 @@ bool CPureFileTracker::DoesFileMatch( const char *pPathID, const char *pRelative
 		}
 		else
 		{
-			// what should we do if we couldn't open the file? should probably kick
+			if ( !sv_pure_allow_missing_files.GetBool() )
+				return false;
 			FileRenderHelper( userID, "could not open file to hash ( benign for now )", pPathID, rgchFilenameFixed, pFileHash, nFileFraction, NULL );
 		}
 	}
