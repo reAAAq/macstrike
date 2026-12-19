@@ -178,6 +178,8 @@ void C_Inferno::UpdateParticles( void )
 		{
 			MDLCACHE_CRITICAL_SECTION();
 			m_burnParticleEffect = ParticleProp()->Create( GetParticleEffectName(), PATTACH_ABSORIGIN_FOLLOW );
+			if ( m_burnParticleEffect.IsValid() && FStrEq( GetParticleEffectName(), "molotov_groundfire" ) )
+				m_burnParticleEffect->SetInitialSimulationSeed( entindex() );
 			/*
 			DevMsg( "inferno @ %f %f %f / %f %f %f\n",
 				GetAbsOrigin().x, GetAbsOrigin().y, GetAbsOrigin().z,
