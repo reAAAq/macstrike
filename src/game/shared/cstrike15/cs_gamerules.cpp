@@ -5948,9 +5948,10 @@ static bool Helper_CheckFieldAppliesToTeam( char const *szField, int nTeam )
         pCSVictim->SetLastKillerIndex( pCSScorer ? pCSScorer->entindex() : 0 );
 
         // If we're killed by the C4, we do a subset of BaseClass::PlayerKilled()
-        // Specifically, we shouldn't lose any points or show death notices, to match goldsrc
-        if ( Q_strcmp(pKiller->GetClassname(), "planted_c4" ) == 0 )
+        // Broadcast the blast without applying a world-death frag penalty.
+        if ( pInflictor && FClassnameIs( pInflictor, "planted_c4" ) )
         {
+            DeathNotice( pVictim, info );
             // dvsents2: uncomment when removing all FireTargets
             // variant_t value;
             // g_EventQueue.AddEvent( "game_playerdie", "Use", value, 0, pVictim, pVictim );

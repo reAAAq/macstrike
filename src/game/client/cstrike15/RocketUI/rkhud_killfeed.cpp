@@ -72,14 +72,15 @@ void RkHudKillfeed::OnPlayerDeath( IGameEvent *event )
     }
     entry.victimName = displayName( nVictim );
     entry.victim_ct = g_PR->GetTeam( nVictim ) == TEAM_CT;
-    entry.suicide = nAttacker == nVictim || nAttacker < 1 || !g_PR->IsConnected( nAttacker );
-    if( !entry.suicide )
+    const bool bomb = !V_strcmp( event->GetString( "weapon" ), "planted_c4" );
+    entry.suicide = !bomb && ( nAttacker == nVictim || nAttacker < 1 || !g_PR->IsConnected( nAttacker ) );
+    if( !entry.suicide && !bomb )
     {
         entry.attackerName = displayName( nAttacker );
         entry.attacker_ct = g_PR->GetTeam( nAttacker ) == TEAM_CT;
     }
     entry.local = nAttacker == engine->GetLocalPlayer() || nVictim == engine->GetLocalPlayer();
-    entry.gunName = event->GetString( "weapon" );
+    entry.gunName = bomb ? "c4" : event->GetString( "weapon" );
     char icon[128];
     entry.known = LegacyUI::Equipment( entry.gunName.c_str(), icon, sizeof(icon) ) && !entry.suicide;
     entry.icon = icon;
