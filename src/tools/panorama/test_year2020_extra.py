@@ -79,6 +79,27 @@ class Pings(Scenario):
         send("jpeg expired 100")
 
 
+class Feet(Scenario):
+    def play(self, send, ready, game, output):
+        super().play(send, ready, game, output)
+        subprocess.run(["go", "run", "./year2020", "feet", output / "trace.dem"],
+                       cwd=Path(__file__).resolve().parent / "practicecheck", check=True)
+
+    def doors(self, send):
+        # A bot between the thrower and the closed Nuke B door. Aim just
+        # inside the movement box, then repeat through the feet.
+        send("developer 1; sv_infinite_ammo 1; setpos 1149 -1011 -765", .8)
+        send("setang 0 180 0")
+        send("bot_place t")
+        send("give weapon_smokegrenade", 1.4)
+        for y in (-997, -1011):
+            send(f"setpos 1105 {y} -765", .7)
+            send("setang 58 180 0; slot8", 1.2)
+            send("+attack2", .75)
+            send("cl_sim_grenade_trajectory 3")
+            send("-attack2", 4.5)
+
+
 class Wheel(Scenario):
     def wheel(self, send):
         send("developer 1; cl_radial_radio_tab_0_text_1 #Chatwheel_smoke")
@@ -156,7 +177,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["observer", "pings", "entities", "wheel"])
+    parser.add_argument("case", choices=["observer", "pings", "entities", "wheel", "feet"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     source, out = args.game.resolve(), args.output.resolve()
@@ -164,5 +185,5 @@ if __name__ == "__main__":
         parser.error("Keep output outside the game directory")
     out.mkdir(exist_ok=True, parents=True)
     scenario, name = {"observer": (Observer, "spectator"), "pings": (Pings, "doors"),
-                      "entities": (MapEntities, "hull"), "wheel": (Wheel, "wheel")}[args.case]
+                      "entities": (MapEntities, "hull"), "wheel": (Wheel, "wheel"), "feet": (Feet, "doors")}[args.case]
     run(source, out, scenario=scenario(name, args.rate))

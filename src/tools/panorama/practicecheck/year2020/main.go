@@ -13,7 +13,7 @@ import (
 
 func main() {
 	if len(os.Args) != 3 {
-		panic("usage: year2020 competitive|deathmatch|entities trace.dem")
+		panic("usage: year2020 competitive|deathmatch|entities|feet trace.dem")
 	}
 	f, err := os.Open(os.Args[2])
 	if err != nil {
@@ -23,10 +23,17 @@ func main() {
 	p := demo.NewParser(f)
 	defer p.Close()
 	h, err := p.ParseHeader()
-	if err != nil || h.MapName != "de_dust2" {
-		panic("expected the Dust II server recording")
+	level := "de_dust2"
+	if os.Args[1] == "feet" {
+		level = "de_nuke"
+	}
+	if err != nil || h.MapName != level {
+		panic("unexpected recording level")
 	}
 	switch os.Args[1] {
+	case "feet":
+		verifyFeet(p)
+		return
 	case "entities":
 		verifyReset(p)
 		return
