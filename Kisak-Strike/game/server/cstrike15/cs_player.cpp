@@ -11260,6 +11260,28 @@ bool CCSPlayer::Weapon_CanUse( CBaseCombatWeapon *pBaseWeapon )
 	return true;
 }
 
+static bool BlocksWeaponPickup( IHandleEntity *pHandle, int )
+{
+	CBaseEntity *pEntity = EntityFromEntityHandle( pHandle );
+	if ( !pEntity )
+		return true;
+
+	return !pEntity->IsPlayer() && !pEntity->IsBaseCombatWeapon()
+		&& pEntity->GetCollisionGroup() != COLLISION_GROUP_DEBRIS
+		&& pEntity->GetCollisionGroup() != COLLISION_GROUP_INTERACTIVE_DEBRIS
+		&& !dynamic_cast< CBaseCSGrenadeProjectile * >( pEntity );
+}
+
+static bool HasPickupLineOfSight( CCSPlayer *pPlayer, CWeaponCSBase *pWeapon )
+{
+	// Check before a use-key swap drops the current weapon. MASK_SOLID
+	// includes windows and moving doors, but not player clips or debris.
+	trace_t tr;
+	CTraceFilterSimple filter( pPlayer, COLLISION_GROUP_NONE, BlocksWeaponPickup );
+	UTIL_TraceLine( pPlayer->EyePosition(), pWeapon->WorldSpaceCenter(), MASK_SOLID, &filter, &tr );
+	return !tr.DidHit();
+}
+
 bool CCSPlayer::BumpWeapon( CBaseCombatWeapon *pBaseWeapon )
 {
 	CWeaponCSBase *pWeapon = dynamic_cast< CWeaponCSBase* >( pBaseWeapon );
@@ -11273,6 +11295,9 @@ bool CCSPlayer::BumpWeapon( CBaseCombatWeapon *pBaseWeapon )
 	}
 	
 	CBaseCombatCharacter *pOwner = pWeapon->GetOwner();
+
+	if ( !m_bIsBeingGivenItem && !HasPickupLineOfSight( this, pWeapon ) )
+		return false;
 
 	// Can I have this weapon type?
 	if ( pOwner || !Weapon_CanUse( pWeapon ) || !g_pGameRules->CanHavePlayerItem( this, pWeapon ) )
@@ -11325,17 +11350,6 @@ bool CCSPlayer::BumpWeapon( CBaseCombatWeapon *pBaseWeapon )
 		CBaseCombatWeapon *pC4 = Weapon_OwnsThisType( "weapon_c4" );
 		if ( pC4 )
 			return false;
-
-		// see if we're trying to pick up the bomb without being able to "see" it
-		// prevent picking it up through a thin wall
-		float flDist = (pWeapon->GetAbsOrigin() - GetAbsOrigin()).AsVector2D().Length();
-		if ( flDist > 34 )
-		{
-			trace_t tr;
-			UTIL_TraceLine( pWeapon->GetAbsOrigin(), EyePosition(), MASK_VISIBLE, this, COLLISION_GROUP_DEBRIS, &tr );
-			if ( tr.fraction < 1.0 )
-				return false;
-		}
 	}
 
 	// don't let AFK players catch the bomb
@@ -12269,13 +12283,8 @@ bool CCSPlayer::IsUseableEntity( CBaseEntity *pEntity, unsigned int requiredCaps
 	if ( GetUseConfigurationForHighPriorityUseEntity( pEntity, cfgUseEntity ) )
 		return false;
 
-	CWeaponCSBase *pCSWepaon = dynamic_cast<CWeaponCSBase*>(pEntity );
-
-	if( pCSWepaon )
-	{
-		// we can't USE dropped weapons 
-		return true;
-	}
+	if ( CWeaponCSBase *pWeapon = dynamic_cast< CWeaponCSBase * >( pEntity ) )
+		return HasPickupLineOfSight( this, pWeapon );
 
 	CBaseCSGrenadeProjectile *pGrenade = dynamic_cast<CBaseCSGrenadeProjectile*>(pEntity );
 	if ( pGrenade )
