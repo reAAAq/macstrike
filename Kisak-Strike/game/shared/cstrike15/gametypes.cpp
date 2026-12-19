@@ -1725,7 +1725,9 @@ bool GameTypes::ApplyConvarsForCurrentMode( bool isMultiplayer )
 	// Apply the convars for this mode.
 	for ( KeyValues *pKV_Convar = pKV_Convars->GetFirstValue(); pKV_Convar; pKV_Convar = pKV_Convar->GetNextValue() )
 	{
-		if ( !Q_stricmp( "exec", pKV_Convar->GetName() ) )
+		// Keep the order in GameModes.txt: the server override can follow the offline defaults.
+		const char *entry = pKV_Convar->GetName();
+		if ( !Q_stricmp( "exec", entry ) || ( !isMultiplayer && !Q_stricmp( "exec_offline", entry ) ) )
 		{
 			CFmtStr sExecCmd( "exec \"%s\"\n", pKV_Convar->GetString() );
 			//
