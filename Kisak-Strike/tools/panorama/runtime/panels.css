@@ -140,7 +140,7 @@ p-panel[tabindex="-1"]:focus { outline:none; }
 .MainMenuRootPanel--PauseMenuMode .MainMenuContainer { transition:none!important; }
 p-csgobackbufferimagepanel { background:#15212c center / 100% 100% no-repeat; }
 .MainMenuRootPanel--PauseMenuMode #MainMenuBackground:not(.Dim):not(.Blur) {
-    filter:blur(4px) brightness(.72); scale:1.02;
+    filter:blur(4px) brightness(.72)!important; scale:1.02;
 }
 .MainMenuRootPanel--PauseMenuMode #JsMainMenuNavBar,
 .MainMenuRootPanel--PauseMenuMode #mainmenu-sidebar__blur-target { background-color:#101a24b0; }
