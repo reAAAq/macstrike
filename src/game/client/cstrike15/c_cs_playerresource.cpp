@@ -48,6 +48,7 @@ IMPLEMENT_CLIENTCLASS_DT(C_CS_PlayerResource, DT_CSPlayerResource, CCSPlayerReso
 #endif
 	RecvPropArray3( RECVINFO_ARRAY(m_iBotDifficulty), RecvPropInt( RECVINFO( m_iBotDifficulty[0] ) ) ),
 	RecvPropArray3( RECVINFO_ARRAY(m_szClan), RecvPropString( RECVINFO(m_szClan[0]))),
+	RecvPropArray3( RECVINFO_ARRAY(m_szCrosshairCodes), RecvPropString( RECVINFO(m_szCrosshairCodes[0]))),
 	RecvPropArray3( RECVINFO_ARRAY(m_iTotalCashSpent), RecvPropInt( RECVINFO(m_iTotalCashSpent[0]))),
 	RecvPropArray3( RECVINFO_ARRAY(m_iCashSpentThisRound), RecvPropInt( RECVINFO(m_iCashSpentThisRound[0]))),
 	RecvPropArray3( RECVINFO_ARRAY(m_nEndMatchNextMapVotes), RecvPropInt( RECVINFO(m_nEndMatchNextMapVotes[0]))),
@@ -412,6 +413,11 @@ void C_CS_PlayerResource::OnDataChanged(DataUpdateType_t updateType)
 bool C_CS_PlayerResource::EndMatchNextMapAllVoted( void )
 {
 	return m_bEndMatchNextMapAllVoted;
+}
+
+const char *C_CS_PlayerResource::GetCrosshairCode( int index )
+{
+	return index > 0 && index <= MAX_PLAYERS && IsConnected( index ) ? m_szCrosshairCodes[index] : "";
 }
 
 const char *C_CS_PlayerResource::GetClanTag( int iIndex )

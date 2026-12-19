@@ -16,6 +16,7 @@
 #include "cs_gamerules.h"
 #include "cs_bot.h"
 #include "cs_team.h"
+#include "../../../thirdparty/csgo-sharecode/crosshair.h"
 
 extern bool	g_fGameOver;
 
@@ -47,6 +48,7 @@ IMPLEMENT_SERVERCLASS_ST(CCSPlayerResource, DT_CSPlayerResource)
 #endif
 	SendPropArray3( SENDINFO_ARRAY3(m_iBotDifficulty), SendPropInt( SENDINFO_ARRAY(m_iBotDifficulty), 32) ),
 	SendPropArray3( SENDINFO_ARRAY3(m_szClan), SendPropStringT( SENDINFO_ARRAY(m_szClan) ) ),
+	SendPropArray3( SENDINFO_ARRAY3(m_szCrosshairCodes), SendPropString( SENDINFO_ARRAY(m_szCrosshairCodes) ) ),
 	SendPropArray3( SENDINFO_ARRAY3(m_iTotalCashSpent), SendPropInt( SENDINFO_ARRAY(m_iTotalCashSpent), 32) ),
 	SendPropArray3( SENDINFO_ARRAY3(m_iCashSpentThisRound), SendPropInt( SENDINFO_ARRAY(m_iCashSpentThisRound), 32) ),
 	SendPropArray3( SENDINFO_ARRAY3(m_nEndMatchNextMapVotes), SendPropInt( SENDINFO_ARRAY(m_nEndMatchNextMapVotes), 32) ),
@@ -123,6 +125,14 @@ void CCSPlayerResource::UpdatePlayerData( void )
 			m_iCashSpentThisRound.Set( i, pPlayer->GetCashSpentThisRound() );
 			m_szClan.Set(i, AllocPooledString( pPlayer->GetClanTag() ) );
 
+			// Keep user-supplied strings out of the level's pooled string table.
+			const char *code = pPlayer->IsBot() ? "" : engine->GetClientConVarValue( i, "CrosshairCode" );
+			CrosshairCode::Payload payload;
+			CrosshairString shared = {};
+			if ( code && *code && payload.Decode( code ) )
+				Q_strncpy( shared.code, code, sizeof( shared.code ) );
+			m_szCrosshairCodes.Set( i, shared );
+
 			m_nEndMatchNextMapVotes.Set( i, pPlayer->GetEndMatchNextMapVote() );
 
 			m_nActiveCoinRank.Set( i, pPlayer->GetRank( MEDAL_CATEGORY_SEASON_COIN ) );
@@ -195,6 +205,7 @@ void CCSPlayerResource::UpdatePlayerData( void )
 			m_bHasHelmet.Set( i, false );
 			m_iArmor.Set( i, 0 );		
 			m_szClan.Set( i, MAKE_STRING( "" ) );
+			m_szCrosshairCodes.Set( i, CrosshairString{} );
 			m_nEndMatchNextMapVotes.Set( i, -1 );
 			m_nActiveCoinRank.Set( i, -1 );
 			m_nMusicID.Set( i, -1 );
@@ -419,6 +430,7 @@ void CCSPlayerResource::Spawn( void )
 		m_iCompTeammateColor.Set( i, -1 );
 		m_iBotDifficulty.Set( i, -1 );
 		m_szClan.Set( i, MAKE_STRING( "" ) );
+		m_szCrosshairCodes.Set( i, CrosshairString{} );
 		m_nActiveCoinRank.Set( i, -1 );
 		m_nMusicID.Set( i, -1 );
 		m_bIsAssassinationTarget.Set( i, 0 );
