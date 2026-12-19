@@ -356,6 +356,10 @@ bool CDedicatedAppSystemGroup::PreInit( )
 	if ( FileSystem_MountContent( fsInfo ) != FS_OK )
 		return false;
 
+	// Match the client launcher's VPK order before sv_pure caches the
+	// chunk catalog. The Legacy UI and shaders live in platform_pak01.
+	FileSystem_AddSearchPath_Platform( g_pFullFileSystem, steamInfo.m_GameInfoPath );
+
 	if ( !NET_Init() )
 		return false;
 
