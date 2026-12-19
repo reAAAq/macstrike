@@ -57,7 +57,7 @@ int Sys_InitGame( CreateInterfaceFn appSystemFactory,
 ConVar engine_no_focus_sleep( "engine_no_focus_sleep", "50", FCVAR_ARCHIVE );
 
 
-#define DEFAULT_FPS_MAX	300
+#define DEFAULT_FPS_MAX	400
 static int s_nDesiredFPSMax = DEFAULT_FPS_MAX;
 static bool s_bFPSMaxDrivenByPowerSavings = false;
 
