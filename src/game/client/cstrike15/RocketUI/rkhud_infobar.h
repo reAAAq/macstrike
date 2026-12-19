@@ -21,6 +21,8 @@ public:
     void ShowPanel(bool bShow, bool force);
 
     void UnloadPanels();
+    bool MsgFunc_AdjustMoney( const CCSUsrMsg_AdjustMoney &msg );
+    CUserMessageBinder m_UMCMsgAdjustMoney;
 
     Rml::ElementDocument *m_pInstance;
     bool		m_bVisible;

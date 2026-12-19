@@ -12,6 +12,14 @@
 #include "../../../../thirdparty/RmlUi/Include/RmlUi/Core.h"
 
 DECLARE_HUDELEMENT( RkHudInfoBar );
+DECLARE_HUD_MESSAGE( RkHudInfoBar, AdjustMoney );
+
+bool RkHudInfoBar::MsgFunc_AdjustMoney( const CCSUsrMsg_AdjustMoney & )
+{
+    // As in SFHudMoney, changes are animated from the replicated balance.
+    // The unbounded message amount can differ from the actual (capped) delta.
+    return true;
+}
 
 extern ConVar cl_hud_color;
 extern ConVar cl_hud_radar_scale;
@@ -402,6 +410,7 @@ RkHudInfoBar::~RkHudInfoBar() noexcept
 
 void RkHudInfoBar::LevelInit()
 {
+    HOOK_HUD_MESSAGE( RkHudInfoBar, AdjustMoney );
     LoadRkInfoBar();
 }
 
