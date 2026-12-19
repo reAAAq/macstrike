@@ -1469,6 +1469,14 @@ bool IsInList( CUtlStringToken eventName, const CUtlStringToken *pTokenList, int
 
 void CGameClient::FireGameEvent( IGameEvent *event )
 {
+	// Server-only routing metadata. SerializeEvent emits only declared fields.
+	if ( !V_strcmp( event->GetName(), "player_ping" ) )
+	{
+		const int slot = GetPlayerSlot();
+		if ( slot < 0 || slot >= 64 || !( event->GetUint64( "_recipients" ) & ( uint64( 1 ) << slot ) ) )
+			return;
+	}
+
 	if ( IsHltvReplay() )
 	{
 		const char *pEventName = event->GetName();  // please don't fold the string variable, it's useful for debugging

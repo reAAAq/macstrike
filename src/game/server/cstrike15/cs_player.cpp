@@ -8272,6 +8272,50 @@ RadioType NameToRadioEvent( const char *name )
 }
 
 
+static ConVar player_ping_token_cooldown( "player_ping_token_cooldown", "20", FCVAR_CHEAT | FCVAR_RELEASE,
+	"Seconds before a spent player ping token is available again.", true, 0, false, 0 );
+
+void CCSPlayer::SendTeamPing()
+{
+	if ( !IsAlive() || ( GetTeamNumber() != TEAM_CT && GetTeamNumber() != TEAM_TERRORIST ) )
+		return;
+	const float now = gpGlobals->curtime;
+	int token = 0;
+	while ( token < ARRAYSIZE( m_flPingReady ) && m_flPingReady[token] > now )
+		++token;
+	if ( token == ARRAYSIZE( m_flPingReady ) )
+		return;
+
+	Vector forward;
+	AngleVectors( EyeAngles(), &forward );
+	trace_t hit;
+	UTIL_TraceLine( EyePosition(), EyePosition() + MAX_TRACE_LENGTH * forward,
+		MASK_SHOT, this, COLLISION_GROUP_NONE, &hit );
+	if ( !hit.DidHit() || hit.startsolid || ( hit.surface.flags & SURF_SKY ) )
+		return;
+
+	IGameEvent *event = gameeventmanager->CreateEvent( "player_ping" );
+	if ( !event )
+		return;
+	uint64 recipients = 0;
+	for ( int i = 1; i <= gpGlobals->maxClients && i <= 64; ++i )
+	{
+		CCSPlayer *player = ToCSPlayer( UTIL_PlayerByIndex( i ) );
+		if ( player && player->GetTeamNumber() == GetTeamNumber() && !IsOtherEnemy( player ) )
+			recipients |= uint64( 1 ) << ( i - 1 );
+	}
+	event->SetUint64( "_recipients", recipients );
+	event->SetInt( "userid", GetUserID() );
+	event->SetInt( "entityid", hit.m_pEnt ? hit.m_pEnt->entindex() : 0 );
+	event->SetFloat( "x", hit.endpos.x );
+	event->SetFloat( "y", hit.endpos.y );
+	event->SetFloat( "z", hit.endpos.z );
+	event->SetBool( "urgent", now >= m_flLastPing && now - m_flLastPing < 0.5f );
+	m_flLastPing = now;
+	m_flPingReady[token] = now + player_ping_token_cooldown.GetFloat();
+	gameeventmanager->FireEvent( event );
+}
+
 static ConVar sv_radio_throttle_window( "sv_radio_throttle_window", "10", FCVAR_RELEASE,
 	"Seconds before the radio command budget refreshes.", true, 0, false, 0 );
 
@@ -9181,6 +9225,11 @@ bool CCSPlayer::ClientCommand( const CCommand &args )
 //  		}
 //  		return true;
 // 	}
+	else if ( FStrEq( pcmd, "player_ping" ) )
+	{
+		SendTeamPing();
+		return true;
+	}
 	else if ( FStrEq( pcmd, "drop" ) )
 	{
 		if ( !AttemptToBuyDMBonusWeapon() ) // Overload 'drop' when in deathmatch.
