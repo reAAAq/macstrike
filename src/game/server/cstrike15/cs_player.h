@@ -1399,6 +1399,7 @@ public:
 	CCSPlayer* GetLastFlashbangAttacker() { return m_lastFlashBangAttacker; }
 	void SetLastFlashbangAttacker(CCSPlayer* attacker) { m_lastFlashBangAttacker = attacker; }
 	float GetKilledTime( void ) { return m_killedTime; }
+	const Vector &GetCombatOrigin() const { return IsObserver() && m_killedTime >= 0 ? m_vecKilledOrigin : GetAbsOrigin(); }
 	void SetKilledTime( float time ); 
 	static const CCSWeaponInfo* GetWeaponInfoFromDamageInfo( const CTakeDamageInfo &info );
 	static void ProcessPlayerDeathAchievements( CCSPlayer *pAttacker, CCSPlayer *pVictim, const CTakeDamageInfo &info );
@@ -1418,6 +1419,7 @@ public:
 	float						m_bombPlacedTime;
 	float						m_bombDroppedTime;
 	float						m_killedTime;
+	Vector						m_vecKilledOrigin;
 	float						m_spawnedTime;
 	float						m_longestLife;
 	

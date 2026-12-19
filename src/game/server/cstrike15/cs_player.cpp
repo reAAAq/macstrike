@@ -2581,6 +2581,8 @@ public:
 
 void CCSPlayer::Event_Killed( const CTakeDamageInfo &info )
 {
+	// STATE_DEATH_ANIM moves the origin to the camera before DeathNotice.
+	m_vecKilledOrigin = GetAbsOrigin();
 	SetKilledTime( gpGlobals->curtime );
 
 	// [pfreese] Process on-death achievements
