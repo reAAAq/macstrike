@@ -92,6 +92,7 @@ extern ConVar mp_buy_anywhere;
 extern ConVar mp_buy_during_immunity;
 extern ConVar mp_free_armor;
 extern ConVar mp_max_armor;
+extern ConVar mp_weapons_allow_heavyassaultsuit;
 
 #define	CS_MASK_SHOOT (MASK_SOLID|CONTENTS_DEBRIS)
 #define MAX_PENETRATION_DISTANCE 90 // this is 7.5 feet
@@ -2863,6 +2864,9 @@ AcquireResult::Type CCSPlayer::CanAcquire( CSWeaponID weaponId, AcquireMethod::T
 	}
 	else if ( weaponId == ITEM_HEAVYASSAULTSUIT )
 	{
+		if ( acquireMethod == AcquireMethod::Buy && !mp_weapons_allow_heavyassaultsuit.GetBool() )
+			return AcquireResult::NotAllowedForPurchase;
+
 		if ( m_bHasHeavyArmor && ArmorValue() >= 200 )
 		{
 			return AcquireResult::AlreadyOwned;
