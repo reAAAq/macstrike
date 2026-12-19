@@ -106,6 +106,7 @@ target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/game/shared/teamplayroundbased_g
     target_sources(${OUTBINNAME} PRIVATE "${SRVSRCDIR}/cstrike15/mapinfo.cpp")
     target_sources(${OUTBINNAME} PRIVATE "${SRVSRCDIR}/cstrike15/point_hiding_spot.cpp")
     target_sources(${OUTBINNAME} PRIVATE "${SRVSRCDIR}/cstrike15/point_surroundtest.cpp")
+    target_sources(${OUTBINNAME} PRIVATE "${SRVSRCDIR}/cstrike15/point_worldtext.cpp")
     target_sources(${OUTBINNAME} PRIVATE "${SRCDIR}/game/shared/cstrike15/smokegrenade_projectile.cpp")
     target_sources(${OUTBINNAME} PRIVATE "${SRVSRCDIR}/cstrike15/te_radioicon.cpp")
     target_sources(${OUTBINNAME} PRIVATE "${SRVSRCDIR}/cstrike15/te_shotgun_shot.cpp")
