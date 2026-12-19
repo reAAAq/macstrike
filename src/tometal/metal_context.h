@@ -427,6 +427,11 @@ public:
 	std::unordered_map<uintptr_t, MetalTextureObjHandle> m_uiTextures;
 	uintptr_t                       m_nextUITexture = 1;
 	MetalTextureObjHandle           m_uiWhiteTexture;
+	MetalTextureObjHandle           m_playerMask = nullptr;
+	MetalSurfaceAttachment          m_playerMaskDepth{};
+	MetalTextureObjHandle           m_contrastSource = nullptr;
+	MetalPSOHandle                  m_contrastPSO = nullptr;
+	uint32_t                        m_contrastFormat = 0, m_contrastSamples = 0;
 	MetalDSSHandle					m_disabledDSS;
 	int								m_nUIViewportW;
 	int								m_nUIViewportH;

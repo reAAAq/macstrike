@@ -28,6 +28,10 @@ TOMETAL_INTERFACE bool ToMetal_IsEnabled();
 // Returns true when an active CMetalContext device is currently alive.
 TOMETAL_INTERFACE bool ToMetal_IsActive();
 
+// Render-thread hooks, in order before and after popping the shared-depth mask.
+TOMETAL_INTERFACE void ToMetal_CapturePlayerMask();
+TOMETAL_INTERFACE void ToMetal_ApplyPlayerContrast();
+
 // Queries Apple Silicon MTLDevice info without creating any OpenGL context.
 TOMETAL_INTERFACE void ToMetal_FillAdapterInfo(
 	char *pDriverOut, size_t driverLen,

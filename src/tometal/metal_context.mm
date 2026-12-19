@@ -554,6 +554,11 @@ void CMetalContext::Shutdown()
 		m_uiPipelines.clear();
 		m_uiTextures.clear();
 		m_uiWhiteTexture = nil;
+		m_playerMask = nil;
+		m_playerMaskDepth = {};
+		m_contrastSource = nil;
+		m_contrastPSO = nil;
+		m_contrastFormat = m_contrastSamples = 0;
 		m_disabledDSS = nil;
 
 		m_fallbackBlackTex2D = nil;
