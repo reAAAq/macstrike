@@ -1527,7 +1527,13 @@ void ServiceTextureStreaming( bool shutdown )
 		if ( !r->control && ( s_inFlight >= 4 || ( !r->wanted && mat_texturestreaming.GetBool() ) ) )
 			continue;
 		CTexture *t = r->texture;
-		if ( !t->HasBeenAllocated() || t->IsError() || t->m_hAsyncControl )
+		if ( t->IsError() )
+		{
+			++s_failed;
+			t->CancelMipRequest();
+			continue;
+		}
+		if ( !t->HasBeenAllocated() || t->m_hAsyncControl )
 			continue;
 		if ( !r->control )
 		{
@@ -1550,7 +1556,8 @@ void ServiceTextureStreaming( bool shutdown )
 			continue;
 		int size = 0;
 		void *data = NULL;
-		const FSAsyncStatus_t result = g_pFullFileSystem->AsyncGetResult( r->control, &data, &size );
+		const FSAsyncStatus_t result = r->control
+			? g_pFullFileSystem->AsyncGetResult( r->control, &data, &size ) : FSASYNC_ERR_FAILURE;
 		if ( result == FSASYNC_STATUS_PENDING || result == FSASYNC_STATUS_INPROGRESS )
 			continue;
 		// Validate before relinquishing the working low-resolution image.
