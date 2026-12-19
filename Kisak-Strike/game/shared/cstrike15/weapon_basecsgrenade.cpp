@@ -429,13 +429,16 @@ void CBaseCSGrenade::DrawTrajectory( float duration )
 	static ConVarRef fireTime( "molotov_throw_detonate_time" );
 	const float minNormal = cosf( DEG2RAD( maxSlope.IsValid() ? maxSlope.GetFloat() : 30.0f ) );
 	const int stride = MAX( 1, TIME_TO_TICKS( 0.05f ) );
-	int ticks = TIME_TO_TICKS( 8.0f );
+	const float maxPreviewTime = 8.0f;
+	int ticks = TIME_TO_TICKS( maxPreviewTime );
 	if ( fire || id == WEAPON_FLASHBANG || id == WEAPON_HEGRENADE )
 	{
 		// DangerSoundThink checks for a strictly expired fuse every 0.2 s.
 		const int period = MAX( 1, TIME_TO_TICKS( 0.2f ) );
 		const float fuse = fire ? fireTime.GetFloat() : 1.5f;
-		ticks = MIN( ticks, ( int( MAX( 0.0f, fuse ) / ( period * dt ) ) + 1 ) * period );
+		// The practice cvar is unbounded. Only convert times within the preview.
+		if ( fuse < maxPreviewTime )
+			ticks = MIN( ticks, ( int( MAX( 0.0f, fuse ) / ( period * dt ) ) + 1 ) * period );
 	}
 
 	// PhysicsAddGravityMove integrates average vertical velocity. Trace
