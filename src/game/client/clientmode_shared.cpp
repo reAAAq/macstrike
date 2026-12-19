@@ -1139,9 +1139,11 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 		Q_strcmp( "player_changename", eventname ) == 0 )
 	{
 		extern ConVar cl_sanitize_player_names;
+		extern bool CS_HideMutedPlayer( int );
+		const int index = engine->GetPlayerForUserID( event->GetInt( "userid" ) );
 		const CDemoPlaybackParameters_t *params = engine->GetDemoPlaybackParameters();
 		if ( ( params && params->m_bAnonymousPlayerIdentity ) ||
-			( cl_sanitize_player_names.GetBool() && engine->GetPlayerForUserID( event->GetInt( "userid" ) ) != engine->GetLocalPlayer() ) )
+			( cl_sanitize_player_names.GetBool() && index != engine->GetLocalPlayer() ) || CS_HideMutedPlayer( index ) )
 			return;
 	}
 #endif

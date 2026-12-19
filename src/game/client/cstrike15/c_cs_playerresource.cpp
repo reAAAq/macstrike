@@ -432,7 +432,8 @@ const char *C_CS_PlayerResource::GetClanTag( int iIndex )
 	}
 
 	extern ConVar cl_sanitize_player_names;
-	if ( cl_sanitize_player_names.GetBool() && iIndex != engine->GetLocalPlayer() )
+	extern bool CS_HideMutedPlayer( int );
+	if ( ( cl_sanitize_player_names.GetBool() && iIndex != engine->GetLocalPlayer() ) || CS_HideMutedPlayer( iIndex ) )
 		return "";
 
 	g_BannedWords.CensorBannedWordsInplace( m_szClan[iIndex] );

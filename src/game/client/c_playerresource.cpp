@@ -8,6 +8,9 @@
 #include "c_playerresource.h"
 #include "c_team.h"
 #include "gamestringpool.h"
+#ifdef CSTRIKE15
+#include "voice_status.h"
+#endif
 #include "hltvreplaysystem.h"
 
 #if !defined( _X360 )
@@ -23,6 +26,14 @@ const float PLAYER_RESOURCE_THINK_INTERVAL = 0.2f;
 #if defined( CSTRIKE15 )
 ConVar cl_sanitize_player_names( "cl_sanitize_player_names", "0", FCVAR_CLIENTDLL | FCVAR_ARCHIVE | FCVAR_RELEASE,
 	"Use localized aliases for other players.", true, 0, true, 1 );
+static ConVar cl_sanitize_muted_players( "cl_sanitize_muted_players", "1", FCVAR_ARCHIVE | FCVAR_RELEASE,
+	"Hide names, clan tags and avatars of muted players." );
+
+bool CS_HideMutedPlayer( int index )
+{
+	return cl_sanitize_muted_players.GetBool() && index > 0 && index <= gpGlobals->maxClients &&
+		index != engine->GetLocalPlayer() && GetClientVoiceMgr() && GetClientVoiceMgr()->IsPlayerBlocked( index );
+}
 #endif
 
 ConVar cl_names_debug( "cl_names_debug", "0", FCVAR_DEVELOPMENTONLY );
@@ -441,7 +452,7 @@ const char *C_PlayerResource::GetPlayerName( int iIndex )
 #if defined( CSTRIKE15 )
 	// Preserve the locked suspect above. Resolve ordinary aliases at read
 	// time so toggling the setting never overwrites a connected player's name.
-	if ( cl_sanitize_player_names.GetBool() && iIndex != engine->GetLocalPlayer() )
+	if ( ( cl_sanitize_player_names.GetBool() && iIndex != engine->GetLocalPlayer() ) || CS_HideMutedPlayer( iIndex ) )
 		return g_staticPlayerNames.GetName( iIndex );
 #endif
 

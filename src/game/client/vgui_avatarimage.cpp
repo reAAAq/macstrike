@@ -9,6 +9,9 @@
 #include <vgui_controls/Panel.h>
 #include <vgui/ISurface.h>
 #include "vgui_avatarimage.h"
+#ifdef CSTRIKE15
+#include "c_playerresource.h"
+#endif
 #include "engineinterface.h"
 
 #if defined( _X360 )
@@ -37,6 +40,13 @@ static ConVar cl_hide_avatar_images( "cl_hide_avatar_images", "0", FCVAR_ARCHIVE
 
 bool CS_ShouldShowAvatar( CSteamID id )
 {
+	extern bool CS_HideMutedPlayer( int );
+	if ( g_PR && id.IsValid() )
+	{
+		for ( int i = 1; i <= gpGlobals->maxClients; ++i )
+			if ( g_PR->IsConnected( i ) && g_PR->GetXuid( i ) == id.ConvertToUint64() && CS_HideMutedPlayer( i ) )
+				return false;
+	}
 	const int mode = cl_hide_avatar_images.GetInt();
 	if ( !mode || ( steamapicontext && steamapicontext->SteamUser() && steamapicontext->SteamUser()->GetSteamID() == id ) )
 		return true;
