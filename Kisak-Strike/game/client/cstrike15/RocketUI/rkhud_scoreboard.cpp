@@ -259,8 +259,9 @@ void RkHudScoreboard::Update()
     {
         const int base = rules->TeamCashAwardValue( TeamCashAward::LOSER_BONUS );
         const int step = rules->TeamCashAwardValue( TeamCashAward::LOSER_BONUS_CONSECUTIVE_ROUNDS );
-        scoreboardData.ctLossBonus = "Loss bonus  $" + std::to_string( base + rules->m_iNumConsecutiveCTLoses * step );
-        scoreboardData.tLossBonus = "Loss bonus  $" + std::to_string( base + rules->m_iNumConsecutiveTerroristLoses * step );
+        const Rml::String label = LegacyUI::Localized( "#Scoreboard_lossmoneybonus", "Loss Bonus" ) + "  $";
+        scoreboardData.ctLossBonus = label + std::to_string( base + rules->m_iNumConsecutiveCTLoses * step );
+        scoreboardData.tLossBonus = label + std::to_string( base + rules->m_iNumConsecutiveTerroristLoses * step );
     }
     else
     {

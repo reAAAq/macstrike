@@ -30,7 +30,7 @@ playerrow:nth-child(even) .player { background-color: #ffffff0a; }
         box(bar, 15, 6, 52, 52, src=p.icon(f"file://{{images}}/icons/{team}_logo.svg"))
         box(bar, 80, 11, 50, 52, cls="digits stat", style="font-size: 0.38rem;").text = "{{"+team+"_score}}"
         box(bar, 144, 7, 330, 30).text = "COUNTER-TERRORISTS" if team == "ct" else "TERRORISTS"
-        box(bar, 144, 34, 330, 25, cls="digits", style="font-size: 0.17rem;").text = "{{"+team+"_loss_bonus}}"
+        box(bar, 144, 34, 330, 25, style="font-size: 0.18rem;").text = "{{"+team+"_loss_bonus}}"
         for title, _, x, w in cells:
             box(bar, x, 20, w, 32, cls="stat").text = title
         wrap = ET.SubElement(p.root, "playerrow", {"data-for": "person : "+team+"players"})
