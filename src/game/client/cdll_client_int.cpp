@@ -3088,7 +3088,8 @@ bool AddDataChangeEvent( IClientNetworkable *ent, DataUpdateType_t updateType, i
 	if ( updateType == DATA_UPDATE_POST_UPDATE )
 	{
 		Assert( g_bDataChangedPostEventsAllowed );
-		*pStoredEvent = g_DataChangedPostEvents.AddToTail( CDataChangedEvent( ent, updateType, pStoredEvent ) );
+		// Post updates can be queued with a stack-local scratch index.
+		*pStoredEvent = g_DataChangedPostEvents.AddToTail( CDataChangedEvent( ent, updateType, NULL ) );
 		return true;
 	}
 
@@ -3143,9 +3144,6 @@ void ProcessOnDataChangedEvents()
 	FOR_EACH_LL( g_DataChangedPostEvents, i )
 	{
 		CDataChangedEvent *pEvent = &g_DataChangedPostEvents[ i ];
-
-		// Reset their stored event identifier.		
-		*pEvent->m_pStoredEvent = -1;
 
 		IClientNetworkable *pEntity = pEvent->GetEntity();
 		if ( pEntity )
