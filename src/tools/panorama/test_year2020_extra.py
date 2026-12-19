@@ -1,0 +1,59 @@
+"""Native first-person and observer checks for 2020 CS:GO."""
+import argparse
+import re
+from pathlib import Path
+
+from PIL import Image
+
+from test_year2019 import Scenario, run
+
+
+class Observer(Scenario):
+    def play(self, send, ready, game, output):
+        super().play(send, ready, game, output)
+        red = []
+        for mode in range(3):
+            with Image.open(output / f"style{mode}.jpg") as frame:
+                x, y = frame.width // 2, frame.height // 2
+                center = frame.crop((x - 50, y - 50, x + 50, y + 50))
+                red.append(sum(r > 170 and g < 90 and b < 90 for r, g, b in center.getdata()))
+        if red[0] < 200 or max(red[1:]) >= red[0] / 2:
+            raise RuntimeError(f"Expected the red crosshair only in personal mode, got {red}")
+        print(f"Observer crosshair red pixels by bot mode: {red}")
+
+    def spectator(self, send):
+        code = "CSGO-Cn37R-YE7vo-pLCAL-aURmZ-z6zkG"
+        send(f"apply_crosshair_code {code}", 2)
+        if code not in send("macstrike_crosshair_code 1"):
+            raise RuntimeError("Share code did not return via the player resource")
+        for slot in (0, 2, 999):
+            if "unavailable" not in send(f"macstrike_crosshair_code {slot}"):
+                raise RuntimeError("Invalid or bot slot has a share code")
+        send("cl_crosshairstyle 4; cl_crosshairsize 12; cl_crosshairthickness 4; "
+             "cl_crosshaircolor 0; cl_crosshairalpha 255; cl_crosshairusealpha 1; "
+             "cl_crosshairgap 2; cl_crosshairdot 1", 2)
+        own = re.search(r"CSGO-[-A-Za-z0-9]+", send("macstrike_crosshair_code"))[0]
+        if own == code or own not in send("macstrike_crosshair_code 1"):
+            raise RuntimeError("Crosshair edit did not replicate")
+        send("mp_forcecamera 0; bot_quota_mode normal; bot_quota 16; mp_spectators_max 4")
+        send("jointeam 1", 5)
+        send("spec_mode 4", 1.5)
+        for mode in (0, 2, 1):
+            send(f"cl_observed_bot_crosshair {mode}", .6)
+            send(f"jpeg style{mode} 100")
+        if own not in send("macstrike_crosshair_code"):
+            raise RuntimeError("Spectator overwrote local crosshair settings")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("game", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("case", choices=["observer"])
+    parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
+    args = parser.parse_args()
+    source, out = args.game.resolve(), args.output.resolve()
+    if source == out or source in out.parents:
+        parser.error("Keep output outside the game directory")
+    out.mkdir(exist_ok=True, parents=True)
+    run(source, out, scenario=Observer("spectator", args.rate))
