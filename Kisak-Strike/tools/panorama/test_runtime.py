@@ -61,6 +61,20 @@ class SourceTests(unittest.TestCase):
                                    files['layout/' + page + '.xml']):
                 self.assertIn(path, files)
 
+    def test_local_major_history(self):
+        events = self.read("tournaments")
+        self.assertEqual(len(events), 19)
+        for event, teams in events.items():
+            self.assertEqual(len(teams), 8, event)
+            self.assertEqual(len(teams[0]["players"]), 5, event)
+            for team in teams:
+                self.assertIn("tournaments/teams/" + team["tag"].lower() + ".svg", self.assets["images"])
+        champion = events["21"][0]
+        self.assertEqual(champion["tag"], "VITA")
+        self.assertIn("ZywOo", [p["name"] for p in champion["players"].values()])
+        for player in champion["players"].values():
+            self.assertIn("tournaments/avatars/21/" + player["accountid64"] + ".png", self.assets["images"])
+
     def test_level_overviews(self):
         for level in self.assets['maps']:
             if not (self.game / 'resource/overviews' / (level + '_radar.dds')).is_file():

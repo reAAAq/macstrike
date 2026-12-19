@@ -92,7 +92,13 @@ const Game = (()=>{
         }};
     window.EmbeddedStreamAPI={GetStreamFeedSourceURL:()=>'',IsVideoPlaying:()=>false};
     window.DeepStatsAPI={GetLastCachedMatchJS:()=>null};
-    window.TournamentsAPI={RequestFavorites(){},RequestTournaments(){}};
+    window.TournamentsAPI={RequestFavorites(){},RequestTournaments(){},
+        GetProEventDataJSO(id,count){
+            const teams=PanoramaTournaments[id];
+            // The supplied tiles require exactly five champions on hover.
+            if(!teams?.length || Object.keys(teams[0].players).length!==5)return null;
+            return {eventdata:{[id]:teams.slice(0,count)}};
+        }};
     function showOfflineLink(link) {
         const item=window.PanoramaNews?.items?.find(entry=>entry.link===link);
         if(item)UiToolkitAPI.ShowGenericPopup(item.title,item.date+'\n\n'+item.description.trim(),'');

@@ -15,9 +15,8 @@ from preview import Preview
 HERE = Path(__file__).resolve().parent / "runtime"
 
 
-def game_modes(game):
-    # The stock file mixes single-line and multi-line KeyValues blocks.
-    raw = (game / "gamemodes.txt").read_text(encoding="utf-8-sig")
+def key_values(raw):
+    # The stock files mix single-line and multi-line KeyValues blocks.
     tokens = iter(re.findall(r'"(?:\\.|[^"\\])*"|[{}]', re.sub(r'//[^\n]*', '', raw)))
 
     def block():
@@ -31,7 +30,44 @@ def game_modes(game):
             result[token[1:-1]] = block() if value == "{" else value[1:-1]
         return result
 
-    return block()["GameModes.txt"]
+    return block()
+
+
+def game_modes(game):
+    raw = (game / "gamemodes.txt").read_text(encoding="utf-8-sig")
+    return key_values(raw)["GameModes.txt"]
+
+
+def tournament_results(game):
+    """Read the historical placings and only the player fields used on the tiles."""
+    path = game / "scripts/items/items_game.txt"
+    if not path.exists():
+        return {}
+    raw = path.read_text(encoding="utf-8-sig")
+    # Read the three top-level tables, excluding similarly named live overrides.
+    tables = {}
+    for name in ("pro_event_results", "pro_players", "pro_teams"):
+        match = re.search(r'^\t"' + name + r'"\s*\{.*?^\t\}', raw, re.M | re.S)
+        if not match:
+            return {}
+        tables[name] = key_values(match[0])[name]
+    results = {}
+    for event, data in tables["pro_event_results"].items():
+        places = sorted(data["team_places"].items(), key=lambda pair: int(pair[1]))
+        teams = []
+        for team, place in places[:8]:
+            team = str(int(team))
+            info = tables["pro_teams"][team]
+            teams.append(dict(team_id=team, tag=info["tag"], geo=info.get("geo", ""),
+                              place_token=data["place_names"][place], players={}))
+        results[event] = teams
+    for account, player in tables["pro_players"].items():
+        for event, stats in player.get("events", {}).items():
+            teams = results.get(event)
+            if teams and int(stats.get("team", 0)) == int(teams[0]["team_id"]):
+                teams[0]["players"][account] = dict(name=player["name"],
+                                                    accountid64=str(76561197960265728 + int(account)))
+    return results
 
 
 def translations(game, language):
@@ -101,6 +137,7 @@ def build(game, out, quick=False):
         print(f"{len(sources)} code entries, {len(assets)} images, {len(models['tracks'])} studio tracks")
     elif not (out / "assets.js").exists():
         raise FileNotFoundError("First build requires local assets")
+    script(out, "tournaments.js", "PanoramaTournaments", tournament_results(game))
     script(out, "modes.js", "GameModes", game_modes(game))
     if not (out / "news.js").exists():
         script(out, "news.js", "PanoramaNews", {"items": []})
