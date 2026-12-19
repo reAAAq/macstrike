@@ -84,6 +84,19 @@ async function exercise(browser,site,width,language,aspect) {
     await page.waitForFunction(()=>document.querySelector('#GameSettings.Active .vscroll')?.scrollTop>0);
     await key('Escape');
     await click('MainMenuNavBarPlay');
+    for(const [mode,type,id,map] of [['scrimcomp2v2',0,2,'de_inferno'],
+            ['competitive',0,1,'de_mirage'],['deathmatch',1,2,'de_dust2']]){
+        await click(mode);
+        const grid='gameModeButtonContainer_'+mode+'_listen';
+        await page.waitForSelector('#'+grid+':not(.hidden)');
+        assert.equal(await page.locator('.map-selection-list--inner:not(.hidden)').count(),1);
+        assert(await page.locator('#skirmish').evaluate(p=>!p.enabled));
+        await click(grid+'mg_'+map);
+        await click('StartMatchBtn');
+        const sent=(await messages('map')).at(-1);
+        assert.deepEqual([sent.gameType,sent.gameMode,sent.value],[type,id,map]);
+    }
+    await click('casual');
     await click('gameModeButtonContainer_casual_listenmg_de_mirage');
     await click('StartMatchBtn');
     assert.equal((await messages('map')).at(-1)?.value,'de_mirage');

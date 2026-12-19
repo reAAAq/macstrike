@@ -189,6 +189,8 @@ const Host = (() => {
             AddBlurPanel(el){el.style.backdropFilter='blur(6px)';},
             BLoadLayout(file){load(file,p,true);return true;}
         });
+        const available=attrs.group!=='gamemodes' || Game.hasLocalMaps(id);
+        if(!available)p.toggleAttribute('disabled',true);
         Object.defineProperties(p,{
             checked:{get:()=>p.BHasClass('Selected'),set:value=>{
                 if(value && type==='RadioButton' && p.group){
@@ -198,7 +200,7 @@ const Host = (() => {
                 p.SetHasClass('Selected',value);
             }},
             visible:{get:()=>!p.hidden && getComputedStyle(p).display!=='none',set:v=>{p.hidden=!v;}},
-            enabled:{get:()=>!p.hasAttribute('disabled'),set:v=>p.toggleAttribute('disabled',!v)},
+            enabled:{get:()=>!p.hasAttribute('disabled'),set:v=>p.toggleAttribute('disabled',!v || !available)},
             text:{get:()=>p.editor?.value??p.textContent,set:v=>{
                 if(p.editor)p.editor.value=v;
                 else {p.token=String(v);label(p);}

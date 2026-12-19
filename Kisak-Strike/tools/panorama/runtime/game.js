@@ -39,6 +39,10 @@ const Game = (()=>{
                 if(!available.includes(name))delete mode.mapgroupsSP[name];
         }
     }
+    function hasLocalMaps(id){
+        return Object.values(GameModes.gameTypes).some(group=>
+            Object.keys(group.gameModes?.[id]?.mapgroupsSP||{}).length>0);
+    }
     const session={options:{server:'listen'},system:{access:'private'},
         game:{mode:'casual',type:'classic',mapgroupname:available.includes('mg_de_dust2')?'mg_de_dust2':available[0],
             gamemodeflags:0,prime:0}};
@@ -49,21 +53,39 @@ const Game = (()=>{
     window.PartyBrowserAPI={GetResultsCount:()=>0,GetInvitesCount:()=>0};
     // The installed Legacy branch has a newer client, with no local GC
     // notifications, cooldown or account state to display.
-    window.NewsAPI={IsNewClientAvailable:()=>true};
+    window.NewsAPI={IsNewClientAvailable:()=>true,GetCurrentActiveAlertForUser:()=>''};
     window.CompetitiveMatchAPI={GetCooldownSecondsRemaining:()=>0};
     window.MatchListAPI={GetState:()=>'none',GetCount:()=>0,Refresh(){}};
     window.OverwatchAPI={GetAssignedCaseDescription:()=>'',GetEvidencePreparationError:()=>'',
         GetEvidencePreparationPercentage:()=>0};
     window.MatchStatsAPI={GetUiExperienceType:()=>''};
+    let updatePending=false;
     window.LobbyAPI={CreateSession:()=>true,GetMatchmakingStatusString:()=>'',IsSessionActive:()=>false,GetSessionSettings:()=>session,BIsHost:()=>true,
         UpdateSessionSettings(data){
-            for(const [k,v] of Object.entries(data.update||{}))Object.assign(session[k.toLowerCase()]||{},v);
+            let changed=false;
+            for(const [key,patch] of Object.entries(data.update||{})){
+                const group=session[key.toLowerCase()];
+                if(!group)continue;
+                for(const [k,v] of Object.entries(patch)){
+                    if(Object.is(group[k],v))continue;
+                    group[k]=v;
+                    changed=true;
+                }
+            }
+            // The play script only switches its visible map grid after this
+            // event. Finish its current selection handler before syncing.
+            if(!changed||updatePending)return;
+            updatePending=true;
+            queueMicrotask(()=>{
+                updatePending=false;
+                $.DispatchEvent('PanoramaComponent_Lobby_MatchmakingSessionUpdate','updated');
+            });
         },
         StartMatchmaking(){
             const map=session.game.mapgroupname.split(',')[0].replace(/^mg_/,'');
             const type=GameModes.gameTypes[session.game.type];
             const mode=type?.gameModes[session.game.mode];
-            if(PanoramaAssets.maps.includes(map)&&mode)send('map',map,{
+            if(PanoramaAssets.maps.includes(map) && Object.hasOwn(mode?.mapgroupsSP||{},'mg_'+map))send('map',map,{
                 gameType:Number(type.value),gameMode:Number(mode.value),
                 difficulty:Number(settings.bot_difficulty??settings.player_botdifflast_s)
             });
@@ -93,7 +115,7 @@ const Game = (()=>{
         RequestFriendProfileUpdateFromScript(){},GetCount:()=>0,GetFriendRequestsCount:()=>0,GetFriendRequestsNotificationNumber:()=>0,GetFriendDisplayItemDefFeatured:()=>0};
     window.MyPersonaAPI={
         GetClientLogonFatalError:()=>'',GetTimePlayedTrackingState:()=>0,GetMyNotifications:()=>'',IsVacBanned:()=>0,
-        GetPipRankWins:()=>-1,HasPrestige:()=>false,GetCurrentLevel:()=>0,
+        HintLoadPipRanks(){},GetPipRankWins:()=>-1,HasPrestige:()=>false,GetCurrentLevel:()=>0,
         GetMyClanCount:()=>0,RequestAccountPrivacySettings(){},GetMyOfficialTeamName:()=>'',GetMyOfficialTournamentName:()=>'',GetMyOfficialTeamTag:()=>'',
         GetLicenseType:()=>'unsupported',GetSteamType:()=>'Steam',GetAntiAddictionTimeRemaining:()=>0,GetMyBetaEnrollmentStatus:()=>'',GetLauncherType:()=>"steam",IsInventoryValid:()=>true,GetXuid:local,GetName:()=>name(local())||state.name,IsConnectedToGC:()=>false};
     window.GameInterfaceAPI={
@@ -118,5 +140,5 @@ const Game = (()=>{
         BuildItemSchemaDefJSON:id=>id?JSON.stringify({craft_class:weapon(id)==='customplayer'?'customplayer':'weapon',
             model_player:model(team(id))}):''
     };
-    return {model};
+    return {model,hasLocalMaps};
 })();

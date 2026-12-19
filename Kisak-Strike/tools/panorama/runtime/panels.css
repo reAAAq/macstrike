@@ -120,3 +120,7 @@ p-csgobuymenu::before { content:""; position:absolute; inset:-30px; z-index:-2;
 
 #NotificationsContainer #ClickableLinkButton { height:100%; display:flex; align-items:center; }
 #MainMenuNotificationTitle { text-decoration:underline; }
+#GameModeSelectionRadios > [disabled] { opacity:.42; cursor:default; }
+/* Faded map grids keep their positions for the transition. They cannot
+   receive clicks while a different mode is selected. */
+.map-selection-list--inner.hidden, .map-selection-list--inner.hidden * { pointer-events:none!important; }
