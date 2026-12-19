@@ -707,6 +707,10 @@ void RecvTable_DecodeZeros( RecvTable *pTable, void *pStruct, int objectID )
 		theStack.SeekToProp( iProp );
 	
 		const RecvProp *pProp = pDecoder->GetProp( iProp );
+		// Like RecvTable_Decode, demo decoders can have unmatched fields.
+		// Clearing a temporary event has no input bits to consume for them.
+		if ( !pProp || !theStack.IsCurProxyValid() )
+			continue;
 
 		DecodeInfo decodeInfo;
 		decodeInfo.m_pStruct = theStack.GetCurStructBase();
