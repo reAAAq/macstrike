@@ -447,6 +447,7 @@ BEGIN_SEND_TABLE_NOBASE( CCSPlayer, DT_CSLocalPlayerExclusive )
 
 	SendPropArray3( SENDINFO_ARRAY3( m_iWeaponPurchasesThisRound ), SendPropInt( SENDINFO_ARRAY( m_iWeaponPurchasesThisRound ), 4, SPROP_UNSIGNED ) ),
 
+	SendPropInt( SENDINFO( m_unActiveQuestId ), 16, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO( m_nQuestProgressReason ), QuestProgress::QuestReasonBits, SPROP_UNSIGNED ),
 END_SEND_TABLE()
 
@@ -1496,6 +1497,8 @@ void CCSPlayer::Spawn()
 		GiveNamedItem( "item_heavyassaultsuit" );
 	}
 	UpdateInventory( false );
+	const uint32 quest = GetActiveQuestID();
+	m_unActiveQuestId = quest <= 0xffff ? quest : 0;
 
 	// [pfreese] Clear the last known nav area (used to be done by CBasePlayer )
 	m_lastNavArea = NULL;

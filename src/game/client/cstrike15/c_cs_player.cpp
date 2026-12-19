@@ -1491,6 +1491,7 @@ BEGIN_RECV_TABLE_NOBASE( C_CSPlayer, DT_CSLocalPlayerExclusive )
 
 	RecvPropArray3( RECVINFO_ARRAY( m_iWeaponPurchasesThisRound ), RecvPropInt( RECVINFO( m_iWeaponPurchasesThisRound[0] ) ) ),
 
+	RecvPropInt( RECVINFO( m_unActiveQuestId ) ),
 	RecvPropInt( RECVINFO( m_nQuestProgressReason ) ),
 END_RECV_TABLE()
 
