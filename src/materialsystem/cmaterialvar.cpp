@@ -18,6 +18,7 @@
 #include "materialsystem/imaterialvar.h"
 #include "materialsystem/imaterialsystem.h"
 #include "materialsystem/itexture.h"
+#include "materialsystem/MaterialSystemUtil.h"
 #include "materialsystem/imaterialproxyfactory.h"
 #include <string.h>
 #include "materialsystem_global.h"
@@ -1281,13 +1282,17 @@ ITexture *CMaterialVar::GetTextureValue( void )
 	return retVal;
 }
 
+static void SetQueuedTextureValue( CMaterialVar *var, CTextureReference texture )
+{
+	var->SetTextureValue( texture );
+}
+
 void CMaterialVar::SetTextureValue( ITexture *texture )
 {
 	ASSERT_NOT_DUMMY_VAR();
 	CMatCallQueue *pCallQueue = MaterialSystem()->GetRenderCallQueue();
 	if ( !m_bFakeMaterialVar && pCallQueue )
 	{
-		// FIXME (toml): deal with reference count
 		if ( s_bEnableThreadedAccess )
 		{
 			if ( m_nTempIndex == 0xFF )
@@ -1296,7 +1301,18 @@ void CMaterialVar::SetTextureValue( ITexture *texture )
 			}
 			s_pTempMaterialVar[m_nTempIndex].SetTextureValue( texture );
 		}
-		pCallQueue->QueueCall( this, &CMaterialVar::SetTextureValue, texture );
+		// The submitting thread can release a transient texture (e.g. on
+		// demo rewind) before the render thread consumes this command.
+		// Store an owning copy in the functor, including on queue discard.
+		// The env_cubemap sentinel is not a reference-counted object.
+		if ( IsTextureInternalEnvCubemap( static_cast<ITextureInternal *>( texture ) ) )
+			pCallQueue->QueueCall( this, &CMaterialVar::SetTextureValue, texture );
+		else
+		{
+			CTextureReference retained;
+			retained.Init( texture );
+			pCallQueue->QueueCall( SetQueuedTextureValue, this, retained );
+		}
 		return;
 	}
 
