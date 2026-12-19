@@ -121,7 +121,7 @@ build-client-arm64/pano-tools/bin/python tools/panorama/test_settings.py ../game
 
 在临时游戏副本里启动两次客户端。第一轮对照菜单和引擎读数，逐项修改可写控件。第二轮核对重启后的值，确认游戏和音频页的重置范围，再测滑块上下限和下拉框每个选项。最后只在副本中重新分配测试键位，重新打开设置核对 52 个键鼠动作和 25 个手柄动作。视频页分别检查 HUD 边缘设置、未应用的草稿和应用后的引擎读数。结果保存在输出目录的 `result.json`、两份日志和两张准星截图中。
 
-本机测试覆盖 63 个普通数值、1 个背景、2 个 HUD 安全区数值和 10 个须应用的视频页参数。引擎未注册 `voice_positional`、`snd_dzmusic_volume`、`snd_mute_mvp_music_live_players` 和 `snd_mvp_volume`。重启复测覆盖 64 个普通设置及背景选项，视频页额外参数只核对当次读数。测试使用静音模式和脚本事件，未验证实际声音、实体手柄或通过界面改键。
+本机测试覆盖 63 个普通数值、1 个背景、2 个 HUD 安全区数值和 12 个须应用的视频页参数。引擎未注册 `voice_positional`、`snd_dzmusic_volume`、`snd_mute_mvp_music_live_players` 和 `snd_mvp_volume`。重启复测覆盖 64 个普通设置及背景选项，另检查纹理流送开关是否保存。其余视频参数只核对当次读数。测试使用静音模式和脚本事件，未验证实际声音、实体手柄或通过界面改键。
 
 ## RocketUI 回归测试
 

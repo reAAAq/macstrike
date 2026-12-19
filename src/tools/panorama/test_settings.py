@@ -55,7 +55,7 @@ def exercise_bindings(send, wait, check):
     check('key labels', mapping, json.loads(wait('[Panorama] log KEYS1 ')))
 
 
-def session(game, output, phase, previous):
+def session(game, output, phase, previous, streaming):
     password = secrets.token_hex(16)
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
@@ -142,6 +142,7 @@ def session(game, output, phase, previous):
                 check('coverage', dict.fromkeys(names, 1), dict.fromkeys(opened['rows'], 1))
                 if previous:
                     check('restart', previous, live)
+                    check('streaming restart', streaming, engine(streaming))
                     send('pano_key key_reset', 1.2)
                     info = json.loads(wait('[Panorama] log RESTORED '))
                     expected = {**live, **info['restored']}
@@ -167,6 +168,7 @@ def session(game, output, phase, previous):
                     send('pano_key key_video', .8)
                     video = json.loads(wait('[Panorama] log VIDEO '))
                     target = video['expected']
+                    check('streaming reload in settings', streaming, video['current'])
                     if len(target) != 12 or not {'r_player_visibility_mode', 'mat_texturestreaming'} <= target.keys():
                         failures['video coverage'] = sorted(target)
                     edges = {'safezonex': .92, 'safezoney': .88}
@@ -176,6 +178,11 @@ def session(game, output, phase, previous):
                     check('video engine', target, engine(target))
                     send('pano_key key_video_read')
                     check('video display', target, json.loads(wait('[Panorama] log APPLIED ')))
+                else:
+                    send('pano_key key_streaming', .8)
+                    streaming['mat_texturestreaming'] = int(wait('[Panorama] log STREAMING '))
+                    send('pano_activate BtnApplyVideoSettings', 1.5)
+                    check('streaming engine', streaming, engine(streaming))
                 sock.sendall(b'quit\r\n')
             if proc.wait(timeout=40):
                 raise RuntimeError(f'Client exited with {proc.returncode}')
@@ -195,8 +202,9 @@ def run(source, output):
             raise RuntimeError('Test requires a local runtime copy')
         with controls.open('a') as file:
             file.write('\n'+Path(__file__).with_suffix('.js').read_text())
-        values, first = session(game, output, 'edit', None)
-        _, second = session(game, output, 'reload', values)
+        streaming = {}
+        values, first = session(game, output, 'edit', None, streaming)
+        _, second = session(game, output, 'reload', values, streaming)
         report = dict(count=len(values), keys=sorted(values), edit=first, reload=second)
         (output/'result.json').write_text(json.dumps(report, indent=2)+'\n')
         if first or second:

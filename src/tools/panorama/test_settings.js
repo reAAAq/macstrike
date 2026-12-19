@@ -21,6 +21,13 @@
         return rows;
     }
     let reading=0;
+    $.RegisterKeyBind(null,'key_streaming',()=>{
+        document.getElementById('VideoRadio').click();
+        const field=document.querySelector('[data-video="mat_texturestreaming"]');
+        field.value=field.value==='1'?'0':'1';
+        field.dispatchEvent(new Event('change',{bubbles:true}));
+        Host.log('STREAMING',field.value);
+    });
     $.RegisterKeyBind(null,'key_video',()=>{
         document.getElementById('VideoRadio').click();
         document.getElementById('ShowHudEdge').click();
