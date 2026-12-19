@@ -50,7 +50,7 @@ class Scenario:
                  if self.deathmatch else "mp_startmoney 16000")
         send("sv_cheats 1; bot_stop 1; mp_ignore_round_win_conditions 1; mp_warmup_end; "
              "mp_buy_anywhere 1; mp_freezetime 0; mp_buytime 90; " + setup, .75)
-        if self.name in ("doors", "defuse"):
+        if self.name in ("doors", "defuse", "sky"):
             # Only the private test installation receives these binds.
             send("unbindall; cl_mouseenable 0; -forward; -back; -moveleft; -moveright; -attack")
         if self.name == "doors":
@@ -60,7 +60,7 @@ class Scenario:
                  "mp_respawn_on_death_ct 1; mp_respawn_on_death_t 1; mp_respawn_immunitytime 0; "
                  "mp_round_restart_delay 8; sv_spawn_afk_bomb_drop_time 100")
         send("rocket_continue", .8)
-        send("jointeam 2" if self.name == "defuse" else "jointeam 3", 1.5)
+        send("jointeam 2" if self.name in ("defuse", "sky") else "jointeam 3", 1.5)
         send("mp_restartgame 1", 3)
         ready(9)
         send("record trace", .7)
@@ -73,6 +73,21 @@ class Scenario:
             reply = send("disconnect", 2)
             if not all(key in reply for key in ("NetChannel", "count #1", "bytes #1", "time #1")):
                 raise RuntimeError("Missing server channel summary")
+
+    def sky(self, send):
+        send("developer 2; sv_infinite_ammo 1; net_graph 0")
+        for high in (False, True):
+            if high:
+                # Only the second throw changes gravity to reach the sky brush.
+                send("sv_gravity 200; molotov_throw_detonate_time 3")
+            send("setpos -1450 2750 100", .8)
+            send("setang -89 0 0")
+            if not high:
+                send("give weapon_molotov", 1)
+            send("slot10", 1.3)
+            send("+attack", .7)
+            send("cl_sim_grenade_trajectory 3")
+            send("-attack", 5)
 
     def doors(self, send):
         send("developer 1; net_graph 0; sv_infinite_ammo 1; log on; sv_logecho 1")
@@ -322,7 +337,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("case", choices=["doors", "spectator", "defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
+    parser.add_argument("case", choices=["sky", "doors", "spectator", "defuse", "grenades", "rethrow", "nova", "field", "weapons", "healthshot", "bot", "economy", "restore"])
     parser.add_argument("--rate", type=int, choices=[64, 128], default=64)
     args = parser.parse_args()
     out = args.output.resolve()

@@ -25,7 +25,7 @@ func require(ok bool, format string, args ...any) {
 }
 
 func main() {
-	require(len(os.Args) == 3, "usage: year2019 doors|spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
+	require(len(os.Args) == 3, "usage: year2019 sky|doors|spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
 	mode, path := os.Args[1], os.Args[2]
 	f, err := os.Open(path)
 	require(err == nil, "open demo: %v", err)
@@ -40,6 +40,19 @@ func main() {
 	require(err == nil && header.MapName == level, "expected %s, got %q (%v)", level, header.MapName, err)
 
 	tick := func() int { return p.GameState().IngameTick() }
+	var thrown, ended []int
+	var endHeight []float64
+	var bounce int
+	if mode == "sky" {
+		p.RegisterEventHandler(func(events.GrenadeProjectileThrow) {
+			thrown = append(thrown, tick())
+		})
+		p.RegisterEventHandler(func(events.GrenadeProjectileBounce) { bounce = tick() })
+		p.RegisterEventHandler(func(e events.GrenadeProjectileDestroy) {
+			ended = append(ended, tick())
+			endHeight = append(endHeight, e.Projectile.Position().Z)
+		})
+	}
 	var hidden, shown, dead int
 	if mode == "doors" {
 		p.RegisterEventHandler(func(events.FrameDone) {
@@ -272,6 +285,20 @@ func main() {
 	})
 	require(p.ParseToEnd() == nil, "incomplete demo")
 	switch mode {
+	case "sky":
+		log, err := os.ReadFile(filepath.Join(filepath.Dir(path), "console.log"))
+		require(err == nil && bytes.Contains(log, []byte("Molotov bounced off sky")), "no sky contact")
+		predictions := regexp.MustCompile(`Grenade preview endpoint [-.0-9]+ [-.0-9]+ ([-.0-9]+)`).FindAllSubmatch(log, -1)
+		require(len(thrown) == 2 && len(ended) == 2 && fires == 0 && len(predictions) == 2, "missing air bursts or previews")
+		require(bounce > thrown[1] && bounce < ended[1], "sky bounce did not precede timed removal")
+		for i, start := range thrown {
+			elapsed := float64(ended[i]-start) / p.TickRate()
+			z, err := strconv.ParseFloat(string(predictions[i][1]), 64)
+			fmt.Printf("throw %d: %.3fs, predicted Z %.2f, actual %.2f\n", i+1, elapsed, z, endHeight[i])
+			require(err == nil && elapsed >= float64(i+2)-.02 && elapsed < float64(i+2)+.25, "fuse timing")
+			// The demo may carry the last position a few movement ticks before removal.
+			require(endHeight[i] > 400 && math.Abs(z-endHeight[i]) < 15, "air burst height mismatch")
+		}
 	case "doors":
 		require(hidden > 0 && float64(shown-hidden) > 2*p.TickRate() && dead > shown, "radar transition failed %d %d %d", hidden, shown, dead)
 		log, err := os.ReadFile(filepath.Join(filepath.Dir(path), "console.log"))
