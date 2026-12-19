@@ -227,7 +227,8 @@ static bool __MsgFunc_TextMsg( const CCSUsrMsg_TextMsg &msg )
     {
         case HUD_PRINTCENTER:
             // Center popup with RocketUI that deletes itself after 4.5 seconds
-            new RocketPopupDocument( ConvertCRtoNL( szString ), 4.5f );
+            if( !RocketPopupDocument::Show( ConvertCRtoNL( szString ), 4.5f ) )
+                Msg( "%s", szString );
             break;
         case HUD_PRINTTALK:
             pChat = GET_HUDELEMENT( RkHudChat );

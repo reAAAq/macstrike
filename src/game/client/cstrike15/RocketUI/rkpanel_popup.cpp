@@ -20,8 +20,8 @@ CON_COMMAND(rocket_test_popup, "Create a Test Popup in RocketUI")
         float timeout = Q_atof(args.ArgV()[2]);
         const char *text = args.ArgV()[1];
 
-        Msg( "Created new Popup...(%f) seconds\n", timeout);
-        new RocketPopupDocument( text, timeout );
+        if ( RocketPopupDocument::Show( text, timeout ) )
+            Msg( "Created new Popup...(%f) seconds\n", timeout );
     }
 }
 
@@ -30,26 +30,35 @@ void RocketPopupDocument::ProcessEvent(Rml::Event &event)
 {
     if( event.GetId() == Rml::EventId::Animationend )
     {
-        // Animation is over, this means it's time to close
-        delete this;
+        // The document owns this listener until OnDetach, even if a
+        // map change unloads the document before the animation ends.
+        m_pInstance->Close();
     }
 }
 
-RocketPopupDocument::RocketPopupDocument(const char *text, float timeout)
+bool RocketPopupDocument::Show( const char *text, float timeout )
 {
-    V_strncpy( m_textBuffer, text, MAX_POPUP_TEXT );
-    m_fTimeout = timeout;
+    if( !text || !*text || !RocketUI() || !( timeout > 0.0f ) || !IsFinite( timeout ) )
+        return false;
+    // Rewinds may deliver HUD messages while the document is unavailable.
+    auto *document = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_HUD, "panel_popup.rml" );
+    if( !document )
+        return false;
+    auto *label = document->GetElementById( "text" );
+    if( !label )
+    {
+        document->Close();
+        return false;
+    }
 
-    m_pInstance = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_CURRENT, "panel_popup.rml" );
-    m_pInstance->AddEventListener(Rml::EventId::Animationend, this );
-    m_pInstance->GetElementById("text")->SetInnerRML( m_textBuffer );
-    m_pInstance->Show();
-    m_pInstance->Animate("opacity", Rml::Property{ 0.0f, Rml::Property::PX }, timeout, Rml::Tween{ Rml::Tween::Quadratic } );
-}
-
-RocketPopupDocument::~RocketPopupDocument()
-{
-    m_pInstance->RemoveEventListener( Rml::EventId::Animationend, this );
-    m_pInstance->Close();
-    m_pInstance = nullptr;
+    auto *popup = new RocketPopupDocument( document );
+    label->SetInnerRML( Rml::StringUtilities::EncodeRml( text ) );
+    document->AddEventListener( Rml::EventId::Animationend, popup );
+    document->Show();
+    if( !document->Animate( "opacity", Rml::Property{ 0.0f, Rml::Property::NUMBER }, timeout, Rml::Tween{ Rml::Tween::Quadratic } ) )
+    {
+        document->Close();
+        return false;
+    }
+    return true;
 }
