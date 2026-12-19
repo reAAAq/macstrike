@@ -57,6 +57,7 @@ if( GL )
         set_property(TARGET tometal_mailbox_test PROPERTY LINK_LIBRARIES "")
         set(TOMETAL_OBJCXX
             "${SRCDIR}/tometal/metal_context.mm"
+            "${SRCDIR}/tometal/metal_display_link.mm"
             "${SRCDIR}/tometal/metal_buffer.mm"
             "${SRCDIR}/tometal/metal_texture.mm"
             "${SRCDIR}/tometal/metal_shader.mm"
