@@ -42,6 +42,9 @@ TOMETAL_INTERFACE void ToMetal_FillAdapterInfo(
 //-----------------------------------------------------------------------------
 // RocketUI 2D HUD / Menu direct Metal render hooks (used when ToMetal_IsActive)
 //-----------------------------------------------------------------------------
+class ICallQueue;
+// Evaluate RmlUi synchronously and queue only geometry for the render worker.
+TOMETAL_INTERFACE void ToMetal_QueueUI( ICallQueue *queue, void (*render)() );
 TOMETAL_INTERFACE void ToMetal_BeginUIFrame( int viewportWidth, int viewportHeight );
 TOMETAL_INTERFACE void ToMetal_EndUIFrame();
 TOMETAL_INTERFACE uintptr_t ToMetal_CreateUITexture( const uint8_t *pRGBA8, uint32_t width, uint32_t height );

@@ -744,8 +744,13 @@ public:
 		RenderScaleformCursor();
 	}
 #elif defined( INCLUDE_ROCKETUI )
+#ifdef OSX
+	void RenderRocketHUD() override;
+	void RenderRocketMenu() override;
+#else
     DEFINE_QUEUED_CALL_0( RenderRocketHUD, IMatRenderContext, m_pHardwareContext );
     DEFINE_QUEUED_CALL_0( RenderRocketMenu, IMatRenderContext, m_pHardwareContext );
+#endif
 #endif // INCLUDE_SCALEFORM
 
 	virtual ColorCorrectionHandle_t			FindLookup( const char *pName );

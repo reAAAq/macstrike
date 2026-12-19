@@ -265,6 +265,8 @@ public:
 	void EnableUIScissor( bool bEnable );
 	void SetUIScissor( int x, int y, int width, int height );
 	void SetUITransform( const float *pColumnMajor4x4 );
+	void EncodeUIGeometry( const void *vertices, int vertexCount, const int *indices,
+		int indexCount, MetalTextureObjHandle texture, float x, float y );
 	void RenderUIGeometry(
 		const void *pRmlVertices, int numVertices,
 		const int *pIndices, int numIndices,

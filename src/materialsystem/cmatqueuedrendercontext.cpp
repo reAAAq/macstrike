@@ -15,6 +15,9 @@
 #endif
 
 #include "cmatqueuedrendercontext.h"
+#if defined( OSX ) && defined( INCLUDE_ROCKETUI )
+#include "tometal/tometal.h"
+#endif
 #include "cmaterialsystem.h" // @HACKHACK
 
 // NOTE: This has to be the last file included!
@@ -1599,6 +1602,24 @@ void CMatQueuedRenderContext::FlushQueued()
 //-----------------------------------------------------------------------------
 // 
 //-----------------------------------------------------------------------------
+#if defined( OSX ) && defined( INCLUDE_ROCKETUI )
+void CMatQueuedRenderContext::RenderRocketHUD()
+{
+	if ( ToMetal_IsEnabled() )
+		ToMetal_QueueUI( GetCallQueue(), [] { RocketUI()->RenderHUDFrame(); } );
+	else
+		m_queue.QueueCall( m_pHardwareContext, &IMatRenderContext::RenderRocketHUD );
+}
+
+void CMatQueuedRenderContext::RenderRocketMenu()
+{
+	if ( ToMetal_IsEnabled() )
+		ToMetal_QueueUI( GetCallQueue(), [] { RocketUI()->RenderMenuFrame(); } );
+	else
+		m_queue.QueueCall( m_pHardwareContext, &IMatRenderContext::RenderRocketMenu );
+}
+#endif
+
 ICallQueue *CMatQueuedRenderContext::GetCallQueue()
 {
 	return &m_CallQueueExternal;

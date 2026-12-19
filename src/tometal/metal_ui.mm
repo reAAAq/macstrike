@@ -4,17 +4,71 @@
 #import <Metal/Metal.h>
 #include <algorithm>
 #include <cstring>
+#include <memory>
+#include <vector>
 
 #undef MIN
 #undef MAX
 #define DONT_DEFINE_BOOL
 #include "tier0/platform.h"
 #include "tier0/dbg.h"
+#include "tometal/tometal.h"
+#include "tier1/callqueue.h"
 #include "metal_context.h"
 #include "metal_texture.h"
 
 namespace
 {
+// RmlUi owns the document, glyph atlas and texture dictionary on the main
+// thread. A queued draw holds a strong ARC reference to the Metal texture,
+// independent of the lifetime of its RmlUi handle.
+constexpr size_t vertexStride = 20; // Checked against Rml::Vertex in RocketRender.
+struct UIState
+{
+	bool scissored = false;
+	int x = 0, y = 0, w = 0, h = 0;
+	bool transformed = false;
+	float transform[16] = {};
+};
+
+struct UIDraw
+{
+	UIState state;
+	size_t vertexOffset, indexOffset;
+	int vertexCount, indexCount;
+	id<MTLTexture> texture;
+	float x, y;
+};
+
+struct UIFrame
+{
+	int width = 0, height = 0;
+	UIState state;
+	std::vector<uint8_t> vertices;
+	std::vector<int> indices;
+	std::vector<UIDraw> draws;
+};
+thread_local UIFrame *capture = nullptr;
+
+void ReplayUI( const std::shared_ptr<UIFrame> &frame )
+{
+	auto *ctx = g_pMetalContext;
+	if ( !ctx )
+		return;
+	ctx->BeginUIFrame( frame->width, frame->height );
+	for ( const auto &draw : frame->draws )
+	{
+		const auto &state = draw.state;
+		ctx->EnableUIScissor( state.scissored );
+		if ( state.scissored )
+			ctx->SetUIScissor( state.x, state.y, state.w, state.h );
+		ctx->SetUITransform( state.transformed ? state.transform : nullptr );
+		ctx->EncodeUIGeometry( frame->vertices.data() + draw.vertexOffset, draw.vertexCount,
+			frame->indices.data() + draw.indexOffset, draw.indexCount, draw.texture, draw.x, draw.y );
+	}
+	ctx->EndUIFrame();
+}
+
 struct UIUniforms
 {
 	float transform[16];
@@ -59,6 +113,17 @@ id<MTLTexture> UploadUITexture( id<MTLDevice> device, const uint8_t *pixels, uin
 	[tex replaceRegion:MTLRegionMake2D( 0, 0, w, h ) mipmapLevel:0 withBytes:pixels bytesPerRow:w * 4];
 	return tex;
 }
+}
+
+void ToMetal_QueueUI( ICallQueue *queue, void (*render)() )
+{
+	Assert( !capture );
+	auto frame = std::make_shared<UIFrame>();
+	capture = frame.get();
+	render();
+	capture = nullptr;
+	if ( !frame->draws.empty() )
+		queue->QueueCall( ReplayUI, frame );
 }
 
 uintptr_t CMetalContext::CreateUITexture( const uint8_t *pixels, uint32_t w, uint32_t h )
@@ -140,6 +205,12 @@ MetalPSOHandle CMetalContext::GetUIPipeline()
 
 void CMetalContext::BeginUIFrame( int width, int height )
 {
+	if ( capture )
+	{
+		capture->width = capture->state.w = width;
+		capture->height = capture->state.h = height;
+		return;
+	}
 	m_nUIViewportW = width;
 	m_nUIViewportH = height;
 	m_bUIScissorEnable = false;
@@ -149,6 +220,8 @@ void CMetalContext::BeginUIFrame( int width, int height )
 
 void CMetalContext::EndUIFrame()
 {
+	if ( capture )
+		return;
 	// Restore D3D dynamic state on the next draw without splitting the pass.
 	m_bViewportDirty = m_bScissorDirty = m_bRasterStateDirty = true;
 	m_bDepthStencilDirty = m_bPSOStateDirty = m_bVertexBuffersDirty = true;
@@ -157,16 +230,34 @@ void CMetalContext::EndUIFrame()
 
 void CMetalContext::EnableUIScissor( bool enable )
 {
-	m_bUIScissorEnable = enable;
+	if ( capture )
+		capture->state.scissored = enable;
+	else
+		m_bUIScissorEnable = enable;
 }
 
 void CMetalContext::SetUIScissor( int x, int y, int width, int height )
 {
+	if ( capture )
+	{
+		capture->state.x = x;
+		capture->state.y = y;
+		capture->state.w = width;
+		capture->state.h = height;
+		return;
+	}
 	m_uiScissor = { x, y, x + width, y + height };
 }
 
 void CMetalContext::SetUITransform( const float *matrix )
 {
+	if ( capture )
+	{
+		capture->state.transformed = matrix != nullptr;
+		if ( matrix )
+			memcpy( capture->state.transform, matrix, sizeof( capture->state.transform ) );
+		return;
+	}
 	if ( matrix )
 		memcpy( m_uiTransform, matrix, sizeof( m_uiTransform ) );
 	else
@@ -179,15 +270,10 @@ void CMetalContext::SetUITransform( const float *matrix )
 void CMetalContext::RenderUIGeometry( const void *vertices, int vertexCount, const int *indices,
 	int indexCount, uintptr_t texture, float x, float y )
 {
-	constexpr size_t stride = 20; // Checked against Rml::Vertex in rocketrenderGL.cpp.
 	if ( !vertices || !indices || vertexCount <= 0 || indexCount <= 0 ||
-	     vertexCount > UINT32_MAX / stride || indexCount > UINT32_MAX / sizeof( int ) ||
-	     m_nUIViewportW <= 0 || m_nUIViewportH <= 0 || !EnsureRenderEncoder() )
+	     vertexCount > UINT32_MAX / vertexStride || indexCount > UINT32_MAX / sizeof( int ) )
 		return;
-	id<MTLRenderPipelineState> pso = GetUIPipeline();
-	if ( !pso )
-		return;
-	id<MTLTexture> tex = m_uiWhiteTexture;
+	id<MTLTexture> tex = nil;
 	if ( texture )
 	{
 		auto it = m_uiTextures.find( texture );
@@ -195,6 +281,29 @@ void CMetalContext::RenderUIGeometry( const void *vertices, int vertexCount, con
 			return;
 		tex = it->second;
 	}
+	if ( capture )
+	{
+		const auto *bytes = static_cast<const uint8_t *>( vertices );
+		capture->draws.push_back( { capture->state, capture->vertices.size(), capture->indices.size(),
+			vertexCount, indexCount, tex, x, y } );
+		capture->vertices.insert( capture->vertices.end(), bytes, bytes + vertexCount * vertexStride );
+		capture->indices.insert( capture->indices.end(), indices, indices + indexCount );
+		return;
+	}
+	EncodeUIGeometry( vertices, vertexCount, indices, indexCount, tex, x, y );
+}
+
+void CMetalContext::EncodeUIGeometry( const void *vertices, int vertexCount, const int *indices,
+	int indexCount, MetalTextureObjHandle tex, float x, float y )
+{
+	constexpr size_t stride = vertexStride;
+	if ( m_nUIViewportW <= 0 || m_nUIViewportH <= 0 || !EnsureRenderEncoder() )
+		return;
+	id<MTLRenderPipelineState> pso = GetUIPipeline();
+	if ( !pso )
+		return;
+	if ( !tex )
+		tex = m_uiWhiteTexture;
 	const auto &target = m_encodedColorTargets[0];
 	const uint32_t w = target.pTex->GetWidth( target.mip );
 	const uint32_t h = target.pTex->GetHeight( target.mip );
