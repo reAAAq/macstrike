@@ -3,6 +3,7 @@
 #include "cbase.h"
 #include "hud_macros.h"
 #include "c_cs_player.h"
+#include "weapon_csbase.h"
 #include "legacy_ui.h"
 #include "source_panorama.h"
 
@@ -57,7 +58,11 @@ static void Purchase( RkHudBuyMenu *menu, const ItemListEntry &item )
     const char *name = strchr( item.itemName.c_str(), '_' );
     if( !name || !name[1] )
         return;
-    const auto command = Rml::String( "buy " ) + (name + 1);
+    // Equipment has no weapon loadout slot. Use the same command aliases as cs_autobuy.
+    const char *alias = name + 1;
+    if( StringHasPrefix( item.itemName.c_str(), "item_" ) )
+        alias = GetWeaponAliasFromTranslated( alias );
+    const auto command = Rml::String( "buy " ) + alias;
     engine->ExecuteClientCmd( command.c_str() );
     SelectCategory( menu, -1 );
     menu->UpdateBuyMenu();
