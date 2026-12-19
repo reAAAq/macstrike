@@ -148,6 +148,7 @@ extern ConVar sv_kick_ban_duration;
 extern ConVar dev_reportmoneychanges;
 extern ConVar mp_randomspawn;
 extern ConVar mp_dm_bonus_percent;
+extern ConVar mp_tdm_healthshot_killcount;
 extern ConVar mp_respawn_on_death_t;
 extern ConVar mp_respawn_on_death_ct;
 extern ConVar mp_ct_default_melee;
@@ -16084,15 +16085,15 @@ void CCSPlayer::IncrementFragCount( int nCount, int nHeadshots )
 		}
 	}
 
-	// calculate killstreak.
-	//if ( gpGlobals->curtime < GetLastKillTime() + 8.0  )
+	IncrementKillStreak( nCount );
+	const int nInterval = mp_tdm_healthshot_killcount.GetInt();
+	if ( nCount == 1 && nHeadshots != -1 && nInterval > 0 && IsAlive()
+		&& CSGameRules()->IsPlayingGunGameDeathmatch() && !CSGameRules()->IsWarmupPeriod()
+		&& m_iKillStreak > 0 && m_iKillStreak % nInterval == 0
+		&& !Weapon_OwnsThisType( "weapon_healthshot" ) )
 	{
-		IncrementKillStreak( nCount );
+		GiveNamedItem( "weapon_healthshot" );
 	}
-	//else
-	//{
-	//	ResetKillStreak();
-	//}
 	SetLastKillTime( gpGlobals->curtime );
 
 

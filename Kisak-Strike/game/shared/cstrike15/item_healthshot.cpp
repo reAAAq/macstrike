@@ -37,6 +37,9 @@ PRECACHE_WEAPON_REGISTER( weapon_healthshot );
 // END_DATADESC()
 // #endif
 
+ConVar mp_tdm_healthshot_killcount( "mp_tdm_healthshot_killcount", "3", FCVAR_RELEASE | FCVAR_REPLICATED,
+	"Enemy kills per healthshot in a Deathmatch life. Set to zero to disable.", true, 0, false, 0 );
+
 ConVar healthshot_health( "healthshot_health", "50", FCVAR_CHEAT | FCVAR_REPLICATED );
 
 void CItem_Healthshot::WeaponIdle()
