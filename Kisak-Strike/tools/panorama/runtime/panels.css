@@ -136,6 +136,10 @@ p-panel[tabindex="-1"]:focus { outline:none; }
 #CrosshairEditorPreview { width:100%; height:100%; pointer-events:auto; overflow:hidden; }
 #CrosshairEditorPreview canvas { grid-area:1/1; place-self:center; width:128px; height:128px; }
 
+/* Only the tab's own scroll region should move. Focusing a slider or
+   bringing a tab into view must not scroll the whole scaled menu. */
+body > p-csgomainmenu { overflow:clip!important; }
+
 /* The in-game menu reuses the home document after its initial fade. */
 .MainMenuRootPanel--PauseMenuMode .MainMenuContainer { transition:none!important; }
 p-csgobackbufferimagepanel { background:#15212c center / 100% 100% no-repeat; }
