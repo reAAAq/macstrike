@@ -1399,6 +1399,52 @@ void C_HLTVCamera::Update()
 	loadingdisc->SetFastForwardVisible( bFastForwardNotification );
 }
 
+#ifdef INCLUDE_ROCKETUI
+// This client does not link the VGUI spectator panel. Forward live commands
+// as before and route unlocked GOTV commands to the existing camera.
+static bool UseLocalSpectatorCamera( const CCommand &args )
+{
+	if ( g_bEngineIsHLTV )
+		return !HLTVCamera()->IsPVSLocked();
+	if ( !engine->IsPlayingDemo() )
+		engine->ServerCmd( args.GetCommandString() );
+	return false;
+}
+
+CON_COMMAND( spec_mode, "Switch observer mode. 4 = first person, 5 = chase, 6 = roaming." )
+{
+	if ( !UseLocalSpectatorCamera( args ) )
+		return;
+	int mode = args.ArgC() > 1 ? V_atoi( args[1] ) : HLTVCamera()->GetMode() + 1;
+	if ( args.ArgC() == 1 && ( mode > OBS_MODE_ROAMING || mode < OBS_MODE_IN_EYE ) )
+		mode = OBS_MODE_IN_EYE;
+	if ( mode >= OBS_MODE_IN_EYE && mode <= OBS_MODE_ROAMING )
+	{
+		HLTVCamera()->SetAutoDirector( C_HLTVCamera::AUTODIRECTOR_OFF );
+		HLTVCamera()->SetMode( mode );
+	}
+}
+
+CON_COMMAND( spec_goto, "Move the spectator camera to x y z pitch yaw [player]" )
+{
+	if ( !UseLocalSpectatorCamera( args ) || args.ArgC() < 6 )
+		return;
+
+	Vector origin;
+	QAngle angles( 0, 0, 0 );
+	for ( int i = 0; i < 3; ++i )
+		origin[i] = clamp( V_atof( args[i + 1] ), MIN_COORD_FLOAT, MAX_COORD_FLOAT );
+	angles.x = V_atof( args[4] );
+	angles.y = V_atof( args[5] );
+	if ( !origin.IsValid() || !angles.IsValid() )
+		return;
+
+	HLTVCamera()->SetAutoDirector( C_HLTVCamera::AUTODIRECTOR_OFF );
+	HLTVCamera()->SpecCameraGotoPos( origin, angles, args.ArgC() >= 7 ? V_atoi( args[6] ) : 0 );
+}
+
+#endif
+
 void C_HLTVCamera::SpecCameraGotoPos( Vector vecPos, QAngle angAngle, int nPlayerIndex )
 {
 	m_iCameraMan  = 0;
