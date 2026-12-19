@@ -368,6 +368,8 @@ def economy(source, output, rate, restore, probe=None):
         args = ["./srcds_osx", "-game", "csgo", "-console", "-insecure", "-nobreakpad", "-ip", "127.0.0.1",
                 "-tickrate", str(rate), "-port", "28841", "+sv_lan", "1", "+game_type", "0", "+game_mode", "1",
                 "+sv_hibernate_when_empty", "0", "+tv_enable", "1", "+map", "de_dust2"]
+        if probe:
+            args[1:1] = getattr(probe, "server_args", ())
         if probe and probe.deathmatch:
             args[args.index("+game_type") + 1] = "1"
             args[args.index("+game_mode") + 1] = "2"
