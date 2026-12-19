@@ -9,6 +9,9 @@
 #include "enginestats.h"
 #include "iprediction.h"
 #include "cl_demo.h"
+#include "checksum_engine.h"
+#include <vector>
+#include <algorithm>
 #include "cl_demoactionmanager.h"
 #include "cl_pred.h"
 
@@ -75,6 +78,47 @@ static ConVar demo_quitafterplayback( "demo_quitafterplayback", "0",
 	"Quits game after demo playback." 
 );
 extern ConVar demo_debug;
+static ConVar demo_index( "demo_index", "0", FCVAR_RELEASE | FCVAR_ARCHIVE,
+	"Index full entity updates for seeking. Set before opening a demo." );
+static ConVar demo_index_max_other( "demo_index_max_other", "0", FCVAR_RELEASE | FCVAR_ARCHIVE,
+	"Number of additional demo indexes to keep in memory. Set before playback.", true, 0, true, 16 );
+
+namespace
+{
+struct FullFrameIndex
+{
+	CUtlString name;
+	CRC32_t checksum;
+	bool reusable;
+	std::vector<int> ticks;
+};
+static std::vector<FullFrameIndex> s_demoIndexes;
+
+static void OpenFullFrameIndex( const char *filename )
+{
+	const int keep = demo_index_max_other.GetInt();
+	CRC32_t checksum = 0;
+	// Cross-playback reuse is opt-in: rerecording under the same name must
+	// never authorize skipping deltas using offsets from an older demo.
+	const bool reusable = keep && CRC_File( &checksum, filename );
+	if ( reusable )
+	{
+		for ( auto it = s_demoIndexes.begin(); it != s_demoIndexes.end(); ++it )
+		{
+			if ( it->reusable && it->name == filename && it->checksum == checksum )
+			{
+				std::rotate( s_demoIndexes.begin(), it, it + 1 );
+				if ( s_demoIndexes.size() > size_t( keep + 1 ) )
+					s_demoIndexes.resize( keep + 1 );
+				return;
+			}
+		}
+	}
+	if ( s_demoIndexes.size() > size_t( keep ) )
+		s_demoIndexes.resize( keep );
+	s_demoIndexes.insert( s_demoIndexes.begin(), FullFrameIndex{ filename, checksum, reusable, {} } );
+}
+}
 static ConVar demo_interpolateview( "demo_interpolateview", "1", 0, "Do view interpolation during dem playback." );
 static ConVar demo_pauseatservertick( "demo_pauseatservertick", "0", 0, "Pauses demo playback at server tick" );
 static ConVar demo_enabledemos( "demo_enabledemos", ENABLE_DEMOS_BY_DEFAULT ? "1" : "0", 0, "Enable recording demos (must be set true before loading a map)" );
@@ -1234,6 +1278,22 @@ void CDemoPlayer::SetPacketReadSuspended( bool bSuspendPacketReading )
 		ResyncDemoClock(); // Make sure we resync demo clock when we resume packet reading
 }
 
+void CDemoPlayer::IndexFullFrame()
+{
+	if ( !m_indexFrames || m_nRestartFilePos < 0 || m_nPacketTick < 0 )
+		return;
+	auto &ticks = s_demoIndexes.front().ticks;
+	if ( ( ticks.empty() || ticks.back() < m_nPacketTick ) && ticks.size() < 65536 )
+		ticks.push_back( m_nPacketTick );
+}
+
+bool CDemoPlayer::CanSkipEntityDelta() const
+{
+	// String tables, convars, ticks and other messages continue through the
+	// normal packet reader. The indexed full update rebuilds every entity.
+	return m_indexFrames && m_resumeEntitiesAt > m_nPacketTick && m_nSkipToTick >= m_resumeEntitiesAt;
+}
+
 void CDemoPlayer::SkipToTick( int tick, bool bRelative, bool bPause )
 {
 	if ( m_bPacketReadSuspended )
@@ -1276,8 +1336,19 @@ void CDemoPlayer::SkipToTick( int tick, bool bRelative, bool bPause )
 #endif
 	}
 
+	m_resumeEntitiesAt = -1;
 	if ( tick != GetPlaybackTick() )
 	{
+		if ( m_indexFrames )
+		{
+			const auto &ticks = s_demoIndexes.front().ticks;
+			auto pos = std::lower_bound( ticks.begin(), ticks.end(), tick );
+			if ( pos != ticks.begin() && *( pos - 1 ) > GetPlaybackTick() )
+			{
+				m_resumeEntitiesAt = *( pos - 1 );
+				DevMsg( "Demo index: replay entities from tick %d\n", m_resumeEntitiesAt );
+			}
+		}
 		m_nSkipToTick = tick;
 	}
 
@@ -2124,6 +2195,8 @@ CDemoPlayer::CDemoPlayer()
 	m_pPlaybackParameters = NULL;
 	m_bPacketReadSuspended = false;
 	m_nRestartFilePos = -1;
+	m_indexFrames = false;
+	m_resumeEntitiesAt = -1;
 	m_pImportantEventData = NULL;
 	m_nTickToPauseOn = -1;
 	m_bSavedInterpolateState = true;
@@ -2185,6 +2258,10 @@ bool CDemoPlayer::StartPlayback( const char *filename, bool bAsTimeDemo, CDemoPl
 		return false;
 	}
 
+	m_indexFrames = demo_index.GetBool() && !bAsTimeDemo && !pPlaybackParameters;
+	m_resumeEntitiesAt = -1;
+	if ( m_indexFrames )
+		OpenFullFrameIndex( filename );
 	if ( dh->playback_frames == 0 && dh->playback_ticks == 0 && dh->playback_time == 0 )
 	{
 		ConMsg( "Demo %s is incomplete\n", filename );

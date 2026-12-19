@@ -761,6 +761,9 @@ bool CClientState::SVCMsg_EntityMsg( const CSVCMsg_EntityMsg& msg )
 
 bool CClientState::SVCMsg_PacketEntities( const CSVCMsg_PacketEntities &msg )
 {
+	const bool filePlayback = demoplayer == g_pClientDemoPlayer && demoplayer->IsPlayingBack();
+	if ( filePlayback && msg.is_delta() && g_pClientDemoPlayer->CanSkipEntityDelta() )
+		return true;
 	CL_PreprocessEntities(); // setup client prediction
 
 	if ( !msg.is_delta() )
@@ -803,7 +806,10 @@ bool CClientState::SVCMsg_PacketEntities( const CSVCMsg_PacketEntities &msg )
 	if ( !CL_ProcessPacketEntities( msg ) )
 		return false;
 
-	return CBaseClientState::SVCMsg_PacketEntities( msg );
+	const bool applied = CBaseClientState::SVCMsg_PacketEntities( msg );
+	if ( applied && filePlayback && !msg.is_delta() )
+		g_pClientDemoPlayer->IndexFullFrame();
+	return applied;
 }
 
 

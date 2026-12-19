@@ -62,6 +62,8 @@ public: // IDemoPlayer interface implementation:
 	void	ResumePlayback( void );
 	void	StopPlayback( void );
 	void	RestartPlayback( void );
+	void IndexFullFrame();
+	bool CanSkipEntityDelta() const;
 
 	int		GetPlaybackStartTick( void );
 	int		GetPlaybackTick( void );
@@ -158,6 +160,8 @@ public:
 
 private:
 	int				m_nRestartFilePos;
+	bool m_indexFrames = false;
+	int m_resumeEntitiesAt = -1;
 	bool			m_bSavedInterpolateState;
 	CSteamID		m_highlightSteamID;
 	int				m_nHighlightPlayerIndex;
