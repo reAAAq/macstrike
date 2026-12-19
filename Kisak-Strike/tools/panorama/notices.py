@@ -30,6 +30,10 @@ img {{ width: {size}; height: {size}; }}
         label.text = "{{entry." + role + "_name}}"
 
     player("attacker")
+    ET.SubElement(item, "span", {"data-if": "entry.assisted"}).text = "+"
+    ET.SubElement(item, "img", {"src": "equipment_flashbang.tga", "data-if": "entry.assisted_flash"})
+    ET.SubElement(item, "span", {"data-if": "entry.assisted", "class": "name",
+                                  "data-class-ct": "entry.assister_ct"}).text = "{{entry.assister_name}}"
     ET.SubElement(item, "img", {"class": "weapon", "src": "equipment_knife.tga",
                                 "data-if": "entry.known", "data-attr-src": "entry.icon"})
     ET.SubElement(item, "span", {"data-if": "!(entry.known || entry.suicide)"}).text = "{{entry.gun_name}}"

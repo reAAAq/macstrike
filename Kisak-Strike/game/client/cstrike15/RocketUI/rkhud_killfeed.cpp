@@ -19,7 +19,8 @@ static LegacyUI::Overlay notices;
 
 struct KillfeedEntry
 {
-    Rml::String attackerName;
+    Rml::String attackerName, assisterName;
+    bool assisted, assistedFlash, assister_ct;
     Rml::String gunName;
     Rml::String victimName;
     Rml::String icon;
@@ -44,6 +45,16 @@ void RkHudKillfeed::OnPlayerDeath( IGameEvent *event )
     if( !m_dataModel || !g_PR || nVictim < 1 || !g_PR->IsConnected( nVictim ) )
         return;
 
+    extern ConVar mp_display_kill_assists;
+    const int nAssister = engine->GetPlayerForUserID( event->GetInt( "assister" ) );
+    entry.assisted = mp_display_kill_assists.GetBool() && nAssister > 0 && nAssister != nAttacker
+        && nAssister != nVictim && g_PR->IsConnected( nAssister );
+    if( entry.assisted )
+    {
+        entry.assisterName = g_PR->GetPlayerName( nAssister );
+        entry.assister_ct = g_PR->GetTeam( nAssister ) == TEAM_CT;
+        entry.assistedFlash = event->GetBool( "assistedflash" );
+    }
     entry.victimName = g_PR->GetPlayerName( nVictim );
     entry.victim_ct = g_PR->GetTeam( nVictim ) == TEAM_CT;
     entry.suicide = nAttacker == nVictim || nAttacker < 1 || !g_PR->IsConnected( nAttacker );
@@ -152,6 +163,10 @@ static void LoadRkKillFeed()
     if( auto killfeedentry_handle = constructor.RegisterStruct<KillfeedEntry>() )
     {
         killfeedentry_handle.RegisterMember( "attacker_name", &KillfeedEntry::attackerName );
+        killfeedentry_handle.RegisterMember( "assisted", &KillfeedEntry::assisted );
+        killfeedentry_handle.RegisterMember( "assisted_flash", &KillfeedEntry::assistedFlash );
+        killfeedentry_handle.RegisterMember( "assister_name", &KillfeedEntry::assisterName );
+        killfeedentry_handle.RegisterMember( "assister_ct", &KillfeedEntry::assister_ct );
         killfeedentry_handle.RegisterMember( "gun_name", &KillfeedEntry::gunName );
         killfeedentry_handle.RegisterMember( "victim_name", &KillfeedEntry::victimName );
         killfeedentry_handle.RegisterMember( "icon", &KillfeedEntry::icon );
