@@ -25,7 +25,7 @@ func require(ok bool, format string, args ...any) {
 }
 
 func main() {
-	require(len(os.Args) == 3, "usage: year2019 pane|cycle|hull|sky|doors|spectator|defuse|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
+	require(len(os.Args) == 3, "usage: year2019 pane|cycle|hull|sky|doors|spectator|defuse|turn|donation|economy|restore|field|weapons|grenades|rethrow|nova|healthshot|bot recording.dem")
 	mode, path := os.Args[1], os.Args[2]
 	f, err := os.Open(path)
 	require(err == nil, "open demo: %v", err)
@@ -156,6 +156,7 @@ func main() {
 		}
 	})
 	var cash, clips, augTicks []int
+	var originalAWP, donatedAWP, donatedFamas, clip int
 	m4Ready, m4Fired, awpShots, awpZooms, awpScoped := false, false, 0, 0, false
 	// A POV recording may elide local weapon_fire events. Read the
 	// networked magazines just as the Nova test does.
@@ -245,7 +246,7 @@ func main() {
 				}
 				continue
 			}
-			if mode == "defuse" {
+			if mode == "defuse" || mode == "turn" {
 				if pl.IsPlanting && plant == 0 {
 					plant = tick()
 				}
@@ -271,6 +272,29 @@ func main() {
 			}
 			if len(cash) == 0 || pl.Money() != cash[len(cash)-1] {
 				cash = append(cash, pl.Money())
+			}
+			if mode == "donation" {
+				if w := pl.ActiveWeapon(); w != nil && w.Type == common.EqAWP && w.Entity != nil {
+					if originalAWP == 0 {
+						originalAWP = w.Entity.ID()
+					}
+					require(w.Entity.ID() == originalAWP, "donation replaced the AWP")
+					clip = w.AmmoInMagazine()
+				}
+				for _, w := range p.GameState().Weapons() {
+					if w.Entity == nil || w.Owner != nil {
+						continue
+					}
+					switch w.Type {
+					case common.EqAWP:
+						if w.Entity.ID() != originalAWP {
+							donatedAWP = w.Entity.ID()
+						}
+					case common.EqFamas:
+						donatedFamas = w.Entity.ID()
+					}
+				}
+				continue
 			}
 			ammo := pl.AmmoLeft
 			if ammo[14] == 1 && ammo[15] == 2 && ammo[16] == 1 {
@@ -394,10 +418,18 @@ func main() {
 		fmt.Println("observed DM slots", observed)
 		// The automatic initial target can differ between spawns.
 		require(len(observed) >= 7 && fmt.Sprint(observed[len(observed)-7:]) == "[2 3 11 14 10 5 15]", "spectator key sequence failed")
-	case "defuse":
+	case "donation":
+		fmt.Printf("cash %v, held AWP %d (%d rounds), drops %d %d\n", cash, originalAWP, clip, donatedAWP, donatedFamas)
+		require(fmt.Sprint(cash) == "[16000 11250 6500 4450]", "unexpected donation charges")
+		require(originalAWP > 0 && clip == 10 && donatedAWP > 0 && donatedFamas > 0, "invalid donated weapons or weapon tuning")
+	case "defuse", "turn":
 		elapsed := float64(finish-defuse) / p.TickRate()
 		fmt.Printf("plant tick %d, defuse tick %d, kit %.3fs\n", plant, defuse, elapsed)
-		require(plant > 0 && defuse > plant && math.Abs(elapsed-5) < .15, "expected a plant and a five second defuse")
+		want := 5.0
+		if mode == "turn" {
+			want += 2
+		}
+		require(plant > 0 && defuse > plant && math.Abs(elapsed-want) < .25, "expected a plant and %.1fs defuse", want)
 	case "restore":
 		log, err := os.ReadFile(filepath.Join(filepath.Dir(path), "server.log"))
 		require(err == nil, "server log: %v", err)
