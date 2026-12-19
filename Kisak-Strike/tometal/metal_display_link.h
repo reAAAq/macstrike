@@ -14,7 +14,8 @@ struct MetalDisplayFrames;
 class CMetalDisplayPresenter
 {
 public:
-	bool Start( CAMetalLayer *layer, int hz, std::shared_ptr<MetalPresentStats> stats );
+	bool Start( CAMetalLayer *layer, int hz, std::shared_ptr<MetalPresentStats> stats,
+		id<MTLRenderPipelineState> pipeline, id<MTLSamplerState> sampler );
 	~CMetalDisplayPresenter();
 
 	// Encode the scene's final copy into this texture before committing cmd.

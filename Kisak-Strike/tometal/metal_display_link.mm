@@ -20,6 +20,8 @@ API_AVAILABLE(macos(14.0))
 	std::shared_ptr<MetalDisplayFrames> frames;
 	std::shared_ptr<MetalPresentStats> stats;
 	id<MTLCommandQueue> queue;
+	id<MTLRenderPipelineState> pipeline;
+	id<MTLSamplerState> sampler;
 }
 @end
 
@@ -41,22 +43,33 @@ API_AVAILABLE(macos(14.0))
 		id<CAMetalDrawable> drawable = update.drawable;
 		id<MTLTexture> src = pool->textures[slot];
 		id<MTLTexture> dst = drawable.texture;
-		// A resize can retire a layer between its last two callbacks.
-		if ( !dst || src.width != dst.width || src.height != dst.height || src.pixelFormat != dst.pixelFormat )
+		// SDL can resize the layer independently of the fixed-size game
+		// back buffer, e.g. while entering a fullscreen Space.
+		if ( !dst )
 		{
 			pool->mailbox.Release( slot );
 			return;
 		}
 
 		id<MTLCommandBuffer> cmd = [queue commandBuffer];
-		id<MTLBlitCommandEncoder> blit = [cmd blitCommandEncoder];
-		if ( !blit )
+		MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+		pass.colorAttachments[0].texture = dst;
+		pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+		pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+		id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:pass];
+		if ( !enc )
 		{
 			pool->mailbox.Release( slot );
 			return;
 		}
-		[blit copyFromTexture:src toTexture:dst];
-		[blit endEncoding];
+		// Same UV and clip rectangles as a full, unflipped BlitTextureWithQuad.
+		const float rects[] = { 0, 0, 1, 1, -1, -1, 2, 2 };
+		[enc setRenderPipelineState:pipeline];
+		[enc setVertexBytes:rects length:sizeof( rects ) atIndex:0];
+		[enc setFragmentTexture:src atIndex:0];
+		[enc setFragmentSamplerState:sampler atIndex:0];
+		[enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+		[enc endEncoding];
 		[cmd addCompletedHandler:^( id<MTLCommandBuffer> finished ) {
 			pool->mailbox.Release( slot );
 			if ( finished.error )
@@ -69,12 +82,13 @@ API_AVAILABLE(macos(14.0))
 }
 @end
 
-bool CMetalDisplayPresenter::Start( CAMetalLayer *layer, int hz, std::shared_ptr<MetalPresentStats> stats )
+bool CMetalDisplayPresenter::Start( CAMetalLayer *layer, int hz, std::shared_ptr<MetalPresentStats> stats,
+	id<MTLRenderPipelineState> pipeline, id<MTLSamplerState> sampler )
 {
 	if ( @available( macOS 14.0, * ) )
 	{
 		const CGSize size = layer.drawableSize;
-		if ( !layer.device || size.width < 1 || size.height < 1 )
+		if ( !pipeline || !sampler || !layer.device || size.width < 1 || size.height < 1 )
 			return false;
 
 		m_frames = std::make_shared<MetalDisplayFrames>();
@@ -93,6 +107,8 @@ bool CMetalDisplayPresenter::Start( CAMetalLayer *layer, int hz, std::shared_ptr
 		ToMetalDisplayDelegate *delegate = [ToMetalDisplayDelegate new];
 		delegate->frames = m_frames;
 		delegate->stats = stats;
+		delegate->pipeline = pipeline;
+		delegate->sampler = sampler;
 		delegate->queue = [layer.device newCommandQueue];
 		if ( !delegate->queue )
 			return false;

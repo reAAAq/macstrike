@@ -213,6 +213,8 @@ private:
 
 void CMetalContext::ConfigurePresentation()
 {
+	if ( m_metalLayer )
+		m_metalLayer.framebufferOnly = NO;
 	if ( !m_metalLayer || m_presentCfg.bVsync )
 		return;
 
@@ -221,14 +223,15 @@ void CMetalContext::ConfigurePresentation()
 	{
 		const int hz = std::max( 24, std::min( 480, CommandLine()->ParmValue( "-metal_display_hz", 120 ) ) );
 		auto presenter = std::make_unique<CMetalDisplayPresenter>();
-		// Only the independent copy queue follows display sync.
+		m_metalLayer.framebufferOnly = YES;
 		m_metalLayer.displaySyncEnabled = YES;
-		if ( presenter->Start( m_metalLayer, hz, m_presentStats ) )
+		if ( presenter->Start( m_metalLayer, hz, m_presentStats, m_blitLinearPSO, m_blitLinearSampler ) )
 		{
 			m_displayPresenter = std::move( presenter );
 			Msg( "[ToMetal] CAMetalDisplayLink enabled, requesting %d Hz\n", hz );
 			return;
 		}
+		m_metalLayer.framebufferOnly = NO;
 		m_metalLayer.displaySyncEnabled = NO;
 		Warning( "[ToMetal] CAMetalDisplayLink unavailable, using drawable prefetch\n" );
 	}
