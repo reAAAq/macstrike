@@ -1466,8 +1466,8 @@ void CCSBotManager::MaintainBotQuota( void )
 	{
 		// If bot_quota_mode is 'fill', we want the number of bots and humans together to equal bot_quota
 		// unless the round is already in progress, in which case we play with what we've been dealt
-		// don't do this check in coop mission mode because we change the number every wave
-		if ( !isRoundInProgress || CSGameRules()->IsPlayingCoopMission() )
+		// Deathmatch allows continuous respawns. Co-op changes the quota every wave.
+		if ( !isRoundInProgress || CSGameRules()->IsPlayingGunGameDeathmatch() || CSGameRules()->IsPlayingCoopMission() )
 		{
 			desiredBotCount = MAX( 0, desiredBotCount - humanPlayersInGame + spectatorPlayersInGame );
 		}
