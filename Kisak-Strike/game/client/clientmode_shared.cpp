@@ -1073,6 +1073,20 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 
 	const char *eventname = event->GetName();
 
+#ifdef CSTRIKE15
+	// Connecting slots may not have a player resource yet. Raw connect
+	// and rename payloads must not bypass the scoreboard's alias policy.
+	if ( Q_strcmp( "player_connect", eventname ) == 0 || Q_strcmp( "player_fullyjoined", eventname ) == 0 ||
+		Q_strcmp( "player_changename", eventname ) == 0 )
+	{
+		extern ConVar cl_sanitize_player_names;
+		const CDemoPlaybackParameters_t *params = engine->GetDemoPlaybackParameters();
+		if ( ( params && params->m_bAnonymousPlayerIdentity ) ||
+			( cl_sanitize_player_names.GetBool() && engine->GetPlayerForUserID( event->GetInt( "userid" ) ) != engine->GetLocalPlayer() ) )
+			return;
+	}
+#endif
+
 	if ( Q_strcmp( "player_connect", eventname ) == 0 )
 	{
 #ifdef PORTAL2
@@ -1132,6 +1146,8 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 #ifdef CSTRIKE15
 			wchar_t wszPlayerName[MAX_DECORATED_PLAYER_NAME_LENGTH];
 			C_CS_PlayerResource *pCSPR = ( C_CS_PlayerResource* )GameResources();
+			if ( !pCSPR )
+				return;
 			pCSPR->GetDecoratedPlayerName( pPlayer->entindex(), wszPlayerName, sizeof( wszPlayerName ), ( EDecoratedPlayerNameFlag_t) ( k_EDecoratedPlayerNameFlag_DontUseNameOfControllingPlayer | k_EDecoratedPlayerNameFlag_DontUseAssassinationTargetName ) );
 #else
 			wchar_t wszPlayerName[MAX_PLAYER_NAME_LENGTH];
@@ -1201,6 +1217,10 @@ void ClientModeShared::FireGameEvent( IGameEvent *event )
 		bool bSilent = event->GetBool( "silent", false );
 
 		const char *pszName = pPlayer->GetPlayerName();
+#ifdef CSTRIKE15
+		if ( GameResources() )
+			pszName = GameResources()->GetPlayerName( pPlayer->entindex() );
+#endif
 		if ( PlayerNameNotSetYet(pszName) )
 			return;
 
