@@ -1,0 +1,27 @@
+date,patch,weapon,attribute,year_end,assets_1_38_8_1,source
+2019-03-13,1.36.8.2,weapon_aug,in game price,3300,3300,https://github.com/SteamTracking/GameTracking-CS2/blob/e51e54fc6d2d12a5e42502bfbba0a2cd8ee95825/csgo/scripts/items/items_game.txt
+2019-03-13,1.36.8.2,weapon_m4a1_silencer,primary clip size,25,20,https://github.com/SteamTracking/GameTracking-CS2/blob/e51e54fc6d2d12a5e42502bfbba0a2cd8ee95825/csgo/scripts/items/items_game.txt
+2019-03-13,1.36.8.2,weapon_m4a1_silencer,primary reserve ammo max,75,80,https://github.com/SteamTracking/GameTracking-CS2/blob/e51e54fc6d2d12a5e42502bfbba0a2cd8ee95825/csgo/scripts/items/items_game.txt
+2019-03-13,1.36.8.2,weapon_mag7,in game price,1300,1300,https://github.com/SteamTracking/GameTracking-CS2/blob/e51e54fc6d2d12a5e42502bfbba0a2cd8ee95825/csgo/scripts/items/items_game.txt
+2019-03-13,1.36.8.2,weapon_nova,in game price,1050,1050,https://github.com/SteamTracking/GameTracking-CS2/blob/e51e54fc6d2d12a5e42502bfbba0a2cd8ee95825/csgo/scripts/items/items_game.txt
+2019-03-13,1.36.8.2,weapon_nova,penetration,1,1,https://github.com/SteamTracking/GameTracking-CS2/blob/e51e54fc6d2d12a5e42502bfbba0a2cd8ee95825/csgo/scripts/items/items_game.txt
+2019-03-13,1.36.8.2,weapon_sawedoff,in game price,1100,1100,https://github.com/SteamTracking/GameTracking-CS2/blob/e51e54fc6d2d12a5e42502bfbba0a2cd8ee95825/csgo/scripts/items/items_game.txt
+2019-03-13,1.36.8.2,weapon_sawedoff,range,1400,1400,https://github.com/SteamTracking/GameTracking-CS2/blob/e51e54fc6d2d12a5e42502bfbba0a2cd8ee95825/csgo/scripts/items/items_game.txt
+2019-06-18,1.37.0.2,weapon_aug,cycletime,0.100000,0.100000,https://github.com/SteamTracking/GameTracking-CS2/blob/8c5ea870d7cf0a35c2c94bf98b70e9e194ca0d06/csgo/scripts/items/items_game.txt
+2019-06-18,1.37.0.2,weapon_aug,inaccuracy fire,7.290000,7.290000,https://github.com/SteamTracking/GameTracking-CS2/blob/8c5ea870d7cf0a35c2c94bf98b70e9e194ca0d06/csgo/scripts/items/items_game.txt
+2019-06-18,1.37.0.2,weapon_aug,inaccuracy fire alt,7.290000,7.290000,https://github.com/SteamTracking/GameTracking-CS2/blob/8c5ea870d7cf0a35c2c94bf98b70e9e194ca0d06/csgo/scripts/items/items_game.txt
+2019-06-18,1.37.0.2,weapon_aug,inaccuracy stand,9.310000,4.900000,https://github.com/SteamTracking/GameTracking-CS2/blob/8c5ea870d7cf0a35c2c94bf98b70e9e194ca0d06/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_awp,recoil magnitude alt,25,25,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_awp,recoil magnitude variance alt,2,2,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_famas,in game price,2050,2050,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_famas,inaccuracy crouch alt,3.250000,3.250000,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_famas,inaccuracy fire,6.050000,6.050000,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_famas,recovery time crouch final,0.480000,0.480000,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_famas,recovery time stand final,0.500000,0.500000,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_galilar,in game price,1800,1800,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_galilar,inaccuracy fire,7.000000,7.000000,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_galilar,recovery time crouch final,0.470000,0.470000,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_galilar,recovery time stand final,0.500000,0.500000,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_sg556,in game price,3000,3000,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_ssg08,recoil magnitude alt,25,25,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
+2019-11-18,1.37.2.4,weapon_ssg08,recoil magnitude variance alt,2,2,https://github.com/SteamTracking/GameTracking-CS2/blob/94f0a62eb156a64a95bed81a68c88ffa31b860eb/csgo/scripts/items/items_game.txt
