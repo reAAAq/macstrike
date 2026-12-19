@@ -340,7 +340,7 @@ END_NETWORK_TABLE()
 		}
 		else
 		{
-			return (CONTENTS_GRENADECLIP|MASK_SOLID|MASK_VISIBLE_AND_NPCS|CONTENTS_HITBOX) & ~(CONTENTS_DEBRIS);
+			return FlightMask();
 		}
 	}
 

@@ -37,6 +37,16 @@ public:
 	CNetworkVector( m_vInitialVelocity );
 	CNetworkVar( int, m_nBounces );
 
+	//Constants for all CS Grenades
+	static inline float GetGrenadeGravity() { return 0.4f; }
+	static inline const float GetGrenadeFriction() { return 0.2f; }
+	static inline const float GetGrenadeElasticity() { return 0.45f; }
+
+	static unsigned int FlightMask()
+	{
+		return ( CONTENTS_GRENADECLIP | MASK_SOLID | MASK_VISIBLE_AND_NPCS | CONTENTS_HITBOX ) & ~CONTENTS_DEBRIS;
+	}
+
 #ifdef CLIENT_DLL
 	CBaseCSGrenadeProjectile() {}
 	CBaseCSGrenadeProjectile( const CBaseCSGrenadeProjectile& ) {}
@@ -61,11 +71,6 @@ public:
 
 	virtual int				UpdateTransmitState();
 	virtual int				ShouldTransmit( const CCheckTransmitInfo *pInfo );
-
-	//Constants for all CS Grenades
-	static inline float GetGrenadeGravity() { return 0.4f; }
-	static inline const float GetGrenadeFriction() { return 0.2f; }
-	static inline const float GetGrenadeElasticity() { return 0.45f; }
 
 	//Think function to emit danger sounds for the AI
 	void DangerSoundThink( void );

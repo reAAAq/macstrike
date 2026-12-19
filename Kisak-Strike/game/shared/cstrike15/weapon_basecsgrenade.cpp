@@ -19,6 +19,10 @@
 #ifdef CLIENT_DLL
 
 	#include "c_cs_player.h"
+	#include "basecsgrenade_projectile.h"
+	#include "engine/ivdebugoverlay.h"
+	#include "prediction.h"
+	#include "movevars_shared.h"
     #if defined( INCLUDE_SCALEFORM )
 	#include "HUD/sfweaponselection.h"
     #endif
@@ -393,6 +397,95 @@ void CBaseCSGrenade::GetLaunchParameters( CBasePlayer *pPlayer, Vector &vecSrc, 
 	vecThrow = vForward * flVel + (pPlayer->GetAbsVelocity() * 1.25);
 }
 
+#ifdef CLIENT_DLL
+static ConVar cl_grenadepreview( "cl_grenadepreview", "0", FCVAR_CHEAT, "Show trajectory while holding the grenade pin." );
+
+CON_COMMAND_F( cl_sim_grenade_trajectory, "Draw the equipped grenade's trajectory for [seconds].", FCVAR_CHEAT )
+{
+	CCSPlayer *player = CCSPlayer::GetLocalCSPlayer();
+	if ( !player || !player->IsAlive() )
+		return;
+
+	CBaseCSGrenade *grenade = dynamic_cast< CBaseCSGrenade * >( player->GetActiveCSWeapon() );
+	if ( grenade )
+		grenade->DrawTrajectory( args.ArgC() > 1 ? clamp( V_atof( args[1] ), 0.1f, 60.0f ) : 10.0f );
+}
+
+void CBaseCSGrenade::DrawTrajectory( float duration )
+{
+	CCSPlayer *owner = GetPlayerOwner();
+	if ( !owner || owner != CCSPlayer::GetLocalCSPlayer() || !debugoverlay )
+		return;
+
+	Vector pos, velocity;
+	GetLaunchParameters( owner, pos, velocity );
+	Vector segment = pos;
+	const Vector halfSize( GRENADE_DEFAULT_SIZE, GRENADE_DEFAULT_SIZE, GRENADE_DEFAULT_SIZE );
+	const float dt = gpGlobals->interval_per_tick;
+	const float gravity = sv_gravity.GetFloat() * CBaseCSGrenadeProjectile::GetGrenadeGravity();
+	const CSWeaponID id = GetCSWeaponID();
+	const bool fire = id == WEAPON_MOLOTOV || id == WEAPON_INCGRENADE;
+	static ConVarRef maxSlope( "weapon_molotov_maxdetonateslope" );
+	static ConVarRef fireTime( "molotov_throw_detonate_time" );
+	const float minNormal = cosf( DEG2RAD( maxSlope.IsValid() ? maxSlope.GetFloat() : 30.0f ) );
+	const int stride = MAX( 1, TIME_TO_TICKS( 0.05f ) );
+	int ticks = TIME_TO_TICKS( 8.0f );
+	if ( fire )
+		ticks = MIN( ticks, TIME_TO_TICKS( fireTime.GetFloat() ) );
+	else if ( id == WEAPON_FLASHBANG || id == WEAPON_HEGRENADE )
+	{
+		const int period = MAX( 1, TIME_TO_TICKS( 0.2f ) );
+		ticks = ( TIME_TO_TICKS( 1.5f ) / period + 1 ) * period;
+	}
+
+	// PhysicsAddGravityMove integrates average vertical velocity. Trace
+	// without moving an entity or triggering touch, damage or sound events.
+	for ( int tick = 1; tick <= ticks; ++tick )
+	{
+		Vector move = velocity * dt;
+		move.z -= 0.5f * gravity * dt * dt;
+		velocity.z -= gravity * dt;
+		trace_t tr;
+		UTIL_TraceHull( pos, pos + move, -halfSize, halfSize, CBaseCSGrenadeProjectile::FlightMask(),
+			owner, COLLISION_GROUP_PROJECTILE, &tr );
+		pos = tr.endpos;
+		if ( tr.DidHit() || tick % stride == 0 || tick == ticks )
+		{
+			debugoverlay->AddLineOverlay( segment, pos, 76, 230, 116, true, duration );
+			segment = pos;
+		}
+		if ( !tr.DidHit() )
+			continue;
+
+		const bool player = tr.m_pEnt && tr.m_pEnt->IsPlayer();
+		if ( tr.startsolid || ( fire && !player && tr.plane.normal.z >= minNormal ) )
+			break;
+
+		Vector bounce;
+		PhysicsClipVelocity( velocity, tr.plane.normal, bounce, 2.0f );
+		velocity = bounce * ( CBaseCSGrenadeProjectile::GetGrenadeElasticity() * ( player ? 0.3f : 1.0f ) );
+		const float speedSq = velocity.LengthSqr();
+		if ( tr.plane.normal.z > 0.1f && speedSq < 20.0f * 20.0f )
+			break;
+		if ( tr.plane.normal.z > 0.7f && speedSq > 96000.0f )
+		{
+			const float along = DotProduct( velocity.Normalized(), tr.plane.normal );
+			if ( along > 0.5f )
+				velocity *= 1.5f - along;
+		}
+
+		const Vector remainder = velocity * ( ( 1.0f - tr.fraction ) * dt );
+		UTIL_TraceHull( pos, pos + remainder, -halfSize, halfSize, CBaseCSGrenadeProjectile::FlightMask(),
+			owner, COLLISION_GROUP_PROJECTILE, &tr );
+		pos = tr.endpos;
+	}
+
+	debugoverlay->AddBoxOverlay( pos, -halfSize, halfSize, vec3_angle, 255, 94, 42, 208, duration );
+	if ( duration > 0.0f )
+		DevMsg( "Grenade preview endpoint %.2f %.2f %.2f\n", pos.x, pos.y, pos.z );
+}
+#endif
+
 //-----------------------------------------------------------------------------
 void CBaseCSGrenade::ItemPostFrame()
 {
@@ -420,6 +513,11 @@ void CBaseCSGrenade::ItemPostFrame()
 
 		m_flThrowStrength = Approach( flIdealThrowStrength, m_flThrowStrength, gpGlobals->frametime * GRENADE_SECONDARY_TRANSITION );
 	}
+#endif
+
+#ifdef CLIENT_DLL
+	if ( m_bPinPulled && cl_grenadepreview.GetBool() && prediction->IsFirstTimePredicted() )
+		DrawTrajectory( 0.0f );
 #endif
 
 	// If they let go of the fire buttons, they want to throw the grenade.

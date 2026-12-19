@@ -66,6 +66,7 @@ public:
 	bool			GetIsThrown( void ) { return !m_bIsHeldByPlayer; }
 
 #ifdef CLIENT_DLL
+	void DrawTrajectory( float duration );
 	virtual int		DrawModel( int flags, const RenderableInstance_t &instance ) OVERRIDE;
 #endif
 
