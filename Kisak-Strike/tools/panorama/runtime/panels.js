@@ -38,7 +38,15 @@ const Host = (() => {
             inContext(e.context,e.fn,...(e.panel?args.slice(1):args));
         }
         if(name==='CSGOShowTeamSelectMenu' && args[0]===false)send('close',state.page);
-        if(name==='Activated')args[0]?.click();
+        if(name==='Activated'){
+            // The last Major is marked current in the frozen package. Start
+            // on the selected Matches tab offline. Direct clicks on Pick'Em
+            // still go through the layout's own license checks.
+            const button=args[0];
+            const matches=button?.id==='id-nav-pick-playoffs' &&
+                button.parentElement.querySelector('#id-nav-matches[selected="true"]');
+            (matches||button)?.click();
+        }
     }
     function activate(id) {
         const p=document.getElementById(id);
@@ -68,6 +76,8 @@ const Host = (() => {
     };
     const localize=(s,p)=>{
         if(!s)return '';
+        // The tournament layout passes team tokens without a leading #.
+        if(/^CSGO_TeamID_\d+$/i.test(s))s='#'+s;
         const k=s.slice(1).toLowerCase();
         const txt=s[0]==='#'?((state.language==='schinese' && (schinese[k]||fallbackChinese[k]))||english[k]||s):s;
         return txt.replace(/\{(?:\w+:)*([\w-]+)\}/g,(_,name)=>{
@@ -212,7 +222,10 @@ const Host = (() => {
         for(const [name,value] of Object.entries(attrs)) {
             if(name==='style')p.style.cssText=Styles.declarations(value);
             else if(name==='visible'||name==='enabled')p[name]=value!=='false'&&value!=='0';
-            else if(name.startsWith('on'))bind.call(p,name,new Function(value));
+            else if(name.startsWith('on')){
+                const handler=new Function('mainmenu_watch_tournament',value);
+                bind.call(p,name,()=>handler(p.scope.tournament));
+            }
             else p.setAttribute(name,value);
         }
         if(type==='RadioButton' && attrs.group)p.group=attrs.group;
@@ -249,9 +262,19 @@ const Host = (() => {
     }
     function inflate(node,parent,scope) {
         const attrs=Object.fromEntries([...node.attributes].map(a=>[a.name,a.value]));
+        // Tournament tiles already have a local image. Skip their optional
+        // particle layer instead of allocating a WebGL context per event.
+        if(node.tagName==='ItemPreviewPanel' && attrs.id==='ParticleModel')return;
         const p=create(node.tagName,parent,attrs.id,attrs,scope);
         for(const child of node.children)inflate(child,p,p.scope);
         if(p.paneltype==='DropDown')p.SetSelected('');
+        if(p.id==='other-tournaments'){
+            p.addEventListener('wheel',e=>{
+                if(Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
+                p.scrollLeft+=e.deltaY*(e.deltaMode===1?24:1);
+                e.preventDefault();
+            },{passive:false});
+        }
         if(p.id==='BotDifficultyDropdown'){
             const options=p.Children();
             const select=document.createElement('select');
@@ -276,6 +299,12 @@ const Host = (() => {
     }
     const relative=file=>file.replace(/^file:\/\/\{resources\}\//,'').toLowerCase();
     function script(file) {
+        // Each tournament subpage owns a separate controller, including
+        // its initialized flag, active tab and refresh/back callbacks.
+        if(file==='scripts/mainmenu_watch_tournament.js'){
+            context.tournament=new Function(PanoramaSource[file]+'\nreturn mainmenu_watch_tournament;\n//# sourceURL='+file)();
+            return;
+        }
         if(included.has(file))return;
         const source=PanoramaSource[file];
         if(!source)throw Error('Missing script '+file);
@@ -341,7 +370,13 @@ const Host = (() => {
         Styles.layout();
         send('ready',state.page);
     }
-    const $=selector=>selector==='#'?null:(context||root).querySelector(selector);
+    // Layout IDs can include punctuation, e.g. tournament:21.
+    const $=selector=>{
+        const panel=context||root;
+        if(!selector.startsWith('#'))return panel.querySelector(selector);
+        const id=selector.slice(1);
+        return id && panel.id===id?panel:panel.FindChildTraverse(id);
+    };
     window.$=Object.assign($,{
         FindChildInContext:$,GetContextPanel:()=>context||root,CreatePanel(...args){
             const panel=create(...args);

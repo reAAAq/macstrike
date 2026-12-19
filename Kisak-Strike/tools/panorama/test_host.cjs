@@ -83,6 +83,24 @@ async function exercise(browser,site,width,language,aspect) {
     await query.press('Enter');
     await page.waitForFunction(()=>document.querySelector('#GameSettings.Active .vscroll')?.scrollTop>0);
     await key('Escape');
+    await click('MainMenuNavBarWatch');
+    await click('WatchNavBarButtonTournaments');
+    assert.equal(await page.locator('#other-tournaments > [id^=Tournament_]').count(),19);
+    const paris=page.locator('#Tournament_21');
+    assert.match(await paris.innerText(),/Vitality/);
+    await paris.locator('#JsChampionsHoverTarget').hover();
+    await paris.locator('#JsPlayersContainer img').first().waitFor();
+    assert.equal(await paris.locator('#JsPlayersContainer img').count(),5);
+    for(const event of [21,20,21]){
+        await page.locator('#Tournament_'+event+' #JsTournamentContent').click();
+        const sub=page.locator('#JsMainMenuSubContent_Tournament'+event);
+        await sub.locator('#JsTournamentMatches').waitFor();
+        assert(!(await dialog.isVisible()));
+        assert((await sub.locator('#id-tournament-title').textContent()).includes(event===21?'2023':'2022'));
+        await sub.locator('p-image[src$="refresh.svg"]').first().click();
+        await sub.locator('p-image[src$="back.svg"]').first().click();
+    }
+    await key('Escape');
     await click('MainMenuNavBarPlay');
     for(const [mode,type,id,map] of [['scrimcomp2v2',0,2,'de_inferno'],
             ['competitive',0,1,'de_mirage'],['deathmatch',1,2,'de_dust2']]){
