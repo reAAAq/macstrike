@@ -156,6 +156,7 @@ def check_interfaces(repo):
     may = "e40a2255597c41a65e8cbcc7796afff66cd5d4b8"
     june = "425cc090f7e6e95734f06578aba884560b0ec782"
     december = "edc31b9b2f888ba13b50890b3a2208ad054a96c3"
+    october = "dd18f235b2b20bf35e6ae44d3c77ef32d9a6f079"
     ping_fix = "8149528fc2e42b971c3e3e5b9369aa82fc4e56e8"
     client = GROUPS["client"][-1]
     files = {
@@ -165,6 +166,7 @@ def check_interfaces(repo):
         june + "^:csgo/pak01_dir.txt": "before",
         june + ":csgo/pak01_dir.txt": "after",
         june + ":" + client: "contrast",
+        october + ":" + client: "uber",
         TIP + ":csgo/pak01_dir.txt": "year_end",
         december + ":" + client: "wheel",
         december + ":" + GROUPS["server"][0]: "wheel_server",
@@ -188,6 +190,8 @@ def check_interfaces(repo):
     expected = {
         "crosshair": {"CrosshairCode", "m_szCrosshairCodes"},
         "streaming": {"mat_texturestreaming"},
+        "uber": {"UberShader", "mat_enable_uber_shaders", "mat_enable_uber_shaders_optionsui",
+                 "mat_enable_uber_shaders_restart", "setting.mat_enable_uber_shaders"},
         "streaming_ui": {"TextureStreaming", "setting.mat_texturestreaming"},
         "contrast": {"r_player_visibility_mode", "PlayerContrast", "dev/player_visibility",
                      "dev/player_visibility_datacolor"},
@@ -221,7 +225,7 @@ def check_interfaces(repo):
             fields = b"CRC:0033df3b91 size:2121" if name == "before" else b"CRC:00f25de3e8 size:1069"
             if not line.endswith(fields):
                 raise ValueError(f"Unexpected {name} C4 entry: {line!r}")
-    print("Checked crosshair, texture streaming, player contrast, 45 radio concepts and tokens, 24 slots, wheel marker commands, ping events and icons, world text and C4 history")
+    print("Checked crosshair, texture streaming, player contrast, Uber Shaders, 45 radio concepts and tokens, 24 slots, wheel marker commands, ping events and icons, world text and C4 history")
 
 
 def check_bots(repo, csgo):
