@@ -2409,9 +2409,9 @@ void CCSPlayer::CreateRagdollEntity()
 
 int CCSPlayer::OnTakeDamage_Alive( const CTakeDamageInfo &info )
 {
-	if ( m_bGunGameImmunity )
+	if ( m_bGunGameImmunity || ( GetFlags() & FL_FROZEN ) )
 	{
-		// No damage if immune
+		// No damage if immune or frozen by game logic
 		return 0;
 	}
 
@@ -4746,9 +4746,9 @@ int CCSPlayer::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 		s_arrTakeDamageListeners[idxTDL]->OnTakeDamageListenerCallback( this, info );
 	}
 
-	if ( m_bGunGameImmunity )
+	if ( m_bGunGameImmunity || ( GetFlags() & FL_FROZEN ) )
 	{
-		// No damage if immune
+		// No damage if immune or frozen by game logic
 		return 0;
 	}
 
