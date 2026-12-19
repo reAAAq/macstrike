@@ -6,7 +6,7 @@ const VideoOptions = {
         EffectDetail:'cpu_level',ShaderDetail:'gpu_level',MatQueueMode:'mat_queue_mode',
         FilteringMode:'mat_forceaniso',AAMode:'mat_antialias',brightness:'mat_monitorgamma',
         SkipMipLevels:'mat_picmip',ShowFPS:'cl_showfps',PlayerContrast:'r_player_visibility_mode',
-        TextureStreaming:'mat_texturestreaming'
+        TextureStreaming:'mat_texturestreaming',UberShader:'mat_enable_uber_shaders'
     },
     rows:new Map(),
     draft:new Map(),
@@ -55,8 +55,11 @@ const VideoOptions = {
             field=document.createElement('select');
             const choices=new Map();
             for(const option of p.Children()){
-                const value=Number(option.getAttribute('value'));
-                if(value===9999999)continue; // No automatic hardware detection on this renderer.
+                let value=Number(option.getAttribute('value'));
+                if(value===9999999){
+                    if(p.id!=='UberShader')continue;
+                    value=-1; // The Metal device determines the default.
+                }
                 choices.set(value,option.id);
                 field.add(new Option(option.text,String(value)));
             }

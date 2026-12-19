@@ -169,7 +169,7 @@ def session(game, output, phase, previous, streaming):
                     video = json.loads(wait('[Panorama] log VIDEO '))
                     target = video['expected']
                     check('streaming reload in settings', streaming, video['current'])
-                    if len(target) != 12 or not {'r_player_visibility_mode', 'mat_texturestreaming'} <= target.keys():
+                    if len(target) != 13 or not {'r_player_visibility_mode', 'mat_texturestreaming', 'mat_enable_uber_shaders'} <= target.keys():
                         failures['video coverage'] = sorted(target)
                     edges = {'safezonex': .92, 'safezoney': .88}
                     check('HUD edges', edges, engine(edges))

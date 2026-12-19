@@ -70,7 +70,8 @@ const SettingRange videoOptions[] = {
     { "csm_quality_level", 0, 3 }, { "mat_queue_mode", -1, 0 }, { "mat_picmip", -1, 4 },
     { "mat_forceaniso", 0, 16 }, { "mat_antialias", 0, 8 },
     { "mat_monitorgamma", 1.6f, 2.6f }, { "cl_showfps", 0, 1 },
-    { "r_player_visibility_mode", 0, 1 }, { "mat_texturestreaming", 0, 1 }
+    { "r_player_visibility_mode", 0, 1 }, { "mat_texturestreaming", 0, 1 },
+    { "mat_enable_uber_shaders", -1, 1 }
 };
 
 static bool VideoValueAllowed( const SettingRange &opt, float value )
@@ -192,7 +193,8 @@ static void ReadSettings( State &state )
     static_assert( ARRAYSIZE( videoOptions ) <= ARRAYSIZE( state.video ), "Too many video settings" );
     for( const auto &opt : videoOptions )
     {
-        if( !V_strcmp( opt.name, "r_player_visibility_mode" ) && CommandLine()->FindParm( "-gl" ) )
+        if( CommandLine()->FindParm( "-gl" ) && ( !V_strcmp( opt.name, "r_player_visibility_mode" ) ||
+            !V_strcmp( opt.name, "mat_enable_uber_shaders" ) ) )
             continue;
         if( auto *v = cvar->FindVar( opt.name ) )
             state.video[state.numVideo++] = { opt.name, v->GetFloat(),

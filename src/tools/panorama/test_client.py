@@ -324,6 +324,7 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
         keys = [
             "csm_quality_level", "gpu_mem_level", "cpu_level", "gpu_level", "mat_queue_mode",
             "mat_picmip", "mat_forceaniso", "mat_antialias", "mat_monitorgamma", "cl_showfps", "r_player_visibility_mode", "mat_texturestreaming",
+            "mat_enable_uber_shaders",
             "cl_radar_rotate", "cl_hud_playercount_showcount", "cl_hud_healthammo_style",
             "cl_radar_always_centered", "cl_hud_color", "cl_radar_square_with_scoreboard",
             "cl_sanitize_player_names", "hud_scaling",
