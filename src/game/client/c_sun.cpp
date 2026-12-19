@@ -18,6 +18,17 @@ static void RecvProxy_HDRColorScale( const CRecvProxyData *pData, void *pStruct,
 	pSun->m_GlowOverlay.m_flHDRColorScale = pData->m_Value.m_Float;
 }
 
+static void RecvProxy_GlowDistanceScale( const CRecvProxyData *data, void *object, void * )
+{
+	auto *sun = static_cast<C_Sun *>( object );
+	const float scale = data->m_Value.m_Float;
+	// Use the same depth for both visibility queries. Legacy maps and
+	// overlays without a positive distance keep the old far-plane test.
+	const float distance = scale > 0.0f && scale <= 1.0f ? scale : 1.0f;
+	sun->m_Overlay.m_flGlowDistanceScale = distance;
+	sun->m_GlowOverlay.m_flGlowDistanceScale = distance;
+}
+
 IMPLEMENT_CLIENTCLASS_DT_NOBASE( C_Sun, DT_Sun, CSun )
 	
 	RecvPropInt( RECVINFO(m_clrRender), 0, RecvProxy_Int32ToColor32 ),
@@ -29,6 +40,7 @@ IMPLEMENT_CLIENTCLASS_DT_NOBASE( C_Sun, DT_Sun, CSun )
 	RecvPropInt( RECVINFO( m_nMaterial ) ),
 	RecvPropInt( RECVINFO( m_nOverlayMaterial ) ),
 	RecvPropFloat("HDRColorScale", 0, SIZEOF_IGNORE, 0, RecvProxy_HDRColorScale),
+	RecvPropFloat( "glowDistanceScale", 0, SIZEOF_IGNORE, 0, RecvProxy_GlowDistanceScale ),
 	
 END_RECV_TABLE()
 

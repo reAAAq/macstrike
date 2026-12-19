@@ -68,6 +68,7 @@ public:
 	float		m_flProxyRadius;
 
 	float		m_flHDRColorScale;
+	float		m_flGlowDistanceScale;
 
 public:
 

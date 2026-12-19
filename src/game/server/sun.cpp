@@ -49,6 +49,7 @@ public:
 	CNetworkVar( int, m_nMaterial );
 	CNetworkVar( int, m_nOverlayMaterial );
 	CNetworkVar( float, m_flHDRColorScale );
+	CNetworkVar( float, m_flGlowDistanceScale );
 };
 
 IMPLEMENT_SERVERCLASS_ST_NOBASE( CSun, DT_Sun )
@@ -61,6 +62,7 @@ IMPLEMENT_SERVERCLASS_ST_NOBASE( CSun, DT_Sun )
 	SendPropInt( SENDINFO(m_nMaterial), 32, SPROP_UNSIGNED ),
 	SendPropInt( SENDINFO(m_nOverlayMaterial), 32, SPROP_UNSIGNED ),
 	SendPropFloat( SENDINFO_NAME( m_flHDRColorScale, HDRColorScale ), 0,	SPROP_NOSCALE,	0.0f,	100.0f ),
+	SendPropFloat( SENDINFO_NAME( m_flGlowDistanceScale, glowDistanceScale ), 0, SPROP_NOSCALE ),
 END_SEND_TABLE()
 
 
@@ -91,6 +93,7 @@ BEGIN_DATADESC( CSun )
 	DEFINE_INPUTFUNC( FIELD_COLOR32, "SetColor", InputSetColor ),
 
 	DEFINE_KEYFIELD( m_flHDRColorScale,		FIELD_FLOAT,	"HDRColorScale" ),
+	DEFINE_KEYFIELD( m_flGlowDistanceScale, FIELD_FLOAT, "glowDistanceScale" ),
 END_DATADESC()
 
 CSun::CSun()
@@ -99,6 +102,7 @@ CSun::CSun()
 	
 	m_bUseAngles = false;
 	m_flPitch = 0;
+	m_flGlowDistanceScale = 0.1f;
 	m_flYaw = 0;
 	m_nSize = 16;
 

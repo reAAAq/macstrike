@@ -94,6 +94,7 @@ CGlowOverlay::CGlowOverlay()
 	m_queryHandle = 0;
 
 	m_flHDRColorScale = 1.0f;
+	m_flGlowDistanceScale = 1.0f;
 
 	//Init our sprites
 	for ( int i = 0; i < MAX_SUN_LAYERS; i++ )
@@ -164,7 +165,7 @@ void CGlowOverlay::UpdateSkyGlowObstruction( float zFar, bool bCacheFullSceneSta
 	if ( PixelVisibility_IsAvailable() )
 	{
 		// Trace a ray at the object. 
-		Vector pos = CurrentViewOrigin() + m_vDirection * zFar * 0.99f;
+		Vector pos = CurrentViewOrigin() + m_vDirection * zFar * 0.99f * m_flGlowDistanceScale;
 
 		// UNDONE: Can probably do only the pixelvis query in this case if you can figure out where
 		// to put it - or save the position of this trace
@@ -212,7 +213,7 @@ void CGlowOverlay::UpdateGlowObstruction( const Vector &vToGlow, bool bCacheFull
 		if ( m_bInSky )
 		{
 			const CViewSetup *pViewSetup = view->GetViewSetup();
-			Vector pos = CurrentViewOrigin() + m_vDirection * (pViewSetup->zFar * 0.999f);
+			Vector pos = CurrentViewOrigin() + m_vDirection * (pViewSetup->zFar * 0.999f * m_flGlowDistanceScale);
 			pixelvis_queryparams_t params;
 			params.Init( pos, m_flProxyRadius, CalcGlowAspect() );
 			params.bSizeInScreenspace = true;
