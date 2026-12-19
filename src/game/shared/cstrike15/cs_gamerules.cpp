@@ -11139,10 +11139,18 @@ void ServerThinkReplayUploader()
         }
     }
 
+    static ConVar mp_suicide_penalty( "mp_suicide_penalty", "1", FCVAR_RELEASE,
+        "Apply the suicide score penalty and opposing team reward." );
+
+    bool CCSGameRules::UseSuicidePenalty()
+    {
+        return mp_suicide_penalty.GetBool();
+    }
+
     void CCSGameRules::ScorePlayerSuicide( CCSPlayer* pPlayer )
     {
         ASSERT( pPlayer != NULL );
-        if ( pPlayer )
+        if ( pPlayer && UseSuicidePenalty() )
         {
             pPlayer->AddContributionScore( contributionscore_suicide.GetInt( ) );
 

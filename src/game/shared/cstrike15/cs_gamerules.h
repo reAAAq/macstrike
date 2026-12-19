@@ -1058,6 +1058,7 @@ public:
 	void ScorePlayerKill( CCSPlayer* pPlayer );
 	void ScorePlayerAssist( CCSPlayer* pPlayer, CCSPlayer* pCSVictim );
 	void ScorePlayerObjectiveKill( CCSPlayer* pPlayer );
+	bool UseSuicidePenalty() OVERRIDE;
 	void ScorePlayerSuicide( CCSPlayer* pPlayer );
 	void ScorePlayerTeamKill( CCSPlayer* pPlayer );
 	void ScorePlayerDamage( CCSPlayer* pPlayer, float fDamage );
