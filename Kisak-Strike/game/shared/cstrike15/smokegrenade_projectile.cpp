@@ -101,6 +101,9 @@ void C_SmokeGrenadeProjectile::SpawnSmokeEffect( )
 }
 
 #else // GAME_DLL
+static const float kSmokeFadeStart = 12.5f;
+static const float kSmokeFadeStepsPerSecond = 64.0f;
+
 LINK_ENTITY_TO_CLASS( smokegrenade_projectile, CSmokeGrenadeProjectile );
 PRECACHE_REGISTER( smokegrenade_projectile );
 
@@ -222,7 +225,7 @@ void CSmokeGrenadeProjectile::SmokeDetonate( void )
 	m_nRenderMode = kRenderTransColor;
 
 	SetMoveType(MOVETYPE_NONE);
-	SetNextThink( gpGlobals->curtime + 12.5f );
+	SetNextThink( gpGlobals->curtime + kSmokeFadeStart );
 	SetThink( &CSmokeGrenadeProjectile::Think_Fade );
 	
 	SetSolid( SOLID_NONE );
@@ -255,17 +258,21 @@ void CSmokeGrenadeProjectile::RemoveGrenadeFromLists( void )
 // Fade the projectile out over time before making it disappear
 void CSmokeGrenadeProjectile::Think_Fade()
 {
-	SetNextThink( gpGlobals->curtime );
+	// Keep the original 64 Hz fade and radar lifetime at every tick rate.
+	// The first fade think already consumed one alpha step in the old loop.
+	const int elapsed = gpGlobals->tickcount - m_nSmokeEffectTickBegin - TIME_TO_TICKS( kSmokeFadeStart );
+	const int steps = static_cast< int >( TICKS_TO_TIME( MAX( 0, elapsed ) ) * kSmokeFadeStepsPerSecond );
+	const int alpha = MAX( 0, 254 - steps );
+	SetRenderAlpha( alpha );
 
-	byte a = GetRenderAlpha();
-	a -= 1;
-	SetRenderAlpha( a );
-
-	if ( !a )
+	if ( alpha == 0 )
 	{
-		//RemoveGrenadeFromLists();
-		SetNextThink( gpGlobals->curtime + 1.0 );
-		SetThink( &CSmokeGrenadeProjectile::Think_Remove );	// Spit out smoke for 10 seconds.
+		SetNextThink( gpGlobals->curtime + 1.0f );
+		SetThink( &CSmokeGrenadeProjectile::Think_Remove );
+	}
+	else
+	{
+		SetNextThink( gpGlobals->curtime + gpGlobals->interval_per_tick );
 	}
 }
 
