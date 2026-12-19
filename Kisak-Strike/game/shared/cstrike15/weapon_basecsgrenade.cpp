@@ -348,7 +348,51 @@ float CBaseCSGrenade::ApproachThrownStrength()
 #endif
 
 //-----------------------------------------------------------------------------
-// Purpose: 
+// Both the practice preview and the server start at this hull trace.
+void CBaseCSGrenade::GetLaunchParameters( CBasePlayer *pPlayer, Vector &vecSrc, Vector &vecThrow ) const
+{
+	QAngle angThrow = pPlayer->GetFinalAimAngle();
+
+	if ( angThrow[PITCH] > 90.0f )
+	{
+		angThrow[PITCH] -= 360.0f;
+	}
+	else if ( angThrow[PITCH] < -90.0f )
+	{
+		angThrow[PITCH] += 360.0f;
+	}
+
+	AssertMsg( angThrow[PITCH] <= 90.0f && angThrow[PITCH] >= -90.0f, "Grenade throw pitch angle must be between -90 and 90 for the adjustments to work.");
+
+	angThrow[PITCH] -= 10.0f * (90.0f - fabsf(angThrow[PITCH])) / 90.0f;
+
+	const float kBaseVelocity = GetThrowVelocity();
+
+	float flVel = clamp( (kBaseVelocity * 0.9f), 15, 750 );
+
+#ifdef GRENADE_UNDERHAND_FEATURE_ENABLED
+	float flClampedThrowStrength = m_flThrowStrength;
+	flClampedThrowStrength = clamp( flClampedThrowStrength, 0.0f, 1.0f );
+
+	flVel *= Lerp( flClampedThrowStrength, GRENADE_SECONDARY_DAMPENING, 1.0f );
+#endif
+	Vector vForward;
+	AngleVectors( angThrow, &vForward );
+
+	vecSrc = pPlayer->GetAbsOrigin() + pPlayer->GetViewOffset();
+
+#ifdef GRENADE_UNDERHAND_FEATURE_ENABLED
+	vecSrc += Vector(0, 0, Lerp( flClampedThrowStrength, -GRENADE_SECONDARY_LOWER, 0.0f ) );
+#endif
+	trace_t trace;
+	Vector mins( -2, -2, -2 );
+	Vector maxs(  2,  2,  2 );
+	UTIL_TraceHull( vecSrc, vecSrc + vForward * 22, mins, maxs, MASK_SOLID | CONTENTS_GRENADECLIP, pPlayer, COLLISION_GROUP_NONE, &trace );
+	vecSrc = trace.endpos - (vForward * 6);
+
+	vecThrow = vForward * flVel + (pPlayer->GetAbsVelocity() * 1.25);
+}
+
 //-----------------------------------------------------------------------------
 void CBaseCSGrenade::ItemPostFrame()
 {
@@ -619,57 +663,8 @@ void CBaseCSGrenade::ItemPostFrame()
 			return;
 		}
 
-		QAngle angThrow = pPlayer->GetFinalAimAngle();
-
-		if ( angThrow[PITCH] > 90.0f )
-		{
-			angThrow[PITCH] -= 360.0f;
-		}
-		else if ( angThrow[PITCH] < -90.0f )
-		{
-			angThrow[PITCH] += 360.0f;
-		}
-
-		AssertMsg( angThrow[PITCH] <= 90.0f && angThrow[PITCH] >= -90.0f, "Grenade throw pitch angle must be between -90 and 90 for the adustments to work.");
-
-		// NB. a pitch of +90 is looking straight down, -90 is looking straight up
-
-		// add a 10 degrees upwards angle to the throw when looking horizontal, lerp the upwards boost to 0 at the pitch extremes
-		angThrow[PITCH] -= 10.0f * (90.0f - fabsf(angThrow[PITCH])) / 90.0f;
-
-		const float kBaseVelocity = GetThrowVelocity();
-		//const float kThrowVelocityClampRatio = 750.0f / 540.0f;	// from original CSS values
-			
-		//float flVel = clamp((90 - angThrow.x) / 90, 0.0f, kThrowVelocityClampRatio) * kBaseVelocity;
-		float flVel = clamp( (kBaseVelocity * 0.9f), 15, 750 );
-
-#ifdef GRENADE_UNDERHAND_FEATURE_ENABLED
-		//clamp the throw strength ranges just to be sure
-		float flClampedThrowStrength = m_flThrowStrength;
-		flClampedThrowStrength = clamp( flClampedThrowStrength, 0.0f, 1.0f );
-
-		flVel *= Lerp( flClampedThrowStrength, GRENADE_SECONDARY_DAMPENING, 1.0f );
-#endif
-		Vector vForward;
-		AngleVectors( angThrow, &vForward );
-
-		Vector vecSrc = pPlayer->GetAbsOrigin() + pPlayer->GetViewOffset();
-
-#ifdef GRENADE_UNDERHAND_FEATURE_ENABLED
-		vecSrc += Vector(0, 0, Lerp( flClampedThrowStrength, -GRENADE_SECONDARY_LOWER, 0.0f ) );
-#endif
-		// We want to throw the grenade from 16 units out.  But that can cause problems if we're facing
-		// a thin wall.  Do a hull trace to be safe.
-		// Wills: Moved the trace length out to 22 inches, then subtract 6. This way we default to 16, 
-		// but pull back 6 from wherever we hit, so we don't emit from EXACTLY inside the close surface, which can lead to 
-		// the grenade penetrating the wall anyway.
-		trace_t trace;
-		Vector mins( -2, -2, -2 );
-		Vector maxs(  2,  2,  2 );
-		UTIL_TraceHull( vecSrc, vecSrc + vForward * 22, mins, maxs, MASK_SOLID | CONTENTS_GRENADECLIP, pPlayer, COLLISION_GROUP_NONE, &trace );
-		vecSrc = trace.endpos - (vForward * 6);
-
-		Vector vecThrow = vForward * flVel + (pPlayer->GetAbsVelocity() * 1.25);
+		Vector vecSrc, vecThrow;
+		GetLaunchParameters( pPlayer, vecSrc, vecThrow );
 
 		s_LastThrow.type = GetCSWeaponID();
 		s_LastThrow.thrower = pPlayer;

@@ -52,6 +52,7 @@ public:
 
 	void			DecrementAmmo( CBaseCombatCharacter *pOwner );
 	virtual void	StartGrenadeThrow();
+	void GetLaunchParameters( CBasePlayer *pPlayer, Vector &vecSrc, Vector &vecThrow ) const;
 	virtual void	ThrowGrenade();
 	virtual void	DropGrenade();
 
