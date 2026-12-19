@@ -13,6 +13,25 @@ from preview import Preview
 HERE = Path(__file__).resolve().parent / "runtime"
 
 
+def game_modes(game):
+    # The stock file mixes single-line and multi-line KeyValues blocks.
+    raw = (game / "gamemodes.txt").read_text(encoding="utf-8-sig")
+    tokens = iter(re.findall(r'"(?:\\.|[^"\\])*"|[{}]', re.sub(r'//[^\n]*', '', raw)))
+
+    def block():
+        result = {}
+        for token in tokens:
+            if token == "}":
+                return result
+            value = next(tokens)
+            if not token.startswith('"') or value == "}":
+                raise ValueError("Malformed game mode near " + token)
+            result[token[1:-1]] = block() if value == "{" else value[1:-1]
+        return result
+
+    return block()["GameModes.txt"]
+
+
 def translations(game, language):
     result = {}
     for prefix in ("valve", "gameui", "sfui", "csgo"):
@@ -59,6 +78,9 @@ def build(game, out, quick=False):
         print(f"{len(sources)} code entries, {len(assets)} images, {len(models['tracks'])} studio tracks")
     elif not (out / "assets.js").exists():
         raise FileNotFoundError("First build requires local assets")
+    script(out, "modes.js", "GameModes", game_modes(game))
+    if not (out / "news.js").exists():
+        script(out, "news.js", "PanoramaNews", {"items": []})
     for path in HERE.iterdir():
         if path.suffix in (".html", ".js", ".css"):
             publish(out / path.name, path.read_bytes())
