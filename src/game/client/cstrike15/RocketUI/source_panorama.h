@@ -34,6 +34,7 @@ namespace SourcePanorama
         int width, height, displayMode, samples, vsync, filtering;
         int shadows, textureDetail, effects, shaders, queueMode;
         bool tv, motionBlur, fxaa;
+        bool noNumberBuy;
         int numSettings;
         Setting settings[80];
         int numVideo;

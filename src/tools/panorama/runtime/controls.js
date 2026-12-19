@@ -421,7 +421,10 @@ const Controls = {
             return MainMenu.OnEscapeKeyPressed();
         }
         if(Host.state.page==='buymenu'){
-            if(/^key_[1-6]$/.test(name))return BuyWheel.activate(Number(name.slice(-1))-1);
+            if(/^key_[1-6]$/.test(name)){
+                if(!Host.state.noNumberBuy)BuyWheel.activate(Number(name.slice(-1))-1);
+                return;
+            }
             if(name==='key_escape'||name==='key_b')return BuyWheel.back();
             if(name==='key_up'||name==='key_down'||name==='key_enter')return BuyWheel.navigate(name);
             for(const action of ['autobuy','rebuy']){

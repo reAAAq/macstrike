@@ -124,6 +124,7 @@ static NSString *StateJSON(const State &s)
             @"MatQueueMode":@(s.queueMode),@"FXAA":@(int(s.fxaa)),
             @"VSync":@(s.vsync),@"ColorMode":@(int(s.tv)),@"MotionBlur":@(int(s.motionBlur))},
         @"local":@(s.local),@"players":roster[@"players"],@"map":String(s.map),@"items":BuyItems(s),
+        @"noNumberBuy":@(s.noNumberBuy),
         @"cash":@(s.cash),@"seconds":@(s.seconds),
         @"bindings":@{@"bind_cancelselect":String(s.cancel),@"bind_rebuy":String(s.rebuy),
             @"bind_autobuy":String(s.autobuy),@"buywheel_donate_key":String(s.donate)},

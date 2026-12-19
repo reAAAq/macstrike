@@ -12,6 +12,8 @@
 
 DECLARE_HUDELEMENT( RkHudBuyMenu );
 
+static ConVar cl_buywheel_nonumberpurchasing( "cl_buywheel_nonumberpurchasing", "0", FCVAR_ARCHIVE | FCVAR_SS,
+    "Ignore number keys on the buy wheel." );
 static ConVar cl_buywheel_donate_key( "cl_buywheel_donate_key", "0", FCVAR_ARCHIVE | FCVAR_SS,
     "Donation modifier: 0 left Control, 1 left Alt, 2 left Shift.", true, 0, true, 2 );
 
@@ -86,6 +88,7 @@ void SourcePanorama::BuyState( State &state )
 {
     const char *keys[] = { "CTRL", "ALT", "SHIFT" };
     V_strncpy( state.donate, keys[cl_buywheel_donate_key.GetInt()], sizeof( state.donate ) );
+    state.noNumberBuy = cl_buywheel_nonumberpurchasing.GetBool();
     state.cash = buyMenuData.playerCash;
     state.seconds = buyMenuData.buyTimeLeft;
     for( int i = 0; i < 6; ++i )
@@ -155,7 +158,7 @@ public:
         if( event.GetId() == Rml::EventId::Keydown )
         {
             const int key = event.GetParameter<int>( "key_identifier", 0 );
-            if( wheel && key >= Rml::Input::KI_1 && key <= Rml::Input::KI_9 )
+            if( wheel && !cl_buywheel_nonumberpurchasing.GetBool() && key >= Rml::Input::KI_1 && key <= Rml::Input::KI_9 )
                 BuySlot( menu, key - Rml::Input::KI_1 + 1 );
             else if( key == Rml::Input::KI_ESCAPE || key == Rml::Input::KI_B || key == Rml::Input::KI_0 )
                 menu->ShowPanel( false, false );
