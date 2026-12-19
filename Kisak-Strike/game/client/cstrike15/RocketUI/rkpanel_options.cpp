@@ -1,7 +1,6 @@
 #include "rkpanel_options.h"
 #include "rkhud_pausemenu.h"
 #include "rkmenu_main.h"
-#include "legacy_ui.h"
 #include "source_panorama.h"
 
 #include "cbase.h"
@@ -50,7 +49,9 @@ void RocketOptionsDocument::LoadDialog()
 {
     if( !m_pInstance )
     {
-        m_pInstance = LegacyUI::Menu( ROCKET_CONTEXT_CURRENT, "settings", "panel_options.rml", RocketOptionsDocument::LoadDialog, RocketOptionsDocument::UnloadDialog );
+        // This engine fallback is only used without a Panorama host.
+        m_pInstance = RocketUI()->LoadDocumentFile( ROCKET_CONTEXT_CURRENT, "panel_options.rml",
+            RocketOptionsDocument::LoadDialog, RocketOptionsDocument::UnloadDialog );
         if( !m_pInstance )
         {
             Error( "Couldn't create rocketui options!\n" );

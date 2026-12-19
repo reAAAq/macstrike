@@ -10,7 +10,7 @@ from chat import hudchat
 from equipment import equipment
 from events import hudalerts, hudprogressbar, hudspecplayer, hudwinpanel
 from inventory import hudgameicons, hudmoney, hudweaponselection, kill_count
-from menus import loadingscreen, mainmenu, pausemenu, settings, teamselectmenu
+from menus import loadingscreen, mainmenu, pausemenu, teamselectmenu
 from notices import huddeathnotice
 from radar import hudradar
 from scoreboard import endofmatch, scoreboard
@@ -166,7 +166,7 @@ PANELS = {
         hudgameicons, hudmoney, hudweaponselection, hudradar, hudchat, hudteamcounter, huddeathnotice,
         hudalerts, hudprogressbar, hudspecplayer, hudwinpanel, huddamageindicator,
         hudautodisconnect, huddemoplayback, hudfreezepanel, hudhinttext, hudradio, hudreticle, hudvoicestatus, hudvote, scoreboard, endofmatch,
-        loadingscreen, teamselectmenu, buymenu, pausemenu, mainmenu, settings,
+        loadingscreen, teamselectmenu, buymenu, pausemenu, mainmenu,
     )},
 }
 
@@ -185,6 +185,15 @@ def build(game, output, verify=False):
         panel.save()
         print(f"Built {output / (name + '.rml')}")
     catalog(code, images, output, PANELS, verify)
+    # Retire only the old generated settings form. settings.tga is still
+    # the gear icon in the fallback pause menu.
+    form = output / "settings.rml"
+    manifest = form.with_suffix(".vdf")
+    if form.is_file() and manifest.is_file() and b'<div id="settings"' in form.read_bytes():
+        expected = f'"settings.rml" "{form.stat().st_size}"'
+        if expected in manifest.read_text():
+            form.unlink()
+            manifest.unlink()
 
 
 if __name__ == "__main__":

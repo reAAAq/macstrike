@@ -13,7 +13,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import xml.etree.ElementTree as ET
 
 from PIL import Image
 
@@ -321,10 +320,13 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
         capture("purchase")
         # Paused settings replace the pause menu and restore it on close.
         # Loading an enum must not write back a different renderer default.
-        panel = ET.parse(game / "csgo/rocketui/panorama/settings.rml")
-        keys = [e.attrib["convar"] for e in panel.findall(".//*[@convar]")]
-        if not keys or not all(re.fullmatch("[a-z0-9_]+", k) for k in keys):
-            raise RuntimeError("Invalid controls in the settings panel")
+        keys = [
+            "csm_quality_level", "gpu_mem_level", "cpu_level", "gpu_level", "mat_queue_mode",
+            "mat_picmip", "mat_forceaniso", "mat_antialias", "mat_monitorgamma", "cl_showfps",
+            "cl_radar_rotate", "cl_hud_playercount_showcount", "cl_hud_healthammo_style",
+            "cl_radar_always_centered", "cl_hud_color", "cl_radar_square_with_scoreboard",
+            "cl_sanitize_player_names", "hud_scaling",
+        ]
 
         def read_options():
             values = {}
@@ -369,8 +371,12 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
         send("showconsole", .8)
         capture("console")
         send("hideconsole")
-        send("+showscores")
+        send("cl_radar_square_with_scoreboard 1; +showscores", .7)
         capture("scoreboard")
+        send("cl_radar_square_with_scoreboard 0")
+        capture("score_round")
+        send("cl_radar_square_with_scoreboard 1; hud_scaling .6")
+        capture("score_small")
         send("-showscores; hud_scaling 0.95; cl_hud_radar_scale 1.3; cl_hud_color 2")
         capture("large")
         send("cl_hud_radar_scale 1; cl_hud_color 0; cl_hud_healthammo_style 1; "

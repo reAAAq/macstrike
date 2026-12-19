@@ -77,11 +77,15 @@ class InstalledGameTests(unittest.TestCase):
             for slot in range(10):
                 self.assertIn(f"avatar{slot} == 0", counter)
                 self.assertIn(f"life{slot} + '%'", counter)
-            options = {el.get("convar"): el for el in ET.parse(out / "settings.rml").findall(".//*[@convar]")}
-            for name in ("cpu_level", "gpu_mem_level"):
-                self.assertEqual(options[name].get("enum-alias-3"), "2")
-            self.assertIsNone(options["gpu_level"].get("enum-alias-3"))
-            self.assertEqual(options["mat_monitorgamma"].get("slider-max"), "2.6")
+            self.assertFalse((out / "settings.rml").exists())
+            board = ET.parse(out / "scoreboard.rml")
+            self.assertEqual([el.get("data-for") for el in board.iter("playerrow")],
+                             ["person : ctplayers", "person : tplayers"])
+            self.assertEqual(len(board.findall(".//roundcell")), 1)
+            for node in board.findall(".//*[@data-for]"):
+                # RmlUi evaluates attributes on the template before it binds
+                # the loop variable, so conditionals belong on descendants.
+                self.assertFalse(any(k.startswith("data-class-") for k in node.attrib))
             index = json.loads((out / "catalog.json").read_text())
             self.assertEqual(set(index["native"]), set(PANELS))
             english = (game / "resource/csgo_english.txt").read_text(encoding="utf-16")
