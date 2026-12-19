@@ -1003,7 +1003,8 @@ void CCSPlayer::Precache()
 	PrecacheScriptSound( "Player.DamageHelmet" );
 	//PrecacheScriptSound( "Player.DamageHelmetOtherFar" );
 	PrecacheScriptSound( "Player.DamageHeadShot" );
-	PrecacheScriptSound( "Player.DamageHeadShotOtherFar" );
+	PrecacheScriptSound( "Player.DamageHeadShotFeedback" );
+	PrecacheScriptSound( "Player.DamageHelmetFeedback" );
 	PrecacheScriptSound( "Flesh.BulletImpact" );
 	PrecacheScriptSound( "Player.DamageKevlar" );
 	PrecacheScriptSound( "Player.PickupWeapon" );

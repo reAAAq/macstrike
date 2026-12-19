@@ -92,7 +92,7 @@ void CItemDefuser::Precache( void )
 {
 	PrecacheModel( "models/weapons/w_defuser.mdl" );
 
-	PrecacheScriptSound( "BaseCombatCharacter.ItemPickup2" );
+	PrecacheScriptSound( "Player.PickupWeapon" );
 }
 
 void CItemDefuser::ActivateThink( void )

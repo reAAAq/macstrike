@@ -21,7 +21,8 @@ class CItemAssaultSuit : public CItem
 	
 	void Precache( void )
 	{
-		PrecacheScriptSound( "BaseCombatCharacter.ItemPickup2" );
+		PrecacheScriptSound( "Player.EquipArmor_CT" );
+		PrecacheScriptSound( "Player.EquipArmor_T" );
 	}
 	
 	bool MyTouch( CBasePlayer *pBasePlayer )
