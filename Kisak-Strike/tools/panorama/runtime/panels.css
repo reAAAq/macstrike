@@ -28,7 +28,11 @@ body > [data-panel] { --collapsed:0!important; visibility:visible!important }
 :where([data-panel]) { --x:0; --y:0; --across:start; --down:start; --wash: ; left:var(--x);top:var(--y); }
 :where([data-flow]) > [data-panel] {left:0;top:0}
 :where(p-image) {width:var(--texture-width,auto);height:var(--texture-height,auto)}
+/* An image blur target wraps its texture. The adjacent text flow uses
+   the remaining space after any margins specified by the layout. */
 :where(p-csgoblurtarget) {width:100%;height:100%}
+:where(p-csgoblurtarget:has(> p-image)) {width:fit-content}
+:where(p-csgoblurtarget + p-panel[data-flow="down"]) {justify-self:stretch}
 p-csgoblurtarget:not(:has(> p-image)) {filter:none!important}
 :where(p-label) { max-width:100%; white-space:normal; overflow:hidden; }
 :where(p-label:not([text])) { width:fit-content; }
