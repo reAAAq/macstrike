@@ -3584,7 +3584,7 @@ ConVar cl_autohelp(
 			{
 				UTIL_ClientPrintAll( HUD_PRINTCENTER, "#SFUI_Notice_Match_Will_Pause" );
 			}
-			pRules->SetMatchWaitingForResume( true );
+			pRules->SetMatchWaitingForResume( true, "halftime" );
 		}
 
         m_phase = phase;
@@ -12076,7 +12076,7 @@ void ServerThinkReplayUploader()
 				{
 					UTIL_ClientPrintAll( HUD_PRINTCENTER, "#SFUI_Notice_Match_Will_Pause" );
 				}
-				pRules->SetMatchWaitingForResume( true );
+				pRules->SetMatchWaitingForResume( true, "mp_pause_match" );
 			}
 		}
 	}
@@ -12092,7 +12092,7 @@ void ServerThinkReplayUploader()
 
 			if ( pRules && pRules->IsMatchWaitingForResume() )
 			{
-				pRules->SetMatchWaitingForResume( false );
+				pRules->SetMatchWaitingForResume( false, "mp_unpause_match" );
 				if ( !pRules->IsMatchWaitingForResume() )
 				{
 					UTIL_ClientPrintAll( HUD_PRINTCENTER, "#SFUI_Notice_Match_Will_Resume" );
@@ -13128,7 +13128,7 @@ void ServerThinkReplayUploader()
 		if ( mp_backup_restore_load_autopause.GetBool() )
 		{
 			// pause the match
-			SetMatchWaitingForResume( true );
+			SetMatchWaitingForResume( true, "match reload" );
 		}
 
 		// Restart round
@@ -15254,7 +15254,7 @@ void CCSGameRules::StartTerroristTimeOut( void )
 	m_bTerroristTimeOutActive = true;
 	m_flTerroristTimeOutRemaining = mp_team_timeout_time.GetInt();
 	m_nTerroristTimeOuts--;
-	m_bMatchWaitingForResume = true;
+	SetMatchWaitingForResume( true, "T timeout" );
 
 	UTIL_ClientPrintAll( HUD_PRINTCENTER, "#SFUI_Notice_Match_Will_Pause" );
 }
@@ -15265,7 +15265,7 @@ void CCSGameRules::EndTerroristTimeOut( void )
 		return;
 
 	m_bTerroristTimeOutActive = false;
-	m_bMatchWaitingForResume = false;
+	SetMatchWaitingForResume( false, "T timeout" );
 }
 
 void CCSGameRules::StartCTTimeOut( void )
@@ -15279,7 +15279,7 @@ void CCSGameRules::StartCTTimeOut( void )
 	m_bCTTimeOutActive = true;
 	m_flCTTimeOutRemaining = mp_team_timeout_time.GetInt();
 	m_nCTTimeOuts--;
-	m_bMatchWaitingForResume = true;
+	SetMatchWaitingForResume( true, "CT timeout" );
 
 
 	UTIL_ClientPrintAll( HUD_PRINTCENTER, "#SFUI_Notice_Match_Will_Pause" );
@@ -15291,7 +15291,7 @@ void CCSGameRules::EndCTTimeOut( void )
 		return;
 
 	m_bCTTimeOutActive = false;
-	m_bMatchWaitingForResume = false;
+	SetMatchWaitingForResume( false, "CT timeout" );
 }
 
 
@@ -15442,6 +15442,16 @@ bool CCSGameRules::IsBuyTimeElapsed()
     return ( GetRoundElapsedTime() > GetBuyTimeLength() );
 }
 
+void CCSGameRules::SetMatchWaitingForResume( bool pause, const char *reason )
+{
+	if ( m_bMatchWaitingForResume == pause )
+		return;
+	m_bMatchWaitingForResume = pause;
+#ifdef GAME_DLL
+	UTIL_LogPrintf( "Match pause is %s - %s\n", pause ? "enabled" : "disabled", reason );
+#endif
+}
+
 bool CCSGameRules::IsMatchWaitingForResume()
 {
 	if ( m_bMatchWaitingForResume )
@@ -15461,7 +15471,7 @@ bool CCSGameRules::IsMatchWaitingForResume()
 			int numPlayers = arrTeams[iTeam]->GetNumPlayers();
 			if ( numPlayers < 5 )
 			{
-				SetMatchWaitingForResume( true ) ;
+				SetMatchWaitingForResume( true, "waiting for players" );
 				return true;
 			}
 			int numHumans = 0;
@@ -15477,7 +15487,7 @@ bool CCSGameRules::IsMatchWaitingForResume()
 			}
 			if ( numHumans < 5 )
 			{
-				SetMatchWaitingForResume( true );
+				SetMatchWaitingForResume( true, "waiting for players" );
 				return true;
 			}
 		}

@@ -485,7 +485,7 @@ public:
 
 	bool IsBuyTimeElapsed();
 	bool IsMatchWaitingForResume( void );
-	void SetMatchWaitingForResume( bool pause )				{ m_bMatchWaitingForResume = pause; };
+	void SetMatchWaitingForResume( bool pause, const char *reason );
 	
 	virtual int	DefaultFOV();
 
