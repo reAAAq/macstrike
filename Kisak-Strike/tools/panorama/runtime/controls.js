@@ -57,7 +57,10 @@ const Controls = {
             if(this.canJoin && (name==='key_enter'||name==='key_space'))Host.send('close','loadingscreen');
             return;
         }
-        if(Host.state.page==='mainmenu' && name==='key_escape')return MainMenu.OnEscapeKeyPressed();
+        if(Host.state.page==='mainmenu' && name==='key_escape'){
+            if(Toolkit.dismiss())return;
+            return MainMenu.OnEscapeKeyPressed();
+        }
         if(Host.state.page==='buymenu'){
             if(/^key_[1-6]$/.test(name))return BuyWheel.activate(Number(name.slice(-1))-1);
             if(name==='key_escape'||name==='key_b')return BuyWheel.back();

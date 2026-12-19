@@ -61,7 +61,7 @@ const Host = (() => {
         const txt=s[0]==='#'?((state.language==='schinese' && schinese[k])||english[k]||s):s;
         return txt.replace(/\{(?:\w+:)*([\w-]+)\}/g,(_,name)=>{
             for(let cur=p;cur;cur=cur.GetParent())if(cur.vars[name]!=null)return cur.vars[name];
-            return '';
+            return state.bindings?.[name]?.toUpperCase()||'';
         });
     };
     function label(p) {
@@ -195,7 +195,13 @@ const Host = (() => {
             p.value=0;
         }
         if(type==='TextButton')create('Label',p,'',{text:attrs.text||''},p.scope);
-        if(type==='DropDown'){
+        if(type==='DropDown'||type==='CSGOSettingsEnumDropDown'){
+            p.RemoveAllOptions=p.RemoveAndDeleteChildren;
+            p.AddOption=option=>option.SetParent(p);
+            p.RefreshDisplay=()=>{
+                const value=GameInterfaceAPI.GetSettingString(p.getAttribute('convar'));
+                p.SetSelected(p.Children().find(child=>child.getAttribute('value')===value)?.id||'');
+            };
             p.GetSelected=()=>p.selection||p.GetChild(0)||null;
             p.SetSelected=id=>{
                 p.selection=find(id)||p.GetChild(0);
@@ -215,6 +221,7 @@ const Host = (() => {
         const p=create(node.tagName,parent,attrs.id,attrs,scope);
         for(const child of node.children)inflate(child,p,p.scope);
         if(p.paneltype==='DropDown')p.SetSelected('');
+        if(p.paneltype==='CSGOSettingsEnumDropDown')p.RefreshDisplay();
         return p;
     }
     const relative=file=>file.replace(/^file:\/\/\{resources\}\//,'').toLowerCase();

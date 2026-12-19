@@ -71,7 +71,7 @@ const Game = (()=>{
         GetFriendName:name,GetFriendDisplayItemDefCount:()=>0,GetFriendMedalRankByType:()=>0,
         RequestFriendProfileUpdateFromScript(){},GetCount:()=>0,GetFriendRequestsCount:()=>0,GetFriendRequestsNotificationNumber:()=>0,GetFriendDisplayItemDefFeatured:()=>0};
     window.MyPersonaAPI={GetPipRankWins:()=>-1,HasPrestige:()=>false,GetCurrentLevel:()=>0,
-        GetMyOfficialTeamName:()=>'',GetMyOfficialTournamentName:()=>'',GetMyOfficialTeamTag:()=>'',
+        GetMyClanCount:()=>0,RequestAccountPrivacySettings(){},GetMyOfficialTeamName:()=>'',GetMyOfficialTournamentName:()=>'',GetMyOfficialTeamTag:()=>'',
         GetLicenseType:()=>'unsupported',GetSteamType:()=>'Steam',GetAntiAddictionTimeRemaining:()=>0,GetMyBetaEnrollmentStatus:()=>'',GetLauncherType:()=>"steam",IsInventoryValid:()=>true,GetXuid:local,GetName:()=>name(local())||state.name,IsConnectedToGC:()=>false};
     window.GameInterfaceAPI={
         GetEngineSoundSystemsRunning:()=>false,GetSettingString:key=>settings[key]||'',GetSettingStringDefault:key=>settings[key]||'',
@@ -79,7 +79,8 @@ const Game = (()=>{
         GetSettingInt:key=>Number(settings[key])||0,GetSettingFloat:key=>Number(settings[key])||0,
         ConsoleCommand(command) {
             const join=/^jointeam ([0-3]) 1$/.exec(command);
-            if(join)send('join',Number(join[1]));
+            if(command==='quit' && navigator.userActivation.isActive)send('exit','quit');
+            else if(join)send('join',Number(join[1]));
             else Host.log('unsupported command',command);
         }
     };

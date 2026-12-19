@@ -31,7 +31,7 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         fprintf(stderr, "[Panorama] %s %s\n", type.UTF8String, [body[@"value"] description].UTF8String);
         return;
     }
-    if (pending.count < 16 && [@[@"join",@"close",@"buy",@"map",@"settings"] containsObject:type])
+    if (pending.count < 16 && [@[@"join",@"close",@"buy",@"map",@"exit"] containsObject:type])
         [pending addObject:body];
 }
 - (void)webView:(WKWebView *)view decidePolicyForNavigationAction:(WKNavigationAction *)action

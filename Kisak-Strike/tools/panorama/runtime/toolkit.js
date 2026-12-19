@@ -1,0 +1,62 @@
+// Toolkit panels are supplied in the client package. Their owner controls
+// placement, lifetime and callback ordering.
+const Toolkit=(()=>{
+    let tooltip,popup;
+    function hideText() {
+        tooltip?.remove();
+        tooltip=null;
+    }
+    function showText(id,text) {
+        hideText();
+        const source=typeof id==='string'?document.getElementById(id):id;
+        const layer=document.getElementById('TooltipManager');
+        if(!source||!layer||popup)return;
+        tooltip=Host.load('layout/tooltips/tooltip_base.xml',layer);
+        const contents=tooltip.FindChildTraverse('Contents');
+        Host.load('layout/tooltips/tooltip_text.xml',contents);
+        tooltip.FindChildTraverse('TextLabel').text=text;
+        const rect=source.getBoundingClientRect();
+        const scale=innerHeight/1080;
+        const x=rect.right/scale+8;
+        tooltip.style.left=(x+tooltip.offsetWidth>innerWidth/scale?
+            Math.max(0,rect.left/scale-tooltip.offsetWidth-8):x)+'px';
+        tooltip.style.top=Math.max(0,Math.min(1080-tooltip.offsetHeight,
+            (rect.top+rect.height/2)/scale-tooltip.offsetHeight/2))+'px';
+    }
+    function dismiss() {
+        if(!popup)return false;
+        const parent=popup.parentElement;
+        parent.style.pointerEvents='';
+        popup.remove();
+        popup=null;
+        $.GetContextPanel().RemoveClass('PopupBackgroundBlur');
+        return true;
+    }
+    function show(title,message,style,...args) {
+        hideText();
+        dismiss();
+        const layer=document.getElementById('PopupManager');
+        if(!layer)return;
+        layer.style.pointerEvents='auto';
+        popup=Host.load('layout/popups/popup_generic.xml',layer);
+        popup.FindChildTraverse('TitleLabel').text=title;
+        popup.FindChildTraverse('MessageLabel').text=message;
+        const row=popup.FindChildTraverse('ButtonContainer');
+        for(let i=0;i+1<args.length;i+=2) {
+            const cb=args[i+1];
+            const button=$.CreatePanel('TextButton',row,'Button'+(i/2),{class:'PopupButton',text:args[i]});
+            button.SetPanelEvent('onactivate',()=>{
+                dismiss();
+                if(typeof cb==='function')cb();
+            });
+        }
+        popup.RemoveClass('Hidden');
+        if(args.at(-1)==='dim')$.GetContextPanel().AddClass('PopupBackgroundBlur');
+    }
+    Object.assign(UiToolkitAPI,{
+        ShowGenericPopupTwoOptionsBgStyle:show,ShowGenericPopupOneOptionBgStyle:show,
+        ShowGenericPopupOk:(title,body,style,fn)=>show(title,body,style,'#UI_OK',fn),
+        ShowTextTooltip:showText,HideTextTooltip:hideText
+    });
+    return {dismiss};
+})();

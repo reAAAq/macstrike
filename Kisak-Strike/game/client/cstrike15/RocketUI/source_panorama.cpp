@@ -144,7 +144,8 @@ void Frame()
             Dismiss( Home );
             engine->ClientCmd_Unrestricted( buffer );
         }
-        else if( !V_strcmp( a.type, "close" ) ) Dismiss( Home );
+        else if( !V_strcmp( a.type, "exit" ) && !V_strcmp( a.value, "quit" ) )
+            engine->ClientCmd_Unrestricted( "quit" );
     }
 }
 }

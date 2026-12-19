@@ -72,7 +72,9 @@ const Styles = (() => {
         loaded.add(file);
         const raw=PanoramaSource[file];
         if(!raw)throw Error('Missing style '+file);
-        const source=raw.replace(/url\(\s*['"]?file:\/\/\{\}\/videos\/[^)]+\)/g,'none').replace(/url\(\s*['"]?(file:\/\/\{images\}\/[^'")]+)['"]?\s*\)/g,
+        const local=raw.replace(/@import\s+url\(\s*['"]?file:\/\/\{resources\}\/([^'")]+)['"]?\s*\)\s*;/gi,
+            (_,path)=>{include(path.toLowerCase());return '';});
+        const source=local.replace(/url\(\s*['"]?file:\/\/\{(?:resources)?\}\/videos\/[^)]+\)/g,'none').replace(/url\(\s*['"]?(file:\/\/\{images\}\/[^'")]+)['"]?\s*\)/g,
             (_,s)=>image(s)?'url("'+image(s)+'")':'none').replace(/\/\*[\s\S]*?\*\//g,'').replace(/@define\s+([\w-]+)\s*:\s*([^;]+);/g,
             (_,name,value)=>{definitions.set(name,value.trim());return '';});
         const style=document.createElement('style');
