@@ -133,6 +133,16 @@ class CCSUsrMsg_DisconnectToLobby;
 class CCSUsrMsg_WarmupHasEnded;
 class CCSUsrMsg_ClientInfo;
 class CCSUsrMsg_ServerRankRevealAll;
+class CCSUsrMsg_RetakeUpdatePlayerCardList;
+class CCSUsrMsg_RetakeUpdatePlayerCardSelection;
+class CCSUsrMsg_RoundImpactScoreData;
+class CCSUsrMsg_RoundImpactScoreData_RisEvent;
+class CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim;
+class CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective;
+class CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage;
+class CCSUsrMsg_RoundImpactScoreData_InitialConditions;
+class CCSUsrMsg_CurrentRoundOdds;
+class CCSUsrMsg_DeepStats;
 
 enum ECstrike15UserMessages {
   CS_UM_VGUIMenu = 1,
@@ -205,11 +215,16 @@ enum ECstrike15UserMessages {
   CS_UM_SSUI = 72,
   CS_UM_SurvivalStats = 73,
   CS_UM_DisconnectToLobby2 = 74,
-  CS_UM_EndOfMatchAllPlayersData = 75
+  CS_UM_EndOfMatchAllPlayersData = 75,
+  CS_UM_RetakeUpdatePlayerCardList = 77,
+  CS_UM_RetakeUpdatePlayerCardSelection = 78,
+  CS_UM_RoundImpactScoreData = 79,
+  CS_UM_CurrentRoundOdds = 80,
+  CS_UM_DeepStats = 81
 };
 bool ECstrike15UserMessages_IsValid(int value);
 const ECstrike15UserMessages ECstrike15UserMessages_MIN = CS_UM_VGUIMenu;
-const ECstrike15UserMessages ECstrike15UserMessages_MAX = CS_UM_EndOfMatchAllPlayersData;
+const ECstrike15UserMessages ECstrike15UserMessages_MAX = CS_UM_DeepStats;
 const int ECstrike15UserMessages_ARRAYSIZE = ECstrike15UserMessages_MAX + 1;
 
 const ::google::protobuf::EnumDescriptor* ECstrike15UserMessages_descriptor();
@@ -8376,6 +8391,1159 @@ class CCSUsrMsg_ServerRankRevealAll : public ::google::protobuf::Message {
   void InitAsDefaultInstance();
   static CCSUsrMsg_ServerRankRevealAll* default_instance_;
 };
+// -------------------------------------------------------------------
+
+class CCSUsrMsg_RetakeUpdatePlayerCardList : public ::google::protobuf::Message {
+ public:
+  CCSUsrMsg_RetakeUpdatePlayerCardList();
+  virtual ~CCSUsrMsg_RetakeUpdatePlayerCardList();
+
+  CCSUsrMsg_RetakeUpdatePlayerCardList(const CCSUsrMsg_RetakeUpdatePlayerCardList& from);
+
+  inline CCSUsrMsg_RetakeUpdatePlayerCardList& operator=(const CCSUsrMsg_RetakeUpdatePlayerCardList& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const CCSUsrMsg_RetakeUpdatePlayerCardList& default_instance();
+
+  void Swap(CCSUsrMsg_RetakeUpdatePlayerCardList* other);
+
+  // implements Message ----------------------------------------------
+
+  CCSUsrMsg_RetakeUpdatePlayerCardList* New() const;
+  void CopyFrom(const ::google::protobuf::Message& from);
+  void MergeFrom(const ::google::protobuf::Message& from);
+  void CopyFrom(const CCSUsrMsg_RetakeUpdatePlayerCardList& from);
+  void MergeFrom(const CCSUsrMsg_RetakeUpdatePlayerCardList& from);
+  void Clear();
+  bool IsInitialized() const;
+
+  int ByteSize() const;
+  bool MergePartialFromCodedStream(
+      ::google::protobuf::io::CodedInputStream* input);
+  void SerializeWithCachedSizes(
+      ::google::protobuf::io::CodedOutputStream* output) const;
+  ::google::protobuf::uint8* SerializeWithCachedSizesToArray(::google::protobuf::uint8* output) const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  // optional bool defuse_kit = 1;
+  inline bool has_defuse_kit() const;
+  inline void clear_defuse_kit();
+  static const int kDefuseKitFieldNumber = 1;
+  inline bool defuse_kit() const;
+  inline void set_defuse_kit(bool value);
+
+  // repeated int32 round_idx = 2;
+  inline int round_idx_size() const;
+  inline void clear_round_idx();
+  static const int kRoundIdxFieldNumber = 2;
+  inline ::google::protobuf::int32 round_idx(int index) const;
+  inline void set_round_idx(int index, ::google::protobuf::int32 value);
+  inline void add_round_idx(::google::protobuf::int32 value);
+  inline const ::google::protobuf::RepeatedField< ::google::protobuf::int32 >&
+      round_idx() const;
+  inline ::google::protobuf::RepeatedField< ::google::protobuf::int32 >*
+      mutable_round_idx();
+
+  // repeated int32 loadout_idx = 3;
+  inline int loadout_idx_size() const;
+  inline void clear_loadout_idx();
+  static const int kLoadoutIdxFieldNumber = 3;
+  inline ::google::protobuf::int32 loadout_idx(int index) const;
+  inline void set_loadout_idx(int index, ::google::protobuf::int32 value);
+  inline void add_loadout_idx(::google::protobuf::int32 value);
+  inline const ::google::protobuf::RepeatedField< ::google::protobuf::int32 >&
+      loadout_idx() const;
+  inline ::google::protobuf::RepeatedField< ::google::protobuf::int32 >*
+      mutable_loadout_idx();
+
+  // repeated int32 card_idx = 4;
+  inline int card_idx_size() const;
+  inline void clear_card_idx();
+  static const int kCardIdxFieldNumber = 4;
+  inline ::google::protobuf::int32 card_idx(int index) const;
+  inline void set_card_idx(int index, ::google::protobuf::int32 value);
+  inline void add_card_idx(::google::protobuf::int32 value);
+  inline const ::google::protobuf::RepeatedField< ::google::protobuf::int32 >&
+      card_idx() const;
+  inline ::google::protobuf::RepeatedField< ::google::protobuf::int32 >*
+      mutable_card_idx();
+
+  // repeated int32 type_idx = 5;
+  inline int type_idx_size() const;
+  inline void clear_type_idx();
+  static const int kTypeIdxFieldNumber = 5;
+  inline ::google::protobuf::int32 type_idx(int index) const;
+  inline void set_type_idx(int index, ::google::protobuf::int32 value);
+  inline void add_type_idx(::google::protobuf::int32 value);
+  inline const ::google::protobuf::RepeatedField< ::google::protobuf::int32 >&
+      type_idx() const;
+  inline ::google::protobuf::RepeatedField< ::google::protobuf::int32 >*
+      mutable_type_idx();
+
+  // optional int32 mvp_boost_round_idx = 6;
+  inline bool has_mvp_boost_round_idx() const;
+  inline void clear_mvp_boost_round_idx();
+  static const int kMvpBoostRoundIdxFieldNumber = 6;
+  inline ::google::protobuf::int32 mvp_boost_round_idx() const;
+  inline void set_mvp_boost_round_idx(::google::protobuf::int32 value);
+
+  // optional int32 mvp_boost_loadout_idx = 7;
+  inline bool has_mvp_boost_loadout_idx() const;
+  inline void clear_mvp_boost_loadout_idx();
+  static const int kMvpBoostLoadoutIdxFieldNumber = 7;
+  inline ::google::protobuf::int32 mvp_boost_loadout_idx() const;
+  inline void set_mvp_boost_loadout_idx(::google::protobuf::int32 value);
+
+  // optional int32 mvp_boost_card_idx = 8;
+  inline bool has_mvp_boost_card_idx() const;
+  inline void clear_mvp_boost_card_idx();
+  static const int kMvpBoostCardIdxFieldNumber = 8;
+  inline ::google::protobuf::int32 mvp_boost_card_idx() const;
+  inline void set_mvp_boost_card_idx(::google::protobuf::int32 value);
+
+  // optional int32 mvp_boost_extra_utility = 9;
+  inline bool has_mvp_boost_extra_utility() const;
+  inline void clear_mvp_boost_extra_utility();
+  static const int kMvpBoostExtraUtilityFieldNumber = 9;
+  inline ::google::protobuf::int32 mvp_boost_extra_utility() const;
+  inline void set_mvp_boost_extra_utility(::google::protobuf::int32 value);
+
+  // @@protoc_insertion_point(class_scope:CCSUsrMsg_RetakeUpdatePlayerCardList)
+ private:
+  inline void set_has_defuse_kit();
+  inline void clear_has_defuse_kit();
+  inline void set_has_mvp_boost_round_idx();
+  inline void clear_has_mvp_boost_round_idx();
+  inline void set_has_mvp_boost_loadout_idx();
+  inline void clear_has_mvp_boost_loadout_idx();
+  inline void set_has_mvp_boost_card_idx();
+  inline void clear_has_mvp_boost_card_idx();
+  inline void set_has_mvp_boost_extra_utility();
+  inline void clear_has_mvp_boost_extra_utility();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::google::protobuf::RepeatedField< ::google::protobuf::int32 > round_idx_;
+  ::google::protobuf::RepeatedField< ::google::protobuf::int32 > loadout_idx_;
+  bool defuse_kit_;
+  ::google::protobuf::int32 mvp_boost_round_idx_;
+  ::google::protobuf::RepeatedField< ::google::protobuf::int32 > card_idx_;
+  ::google::protobuf::RepeatedField< ::google::protobuf::int32 > type_idx_;
+  ::google::protobuf::int32 mvp_boost_loadout_idx_;
+  ::google::protobuf::int32 mvp_boost_card_idx_;
+  ::google::protobuf::int32 mvp_boost_extra_utility_;
+
+  mutable int _cached_size_;
+  ::google::protobuf::uint32 _has_bits_[(9 + 31) / 32];
+
+  friend void  protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_AssignDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto();
+
+  void InitAsDefaultInstance();
+  static CCSUsrMsg_RetakeUpdatePlayerCardList* default_instance_;
+};
+// -------------------------------------------------------------------
+
+class CCSUsrMsg_RetakeUpdatePlayerCardSelection : public ::google::protobuf::Message {
+ public:
+  CCSUsrMsg_RetakeUpdatePlayerCardSelection();
+  virtual ~CCSUsrMsg_RetakeUpdatePlayerCardSelection();
+
+  CCSUsrMsg_RetakeUpdatePlayerCardSelection(const CCSUsrMsg_RetakeUpdatePlayerCardSelection& from);
+
+  inline CCSUsrMsg_RetakeUpdatePlayerCardSelection& operator=(const CCSUsrMsg_RetakeUpdatePlayerCardSelection& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const CCSUsrMsg_RetakeUpdatePlayerCardSelection& default_instance();
+
+  void Swap(CCSUsrMsg_RetakeUpdatePlayerCardSelection* other);
+
+  // implements Message ----------------------------------------------
+
+  CCSUsrMsg_RetakeUpdatePlayerCardSelection* New() const;
+  void CopyFrom(const ::google::protobuf::Message& from);
+  void MergeFrom(const ::google::protobuf::Message& from);
+  void CopyFrom(const CCSUsrMsg_RetakeUpdatePlayerCardSelection& from);
+  void MergeFrom(const CCSUsrMsg_RetakeUpdatePlayerCardSelection& from);
+  void Clear();
+  bool IsInitialized() const;
+
+  int ByteSize() const;
+  bool MergePartialFromCodedStream(
+      ::google::protobuf::io::CodedInputStream* input);
+  void SerializeWithCachedSizes(
+      ::google::protobuf::io::CodedOutputStream* output) const;
+  ::google::protobuf::uint8* SerializeWithCachedSizesToArray(::google::protobuf::uint8* output) const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  // optional int32 round_idx = 1;
+  inline bool has_round_idx() const;
+  inline void clear_round_idx();
+  static const int kRoundIdxFieldNumber = 1;
+  inline ::google::protobuf::int32 round_idx() const;
+  inline void set_round_idx(::google::protobuf::int32 value);
+
+  // optional int32 loadout_idx = 2;
+  inline bool has_loadout_idx() const;
+  inline void clear_loadout_idx();
+  static const int kLoadoutIdxFieldNumber = 2;
+  inline ::google::protobuf::int32 loadout_idx() const;
+  inline void set_loadout_idx(::google::protobuf::int32 value);
+
+  // optional int32 card_idx = 3;
+  inline bool has_card_idx() const;
+  inline void clear_card_idx();
+  static const int kCardIdxFieldNumber = 3;
+  inline ::google::protobuf::int32 card_idx() const;
+  inline void set_card_idx(::google::protobuf::int32 value);
+
+  // optional int32 type_idx = 4;
+  inline bool has_type_idx() const;
+  inline void clear_type_idx();
+  static const int kTypeIdxFieldNumber = 4;
+  inline ::google::protobuf::int32 type_idx() const;
+  inline void set_type_idx(::google::protobuf::int32 value);
+
+  // @@protoc_insertion_point(class_scope:CCSUsrMsg_RetakeUpdatePlayerCardSelection)
+ private:
+  inline void set_has_round_idx();
+  inline void clear_has_round_idx();
+  inline void set_has_loadout_idx();
+  inline void clear_has_loadout_idx();
+  inline void set_has_card_idx();
+  inline void clear_has_card_idx();
+  inline void set_has_type_idx();
+  inline void clear_has_type_idx();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::google::protobuf::int32 round_idx_;
+  ::google::protobuf::int32 loadout_idx_;
+  ::google::protobuf::int32 card_idx_;
+  ::google::protobuf::int32 type_idx_;
+
+  mutable int _cached_size_;
+  ::google::protobuf::uint32 _has_bits_[(4 + 31) / 32];
+
+  friend void  protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_AssignDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto();
+
+  void InitAsDefaultInstance();
+  static CCSUsrMsg_RetakeUpdatePlayerCardSelection* default_instance_;
+};
+// -------------------------------------------------------------------
+
+class CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim : public ::google::protobuf::Message {
+ public:
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim();
+  virtual ~CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim();
+
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& from);
+
+  inline CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& operator=(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& default_instance();
+
+  void Swap(CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* other);
+
+  // implements Message ----------------------------------------------
+
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* New() const;
+  void CopyFrom(const ::google::protobuf::Message& from);
+  void MergeFrom(const ::google::protobuf::Message& from);
+  void CopyFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& from);
+  void MergeFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& from);
+  void Clear();
+  bool IsInitialized() const;
+
+  int ByteSize() const;
+  bool MergePartialFromCodedStream(
+      ::google::protobuf::io::CodedInputStream* input);
+  void SerializeWithCachedSizes(
+      ::google::protobuf::io::CodedOutputStream* output) const;
+  ::google::protobuf::uint8* SerializeWithCachedSizesToArray(::google::protobuf::uint8* output) const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  // optional int32 team_number = 1;
+  inline bool has_team_number() const;
+  inline void clear_team_number();
+  static const int kTeamNumberFieldNumber = 1;
+  inline ::google::protobuf::int32 team_number() const;
+  inline void set_team_number(::google::protobuf::int32 value);
+
+  // optional int32 entindex = 2;
+  inline bool has_entindex() const;
+  inline void clear_entindex();
+  static const int kEntindexFieldNumber = 2;
+  inline ::google::protobuf::int32 entindex() const;
+  inline void set_entindex(::google::protobuf::int32 value);
+
+  // optional uint64 xuid = 3;
+  inline bool has_xuid() const;
+  inline void clear_xuid();
+  static const int kXuidFieldNumber = 3;
+  inline ::google::protobuf::uint64 xuid() const;
+  inline void set_xuid(::google::protobuf::uint64 value);
+
+  // optional int32 color = 4;
+  inline bool has_color() const;
+  inline void clear_color();
+  static const int kColorFieldNumber = 4;
+  inline ::google::protobuf::int32 color() const;
+  inline void set_color(::google::protobuf::int32 value);
+
+  // optional bool is_bot = 5;
+  inline bool has_is_bot() const;
+  inline void clear_is_bot();
+  static const int kIsBotFieldNumber = 5;
+  inline bool is_bot() const;
+  inline void set_is_bot(bool value);
+
+  // optional bool is_dead = 6;
+  inline bool has_is_dead() const;
+  inline void clear_is_dead();
+  static const int kIsDeadFieldNumber = 6;
+  inline bool is_dead() const;
+  inline void set_is_dead(bool value);
+
+  // @@protoc_insertion_point(class_scope:CCSUsrMsg_RoundImpactScoreData.RisEvent.Victim)
+ private:
+  inline void set_has_team_number();
+  inline void clear_has_team_number();
+  inline void set_has_entindex();
+  inline void clear_has_entindex();
+  inline void set_has_xuid();
+  inline void clear_has_xuid();
+  inline void set_has_color();
+  inline void clear_has_color();
+  inline void set_has_is_bot();
+  inline void clear_has_is_bot();
+  inline void set_has_is_dead();
+  inline void clear_has_is_dead();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::google::protobuf::int32 team_number_;
+  ::google::protobuf::int32 entindex_;
+  ::google::protobuf::uint64 xuid_;
+  ::google::protobuf::int32 color_;
+  bool is_bot_;
+  bool is_dead_;
+
+  mutable int _cached_size_;
+  ::google::protobuf::uint32 _has_bits_[(6 + 31) / 32];
+
+  friend void  protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_AssignDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto();
+
+  void InitAsDefaultInstance();
+  static CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* default_instance_;
+};
+// -------------------------------------------------------------------
+
+class CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective : public ::google::protobuf::Message {
+ public:
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective();
+  virtual ~CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective();
+
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& from);
+
+  inline CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& operator=(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& default_instance();
+
+  void Swap(CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* other);
+
+  // implements Message ----------------------------------------------
+
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* New() const;
+  void CopyFrom(const ::google::protobuf::Message& from);
+  void MergeFrom(const ::google::protobuf::Message& from);
+  void CopyFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& from);
+  void MergeFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& from);
+  void Clear();
+  bool IsInitialized() const;
+
+  int ByteSize() const;
+  bool MergePartialFromCodedStream(
+      ::google::protobuf::io::CodedInputStream* input);
+  void SerializeWithCachedSizes(
+      ::google::protobuf::io::CodedOutputStream* output) const;
+  ::google::protobuf::uint8* SerializeWithCachedSizesToArray(::google::protobuf::uint8* output) const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  // optional int32 type = 1;
+  inline bool has_type() const;
+  inline void clear_type();
+  static const int kTypeFieldNumber = 1;
+  inline ::google::protobuf::int32 type() const;
+  inline void set_type(::google::protobuf::int32 value);
+
+  // @@protoc_insertion_point(class_scope:CCSUsrMsg_RoundImpactScoreData.RisEvent.Objective)
+ private:
+  inline void set_has_type();
+  inline void clear_has_type();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::google::protobuf::int32 type_;
+
+  mutable int _cached_size_;
+  ::google::protobuf::uint32 _has_bits_[(1 + 31) / 32];
+
+  friend void  protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_AssignDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto();
+
+  void InitAsDefaultInstance();
+  static CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* default_instance_;
+};
+// -------------------------------------------------------------------
+
+class CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage : public ::google::protobuf::Message {
+ public:
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage();
+  virtual ~CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage();
+
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& from);
+
+  inline CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& operator=(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& default_instance();
+
+  void Swap(CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage* other);
+
+  // implements Message ----------------------------------------------
+
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage* New() const;
+  void CopyFrom(const ::google::protobuf::Message& from);
+  void MergeFrom(const ::google::protobuf::Message& from);
+  void CopyFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& from);
+  void MergeFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& from);
+  void Clear();
+  bool IsInitialized() const;
+
+  int ByteSize() const;
+  bool MergePartialFromCodedStream(
+      ::google::protobuf::io::CodedInputStream* input);
+  void SerializeWithCachedSizes(
+      ::google::protobuf::io::CodedOutputStream* output) const;
+  ::google::protobuf::uint8* SerializeWithCachedSizesToArray(::google::protobuf::uint8* output) const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  // optional int32 target_entindex = 1;
+  inline bool has_target_entindex() const;
+  inline void clear_target_entindex();
+  static const int kTargetEntindexFieldNumber = 1;
+  inline ::google::protobuf::int32 target_entindex() const;
+  inline void set_target_entindex(::google::protobuf::int32 value);
+
+  // optional uint64 target_xuid = 2;
+  inline bool has_target_xuid() const;
+  inline void clear_target_xuid();
+  static const int kTargetXuidFieldNumber = 2;
+  inline ::google::protobuf::uint64 target_xuid() const;
+  inline void set_target_xuid(::google::protobuf::uint64 value);
+
+  // optional int32 health_removed = 3;
+  inline bool has_health_removed() const;
+  inline void clear_health_removed();
+  static const int kHealthRemovedFieldNumber = 3;
+  inline ::google::protobuf::int32 health_removed() const;
+  inline void set_health_removed(::google::protobuf::int32 value);
+
+  // optional int32 num_hits = 4;
+  inline bool has_num_hits() const;
+  inline void clear_num_hits();
+  static const int kNumHitsFieldNumber = 4;
+  inline ::google::protobuf::int32 num_hits() const;
+  inline void set_num_hits(::google::protobuf::int32 value);
+
+  // optional int32 return_health_removed = 5;
+  inline bool has_return_health_removed() const;
+  inline void clear_return_health_removed();
+  static const int kReturnHealthRemovedFieldNumber = 5;
+  inline ::google::protobuf::int32 return_health_removed() const;
+  inline void set_return_health_removed(::google::protobuf::int32 value);
+
+  // optional int32 num_return_hits = 6;
+  inline bool has_num_return_hits() const;
+  inline void clear_num_return_hits();
+  static const int kNumReturnHitsFieldNumber = 6;
+  inline ::google::protobuf::int32 num_return_hits() const;
+  inline void set_num_return_hits(::google::protobuf::int32 value);
+
+  // @@protoc_insertion_point(class_scope:CCSUsrMsg_RoundImpactScoreData.RisEvent.Damage)
+ private:
+  inline void set_has_target_entindex();
+  inline void clear_has_target_entindex();
+  inline void set_has_target_xuid();
+  inline void clear_has_target_xuid();
+  inline void set_has_health_removed();
+  inline void clear_has_health_removed();
+  inline void set_has_num_hits();
+  inline void clear_has_num_hits();
+  inline void set_has_return_health_removed();
+  inline void clear_has_return_health_removed();
+  inline void set_has_num_return_hits();
+  inline void clear_has_num_return_hits();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::google::protobuf::uint64 target_xuid_;
+  ::google::protobuf::int32 target_entindex_;
+  ::google::protobuf::int32 health_removed_;
+  ::google::protobuf::int32 num_hits_;
+  ::google::protobuf::int32 return_health_removed_;
+  ::google::protobuf::int32 num_return_hits_;
+
+  mutable int _cached_size_;
+  ::google::protobuf::uint32 _has_bits_[(6 + 31) / 32];
+
+  friend void  protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_AssignDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto();
+
+  void InitAsDefaultInstance();
+  static CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage* default_instance_;
+};
+// -------------------------------------------------------------------
+
+class CCSUsrMsg_RoundImpactScoreData_RisEvent : public ::google::protobuf::Message {
+ public:
+  CCSUsrMsg_RoundImpactScoreData_RisEvent();
+  virtual ~CCSUsrMsg_RoundImpactScoreData_RisEvent();
+
+  CCSUsrMsg_RoundImpactScoreData_RisEvent(const CCSUsrMsg_RoundImpactScoreData_RisEvent& from);
+
+  inline CCSUsrMsg_RoundImpactScoreData_RisEvent& operator=(const CCSUsrMsg_RoundImpactScoreData_RisEvent& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const CCSUsrMsg_RoundImpactScoreData_RisEvent& default_instance();
+
+  void Swap(CCSUsrMsg_RoundImpactScoreData_RisEvent* other);
+
+  // implements Message ----------------------------------------------
+
+  CCSUsrMsg_RoundImpactScoreData_RisEvent* New() const;
+  void CopyFrom(const ::google::protobuf::Message& from);
+  void MergeFrom(const ::google::protobuf::Message& from);
+  void CopyFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent& from);
+  void MergeFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent& from);
+  void Clear();
+  bool IsInitialized() const;
+
+  int ByteSize() const;
+  bool MergePartialFromCodedStream(
+      ::google::protobuf::io::CodedInputStream* input);
+  void SerializeWithCachedSizes(
+      ::google::protobuf::io::CodedOutputStream* output) const;
+  ::google::protobuf::uint8* SerializeWithCachedSizesToArray(::google::protobuf::uint8* output) const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  typedef CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim Victim;
+  typedef CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective Objective;
+  typedef CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage Damage;
+
+  // accessors -------------------------------------------------------
+
+  // optional float timestamp = 1;
+  inline bool has_timestamp() const;
+  inline void clear_timestamp();
+  static const int kTimestampFieldNumber = 1;
+  inline float timestamp() const;
+  inline void set_timestamp(float value);
+
+  // optional int32 terrorist_odds = 2;
+  inline bool has_terrorist_odds() const;
+  inline void clear_terrorist_odds();
+  static const int kTerroristOddsFieldNumber = 2;
+  inline ::google::protobuf::int32 terrorist_odds() const;
+  inline void set_terrorist_odds(::google::protobuf::int32 value);
+
+  // optional int32 ct_alive = 3;
+  inline bool has_ct_alive() const;
+  inline void clear_ct_alive();
+  static const int kCtAliveFieldNumber = 3;
+  inline ::google::protobuf::int32 ct_alive() const;
+  inline void set_ct_alive(::google::protobuf::int32 value);
+
+  // optional int32 t_alive = 4;
+  inline bool has_t_alive() const;
+  inline void clear_t_alive();
+  static const int kTAliveFieldNumber = 4;
+  inline ::google::protobuf::int32 t_alive() const;
+  inline void set_t_alive(::google::protobuf::int32 value);
+
+  // optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Victim victim_data = 5;
+  inline bool has_victim_data() const;
+  inline void clear_victim_data();
+  static const int kVictimDataFieldNumber = 5;
+  inline const ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& victim_data() const;
+  inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* mutable_victim_data();
+  inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* release_victim_data();
+  inline void set_allocated_victim_data(::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* victim_data);
+
+  // optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Objective objective_data = 6;
+  inline bool has_objective_data() const;
+  inline void clear_objective_data();
+  static const int kObjectiveDataFieldNumber = 6;
+  inline const ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& objective_data() const;
+  inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* mutable_objective_data();
+  inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* release_objective_data();
+  inline void set_allocated_objective_data(::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* objective_data);
+
+  // repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent.Damage all_damage_data = 7;
+  inline int all_damage_data_size() const;
+  inline void clear_all_damage_data();
+  static const int kAllDamageDataFieldNumber = 7;
+  inline const ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& all_damage_data(int index) const;
+  inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage* mutable_all_damage_data(int index);
+  inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage* add_all_damage_data();
+  inline const ::google::protobuf::RepeatedPtrField< ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage >&
+      all_damage_data() const;
+  inline ::google::protobuf::RepeatedPtrField< ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage >*
+      mutable_all_damage_data();
+
+  // @@protoc_insertion_point(class_scope:CCSUsrMsg_RoundImpactScoreData.RisEvent)
+ private:
+  inline void set_has_timestamp();
+  inline void clear_has_timestamp();
+  inline void set_has_terrorist_odds();
+  inline void clear_has_terrorist_odds();
+  inline void set_has_ct_alive();
+  inline void clear_has_ct_alive();
+  inline void set_has_t_alive();
+  inline void clear_has_t_alive();
+  inline void set_has_victim_data();
+  inline void clear_has_victim_data();
+  inline void set_has_objective_data();
+  inline void clear_has_objective_data();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  float timestamp_;
+  ::google::protobuf::int32 terrorist_odds_;
+  ::google::protobuf::int32 ct_alive_;
+  ::google::protobuf::int32 t_alive_;
+  ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* victim_data_;
+  ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* objective_data_;
+  ::google::protobuf::RepeatedPtrField< ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage > all_damage_data_;
+
+  mutable int _cached_size_;
+  ::google::protobuf::uint32 _has_bits_[(7 + 31) / 32];
+
+  friend void  protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_AssignDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto();
+
+  void InitAsDefaultInstance();
+  static CCSUsrMsg_RoundImpactScoreData_RisEvent* default_instance_;
+};
+// -------------------------------------------------------------------
+
+class CCSUsrMsg_RoundImpactScoreData_InitialConditions : public ::google::protobuf::Message {
+ public:
+  CCSUsrMsg_RoundImpactScoreData_InitialConditions();
+  virtual ~CCSUsrMsg_RoundImpactScoreData_InitialConditions();
+
+  CCSUsrMsg_RoundImpactScoreData_InitialConditions(const CCSUsrMsg_RoundImpactScoreData_InitialConditions& from);
+
+  inline CCSUsrMsg_RoundImpactScoreData_InitialConditions& operator=(const CCSUsrMsg_RoundImpactScoreData_InitialConditions& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const CCSUsrMsg_RoundImpactScoreData_InitialConditions& default_instance();
+
+  void Swap(CCSUsrMsg_RoundImpactScoreData_InitialConditions* other);
+
+  // implements Message ----------------------------------------------
+
+  CCSUsrMsg_RoundImpactScoreData_InitialConditions* New() const;
+  void CopyFrom(const ::google::protobuf::Message& from);
+  void MergeFrom(const ::google::protobuf::Message& from);
+  void CopyFrom(const CCSUsrMsg_RoundImpactScoreData_InitialConditions& from);
+  void MergeFrom(const CCSUsrMsg_RoundImpactScoreData_InitialConditions& from);
+  void Clear();
+  bool IsInitialized() const;
+
+  int ByteSize() const;
+  bool MergePartialFromCodedStream(
+      ::google::protobuf::io::CodedInputStream* input);
+  void SerializeWithCachedSizes(
+      ::google::protobuf::io::CodedOutputStream* output) const;
+  ::google::protobuf::uint8* SerializeWithCachedSizesToArray(::google::protobuf::uint8* output) const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  // optional int32 ct_equip_value = 1;
+  inline bool has_ct_equip_value() const;
+  inline void clear_ct_equip_value();
+  static const int kCtEquipValueFieldNumber = 1;
+  inline ::google::protobuf::int32 ct_equip_value() const;
+  inline void set_ct_equip_value(::google::protobuf::int32 value);
+
+  // optional int32 t_equip_value = 2;
+  inline bool has_t_equip_value() const;
+  inline void clear_t_equip_value();
+  static const int kTEquipValueFieldNumber = 2;
+  inline ::google::protobuf::int32 t_equip_value() const;
+  inline void set_t_equip_value(::google::protobuf::int32 value);
+
+  // optional int32 terrorist_odds = 3;
+  inline bool has_terrorist_odds() const;
+  inline void clear_terrorist_odds();
+  static const int kTerroristOddsFieldNumber = 3;
+  inline ::google::protobuf::int32 terrorist_odds() const;
+  inline void set_terrorist_odds(::google::protobuf::int32 value);
+
+  // @@protoc_insertion_point(class_scope:CCSUsrMsg_RoundImpactScoreData.InitialConditions)
+ private:
+  inline void set_has_ct_equip_value();
+  inline void clear_has_ct_equip_value();
+  inline void set_has_t_equip_value();
+  inline void clear_has_t_equip_value();
+  inline void set_has_terrorist_odds();
+  inline void clear_has_terrorist_odds();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::google::protobuf::int32 ct_equip_value_;
+  ::google::protobuf::int32 t_equip_value_;
+  ::google::protobuf::int32 terrorist_odds_;
+
+  mutable int _cached_size_;
+  ::google::protobuf::uint32 _has_bits_[(3 + 31) / 32];
+
+  friend void  protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_AssignDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto();
+
+  void InitAsDefaultInstance();
+  static CCSUsrMsg_RoundImpactScoreData_InitialConditions* default_instance_;
+};
+// -------------------------------------------------------------------
+
+class CCSUsrMsg_RoundImpactScoreData : public ::google::protobuf::Message {
+ public:
+  CCSUsrMsg_RoundImpactScoreData();
+  virtual ~CCSUsrMsg_RoundImpactScoreData();
+
+  CCSUsrMsg_RoundImpactScoreData(const CCSUsrMsg_RoundImpactScoreData& from);
+
+  inline CCSUsrMsg_RoundImpactScoreData& operator=(const CCSUsrMsg_RoundImpactScoreData& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const CCSUsrMsg_RoundImpactScoreData& default_instance();
+
+  void Swap(CCSUsrMsg_RoundImpactScoreData* other);
+
+  // implements Message ----------------------------------------------
+
+  CCSUsrMsg_RoundImpactScoreData* New() const;
+  void CopyFrom(const ::google::protobuf::Message& from);
+  void MergeFrom(const ::google::protobuf::Message& from);
+  void CopyFrom(const CCSUsrMsg_RoundImpactScoreData& from);
+  void MergeFrom(const CCSUsrMsg_RoundImpactScoreData& from);
+  void Clear();
+  bool IsInitialized() const;
+
+  int ByteSize() const;
+  bool MergePartialFromCodedStream(
+      ::google::protobuf::io::CodedInputStream* input);
+  void SerializeWithCachedSizes(
+      ::google::protobuf::io::CodedOutputStream* output) const;
+  ::google::protobuf::uint8* SerializeWithCachedSizesToArray(::google::protobuf::uint8* output) const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  typedef CCSUsrMsg_RoundImpactScoreData_RisEvent RisEvent;
+  typedef CCSUsrMsg_RoundImpactScoreData_InitialConditions InitialConditions;
+
+  // accessors -------------------------------------------------------
+
+  // optional .CCSUsrMsg_RoundImpactScoreData.InitialConditions init_conditions = 1;
+  inline bool has_init_conditions() const;
+  inline void clear_init_conditions();
+  static const int kInitConditionsFieldNumber = 1;
+  inline const ::CCSUsrMsg_RoundImpactScoreData_InitialConditions& init_conditions() const;
+  inline ::CCSUsrMsg_RoundImpactScoreData_InitialConditions* mutable_init_conditions();
+  inline ::CCSUsrMsg_RoundImpactScoreData_InitialConditions* release_init_conditions();
+  inline void set_allocated_init_conditions(::CCSUsrMsg_RoundImpactScoreData_InitialConditions* init_conditions);
+
+  // repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent all_ris_event_data = 2;
+  inline int all_ris_event_data_size() const;
+  inline void clear_all_ris_event_data();
+  static const int kAllRisEventDataFieldNumber = 2;
+  inline const ::CCSUsrMsg_RoundImpactScoreData_RisEvent& all_ris_event_data(int index) const;
+  inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent* mutable_all_ris_event_data(int index);
+  inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent* add_all_ris_event_data();
+  inline const ::google::protobuf::RepeatedPtrField< ::CCSUsrMsg_RoundImpactScoreData_RisEvent >&
+      all_ris_event_data() const;
+  inline ::google::protobuf::RepeatedPtrField< ::CCSUsrMsg_RoundImpactScoreData_RisEvent >*
+      mutable_all_ris_event_data();
+
+  // @@protoc_insertion_point(class_scope:CCSUsrMsg_RoundImpactScoreData)
+ private:
+  inline void set_has_init_conditions();
+  inline void clear_has_init_conditions();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::CCSUsrMsg_RoundImpactScoreData_InitialConditions* init_conditions_;
+  ::google::protobuf::RepeatedPtrField< ::CCSUsrMsg_RoundImpactScoreData_RisEvent > all_ris_event_data_;
+
+  mutable int _cached_size_;
+  ::google::protobuf::uint32 _has_bits_[(2 + 31) / 32];
+
+  friend void  protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_AssignDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto();
+
+  void InitAsDefaultInstance();
+  static CCSUsrMsg_RoundImpactScoreData* default_instance_;
+};
+// -------------------------------------------------------------------
+
+class CCSUsrMsg_CurrentRoundOdds : public ::google::protobuf::Message {
+ public:
+  CCSUsrMsg_CurrentRoundOdds();
+  virtual ~CCSUsrMsg_CurrentRoundOdds();
+
+  CCSUsrMsg_CurrentRoundOdds(const CCSUsrMsg_CurrentRoundOdds& from);
+
+  inline CCSUsrMsg_CurrentRoundOdds& operator=(const CCSUsrMsg_CurrentRoundOdds& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const CCSUsrMsg_CurrentRoundOdds& default_instance();
+
+  void Swap(CCSUsrMsg_CurrentRoundOdds* other);
+
+  // implements Message ----------------------------------------------
+
+  CCSUsrMsg_CurrentRoundOdds* New() const;
+  void CopyFrom(const ::google::protobuf::Message& from);
+  void MergeFrom(const ::google::protobuf::Message& from);
+  void CopyFrom(const CCSUsrMsg_CurrentRoundOdds& from);
+  void MergeFrom(const CCSUsrMsg_CurrentRoundOdds& from);
+  void Clear();
+  bool IsInitialized() const;
+
+  int ByteSize() const;
+  bool MergePartialFromCodedStream(
+      ::google::protobuf::io::CodedInputStream* input);
+  void SerializeWithCachedSizes(
+      ::google::protobuf::io::CodedOutputStream* output) const;
+  ::google::protobuf::uint8* SerializeWithCachedSizesToArray(::google::protobuf::uint8* output) const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  // optional int32 odds = 1;
+  inline bool has_odds() const;
+  inline void clear_odds();
+  static const int kOddsFieldNumber = 1;
+  inline ::google::protobuf::int32 odds() const;
+  inline void set_odds(::google::protobuf::int32 value);
+
+  // @@protoc_insertion_point(class_scope:CCSUsrMsg_CurrentRoundOdds)
+ private:
+  inline void set_has_odds();
+  inline void clear_has_odds();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::google::protobuf::int32 odds_;
+
+  mutable int _cached_size_;
+  ::google::protobuf::uint32 _has_bits_[(1 + 31) / 32];
+
+  friend void  protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_AssignDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto();
+
+  void InitAsDefaultInstance();
+  static CCSUsrMsg_CurrentRoundOdds* default_instance_;
+};
+// -------------------------------------------------------------------
+
+class CCSUsrMsg_DeepStats : public ::google::protobuf::Message {
+ public:
+  CCSUsrMsg_DeepStats();
+  virtual ~CCSUsrMsg_DeepStats();
+
+  CCSUsrMsg_DeepStats(const CCSUsrMsg_DeepStats& from);
+
+  inline CCSUsrMsg_DeepStats& operator=(const CCSUsrMsg_DeepStats& from) {
+    CopyFrom(from);
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const {
+    return _unknown_fields_;
+  }
+
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields() {
+    return &_unknown_fields_;
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor();
+  static const CCSUsrMsg_DeepStats& default_instance();
+
+  void Swap(CCSUsrMsg_DeepStats* other);
+
+  // implements Message ----------------------------------------------
+
+  CCSUsrMsg_DeepStats* New() const;
+  void CopyFrom(const ::google::protobuf::Message& from);
+  void MergeFrom(const ::google::protobuf::Message& from);
+  void CopyFrom(const CCSUsrMsg_DeepStats& from);
+  void MergeFrom(const CCSUsrMsg_DeepStats& from);
+  void Clear();
+  bool IsInitialized() const;
+
+  int ByteSize() const;
+  bool MergePartialFromCodedStream(
+      ::google::protobuf::io::CodedInputStream* input);
+  void SerializeWithCachedSizes(
+      ::google::protobuf::io::CodedOutputStream* output) const;
+  ::google::protobuf::uint8* SerializeWithCachedSizesToArray(::google::protobuf::uint8* output) const;
+  int GetCachedSize() const { return _cached_size_; }
+  private:
+  void SharedCtor();
+  void SharedDtor();
+  void SetCachedSize(int size) const;
+  public:
+
+  ::google::protobuf::Metadata GetMetadata() const;
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  // optional .CMsgGCCStrike15_ClientDeepStats stats = 1;
+  inline bool has_stats() const;
+  inline void clear_stats();
+  static const int kStatsFieldNumber = 1;
+  inline const ::CMsgGCCStrike15_ClientDeepStats& stats() const;
+  inline ::CMsgGCCStrike15_ClientDeepStats* mutable_stats();
+  inline ::CMsgGCCStrike15_ClientDeepStats* release_stats();
+  inline void set_allocated_stats(::CMsgGCCStrike15_ClientDeepStats* stats);
+
+  // @@protoc_insertion_point(class_scope:CCSUsrMsg_DeepStats)
+ private:
+  inline void set_has_stats();
+  inline void clear_has_stats();
+
+  ::google::protobuf::UnknownFieldSet _unknown_fields_;
+
+  ::CMsgGCCStrike15_ClientDeepStats* stats_;
+
+  mutable int _cached_size_;
+  ::google::protobuf::uint32 _has_bits_[(1 + 31) / 32];
+
+  friend void  protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_AssignDesc_cstrike15_5fusermessages_2eproto();
+  friend void protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto();
+
+  void InitAsDefaultInstance();
+  static CCSUsrMsg_DeepStats* default_instance_;
+};
 // ===================================================================
 
 
@@ -15121,6 +16289,1008 @@ inline void CCSUsrMsg_ServerRankRevealAll::set_allocated_reservation(::CMsgGCCSt
     set_has_reservation();
   } else {
     clear_has_reservation();
+  }
+}
+
+// -------------------------------------------------------------------
+
+// CCSUsrMsg_RetakeUpdatePlayerCardList
+
+// optional bool defuse_kit = 1;
+inline bool CCSUsrMsg_RetakeUpdatePlayerCardList::has_defuse_kit() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_has_defuse_kit() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_has_defuse_kit() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_defuse_kit() {
+  defuse_kit_ = false;
+  clear_has_defuse_kit();
+}
+inline bool CCSUsrMsg_RetakeUpdatePlayerCardList::defuse_kit() const {
+  return defuse_kit_;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_defuse_kit(bool value) {
+  set_has_defuse_kit();
+  defuse_kit_ = value;
+}
+
+// repeated int32 round_idx = 2;
+inline int CCSUsrMsg_RetakeUpdatePlayerCardList::round_idx_size() const {
+  return round_idx_.size();
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_round_idx() {
+  round_idx_.Clear();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardList::round_idx(int index) const {
+  return round_idx_.Get(index);
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_round_idx(int index, ::google::protobuf::int32 value) {
+  round_idx_.Set(index, value);
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::add_round_idx(::google::protobuf::int32 value) {
+  round_idx_.Add(value);
+}
+inline const ::google::protobuf::RepeatedField< ::google::protobuf::int32 >&
+CCSUsrMsg_RetakeUpdatePlayerCardList::round_idx() const {
+  return round_idx_;
+}
+inline ::google::protobuf::RepeatedField< ::google::protobuf::int32 >*
+CCSUsrMsg_RetakeUpdatePlayerCardList::mutable_round_idx() {
+  return &round_idx_;
+}
+
+// repeated int32 loadout_idx = 3;
+inline int CCSUsrMsg_RetakeUpdatePlayerCardList::loadout_idx_size() const {
+  return loadout_idx_.size();
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_loadout_idx() {
+  loadout_idx_.Clear();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardList::loadout_idx(int index) const {
+  return loadout_idx_.Get(index);
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_loadout_idx(int index, ::google::protobuf::int32 value) {
+  loadout_idx_.Set(index, value);
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::add_loadout_idx(::google::protobuf::int32 value) {
+  loadout_idx_.Add(value);
+}
+inline const ::google::protobuf::RepeatedField< ::google::protobuf::int32 >&
+CCSUsrMsg_RetakeUpdatePlayerCardList::loadout_idx() const {
+  return loadout_idx_;
+}
+inline ::google::protobuf::RepeatedField< ::google::protobuf::int32 >*
+CCSUsrMsg_RetakeUpdatePlayerCardList::mutable_loadout_idx() {
+  return &loadout_idx_;
+}
+
+// repeated int32 card_idx = 4;
+inline int CCSUsrMsg_RetakeUpdatePlayerCardList::card_idx_size() const {
+  return card_idx_.size();
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_card_idx() {
+  card_idx_.Clear();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardList::card_idx(int index) const {
+  return card_idx_.Get(index);
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_card_idx(int index, ::google::protobuf::int32 value) {
+  card_idx_.Set(index, value);
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::add_card_idx(::google::protobuf::int32 value) {
+  card_idx_.Add(value);
+}
+inline const ::google::protobuf::RepeatedField< ::google::protobuf::int32 >&
+CCSUsrMsg_RetakeUpdatePlayerCardList::card_idx() const {
+  return card_idx_;
+}
+inline ::google::protobuf::RepeatedField< ::google::protobuf::int32 >*
+CCSUsrMsg_RetakeUpdatePlayerCardList::mutable_card_idx() {
+  return &card_idx_;
+}
+
+// repeated int32 type_idx = 5;
+inline int CCSUsrMsg_RetakeUpdatePlayerCardList::type_idx_size() const {
+  return type_idx_.size();
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_type_idx() {
+  type_idx_.Clear();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardList::type_idx(int index) const {
+  return type_idx_.Get(index);
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_type_idx(int index, ::google::protobuf::int32 value) {
+  type_idx_.Set(index, value);
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::add_type_idx(::google::protobuf::int32 value) {
+  type_idx_.Add(value);
+}
+inline const ::google::protobuf::RepeatedField< ::google::protobuf::int32 >&
+CCSUsrMsg_RetakeUpdatePlayerCardList::type_idx() const {
+  return type_idx_;
+}
+inline ::google::protobuf::RepeatedField< ::google::protobuf::int32 >*
+CCSUsrMsg_RetakeUpdatePlayerCardList::mutable_type_idx() {
+  return &type_idx_;
+}
+
+// optional int32 mvp_boost_round_idx = 6;
+inline bool CCSUsrMsg_RetakeUpdatePlayerCardList::has_mvp_boost_round_idx() const {
+  return (_has_bits_[0] & 0x00000020u) != 0;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_has_mvp_boost_round_idx() {
+  _has_bits_[0] |= 0x00000020u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_has_mvp_boost_round_idx() {
+  _has_bits_[0] &= ~0x00000020u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_mvp_boost_round_idx() {
+  mvp_boost_round_idx_ = 0;
+  clear_has_mvp_boost_round_idx();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardList::mvp_boost_round_idx() const {
+  return mvp_boost_round_idx_;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_mvp_boost_round_idx(::google::protobuf::int32 value) {
+  set_has_mvp_boost_round_idx();
+  mvp_boost_round_idx_ = value;
+}
+
+// optional int32 mvp_boost_loadout_idx = 7;
+inline bool CCSUsrMsg_RetakeUpdatePlayerCardList::has_mvp_boost_loadout_idx() const {
+  return (_has_bits_[0] & 0x00000040u) != 0;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_has_mvp_boost_loadout_idx() {
+  _has_bits_[0] |= 0x00000040u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_has_mvp_boost_loadout_idx() {
+  _has_bits_[0] &= ~0x00000040u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_mvp_boost_loadout_idx() {
+  mvp_boost_loadout_idx_ = 0;
+  clear_has_mvp_boost_loadout_idx();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardList::mvp_boost_loadout_idx() const {
+  return mvp_boost_loadout_idx_;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_mvp_boost_loadout_idx(::google::protobuf::int32 value) {
+  set_has_mvp_boost_loadout_idx();
+  mvp_boost_loadout_idx_ = value;
+}
+
+// optional int32 mvp_boost_card_idx = 8;
+inline bool CCSUsrMsg_RetakeUpdatePlayerCardList::has_mvp_boost_card_idx() const {
+  return (_has_bits_[0] & 0x00000080u) != 0;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_has_mvp_boost_card_idx() {
+  _has_bits_[0] |= 0x00000080u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_has_mvp_boost_card_idx() {
+  _has_bits_[0] &= ~0x00000080u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_mvp_boost_card_idx() {
+  mvp_boost_card_idx_ = 0;
+  clear_has_mvp_boost_card_idx();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardList::mvp_boost_card_idx() const {
+  return mvp_boost_card_idx_;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_mvp_boost_card_idx(::google::protobuf::int32 value) {
+  set_has_mvp_boost_card_idx();
+  mvp_boost_card_idx_ = value;
+}
+
+// optional int32 mvp_boost_extra_utility = 9;
+inline bool CCSUsrMsg_RetakeUpdatePlayerCardList::has_mvp_boost_extra_utility() const {
+  return (_has_bits_[0] & 0x00000100u) != 0;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_has_mvp_boost_extra_utility() {
+  _has_bits_[0] |= 0x00000100u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_has_mvp_boost_extra_utility() {
+  _has_bits_[0] &= ~0x00000100u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::clear_mvp_boost_extra_utility() {
+  mvp_boost_extra_utility_ = 0;
+  clear_has_mvp_boost_extra_utility();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardList::mvp_boost_extra_utility() const {
+  return mvp_boost_extra_utility_;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardList::set_mvp_boost_extra_utility(::google::protobuf::int32 value) {
+  set_has_mvp_boost_extra_utility();
+  mvp_boost_extra_utility_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// CCSUsrMsg_RetakeUpdatePlayerCardSelection
+
+// optional int32 round_idx = 1;
+inline bool CCSUsrMsg_RetakeUpdatePlayerCardSelection::has_round_idx() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::set_has_round_idx() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::clear_has_round_idx() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::clear_round_idx() {
+  round_idx_ = 0;
+  clear_has_round_idx();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardSelection::round_idx() const {
+  return round_idx_;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::set_round_idx(::google::protobuf::int32 value) {
+  set_has_round_idx();
+  round_idx_ = value;
+}
+
+// optional int32 loadout_idx = 2;
+inline bool CCSUsrMsg_RetakeUpdatePlayerCardSelection::has_loadout_idx() const {
+  return (_has_bits_[0] & 0x00000002u) != 0;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::set_has_loadout_idx() {
+  _has_bits_[0] |= 0x00000002u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::clear_has_loadout_idx() {
+  _has_bits_[0] &= ~0x00000002u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::clear_loadout_idx() {
+  loadout_idx_ = 0;
+  clear_has_loadout_idx();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardSelection::loadout_idx() const {
+  return loadout_idx_;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::set_loadout_idx(::google::protobuf::int32 value) {
+  set_has_loadout_idx();
+  loadout_idx_ = value;
+}
+
+// optional int32 card_idx = 3;
+inline bool CCSUsrMsg_RetakeUpdatePlayerCardSelection::has_card_idx() const {
+  return (_has_bits_[0] & 0x00000004u) != 0;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::set_has_card_idx() {
+  _has_bits_[0] |= 0x00000004u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::clear_has_card_idx() {
+  _has_bits_[0] &= ~0x00000004u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::clear_card_idx() {
+  card_idx_ = 0;
+  clear_has_card_idx();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardSelection::card_idx() const {
+  return card_idx_;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::set_card_idx(::google::protobuf::int32 value) {
+  set_has_card_idx();
+  card_idx_ = value;
+}
+
+// optional int32 type_idx = 4;
+inline bool CCSUsrMsg_RetakeUpdatePlayerCardSelection::has_type_idx() const {
+  return (_has_bits_[0] & 0x00000008u) != 0;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::set_has_type_idx() {
+  _has_bits_[0] |= 0x00000008u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::clear_has_type_idx() {
+  _has_bits_[0] &= ~0x00000008u;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::clear_type_idx() {
+  type_idx_ = 0;
+  clear_has_type_idx();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RetakeUpdatePlayerCardSelection::type_idx() const {
+  return type_idx_;
+}
+inline void CCSUsrMsg_RetakeUpdatePlayerCardSelection::set_type_idx(::google::protobuf::int32 value) {
+  set_has_type_idx();
+  type_idx_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim
+
+// optional int32 team_number = 1;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::has_team_number() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_has_team_number() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_has_team_number() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_team_number() {
+  team_number_ = 0;
+  clear_has_team_number();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::team_number() const {
+  return team_number_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_team_number(::google::protobuf::int32 value) {
+  set_has_team_number();
+  team_number_ = value;
+}
+
+// optional int32 entindex = 2;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::has_entindex() const {
+  return (_has_bits_[0] & 0x00000002u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_has_entindex() {
+  _has_bits_[0] |= 0x00000002u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_has_entindex() {
+  _has_bits_[0] &= ~0x00000002u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_entindex() {
+  entindex_ = 0;
+  clear_has_entindex();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::entindex() const {
+  return entindex_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_entindex(::google::protobuf::int32 value) {
+  set_has_entindex();
+  entindex_ = value;
+}
+
+// optional uint64 xuid = 3;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::has_xuid() const {
+  return (_has_bits_[0] & 0x00000004u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_has_xuid() {
+  _has_bits_[0] |= 0x00000004u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_has_xuid() {
+  _has_bits_[0] &= ~0x00000004u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_xuid() {
+  xuid_ = GOOGLE_ULONGLONG(0);
+  clear_has_xuid();
+}
+inline ::google::protobuf::uint64 CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::xuid() const {
+  return xuid_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_xuid(::google::protobuf::uint64 value) {
+  set_has_xuid();
+  xuid_ = value;
+}
+
+// optional int32 color = 4;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::has_color() const {
+  return (_has_bits_[0] & 0x00000008u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_has_color() {
+  _has_bits_[0] |= 0x00000008u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_has_color() {
+  _has_bits_[0] &= ~0x00000008u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_color() {
+  color_ = 0;
+  clear_has_color();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::color() const {
+  return color_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_color(::google::protobuf::int32 value) {
+  set_has_color();
+  color_ = value;
+}
+
+// optional bool is_bot = 5;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::has_is_bot() const {
+  return (_has_bits_[0] & 0x00000010u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_has_is_bot() {
+  _has_bits_[0] |= 0x00000010u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_has_is_bot() {
+  _has_bits_[0] &= ~0x00000010u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_is_bot() {
+  is_bot_ = false;
+  clear_has_is_bot();
+}
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::is_bot() const {
+  return is_bot_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_is_bot(bool value) {
+  set_has_is_bot();
+  is_bot_ = value;
+}
+
+// optional bool is_dead = 6;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::has_is_dead() const {
+  return (_has_bits_[0] & 0x00000020u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_has_is_dead() {
+  _has_bits_[0] |= 0x00000020u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_has_is_dead() {
+  _has_bits_[0] &= ~0x00000020u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::clear_is_dead() {
+  is_dead_ = false;
+  clear_has_is_dead();
+}
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::is_dead() const {
+  return is_dead_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::set_is_dead(bool value) {
+  set_has_is_dead();
+  is_dead_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective
+
+// optional int32 type = 1;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::has_type() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::set_has_type() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::clear_has_type() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::clear_type() {
+  type_ = 0;
+  clear_has_type();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::type() const {
+  return type_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::set_type(::google::protobuf::int32 value) {
+  set_has_type();
+  type_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage
+
+// optional int32 target_entindex = 1;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::has_target_entindex() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_has_target_entindex() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_has_target_entindex() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_target_entindex() {
+  target_entindex_ = 0;
+  clear_has_target_entindex();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::target_entindex() const {
+  return target_entindex_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_target_entindex(::google::protobuf::int32 value) {
+  set_has_target_entindex();
+  target_entindex_ = value;
+}
+
+// optional uint64 target_xuid = 2;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::has_target_xuid() const {
+  return (_has_bits_[0] & 0x00000002u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_has_target_xuid() {
+  _has_bits_[0] |= 0x00000002u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_has_target_xuid() {
+  _has_bits_[0] &= ~0x00000002u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_target_xuid() {
+  target_xuid_ = GOOGLE_ULONGLONG(0);
+  clear_has_target_xuid();
+}
+inline ::google::protobuf::uint64 CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::target_xuid() const {
+  return target_xuid_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_target_xuid(::google::protobuf::uint64 value) {
+  set_has_target_xuid();
+  target_xuid_ = value;
+}
+
+// optional int32 health_removed = 3;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::has_health_removed() const {
+  return (_has_bits_[0] & 0x00000004u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_has_health_removed() {
+  _has_bits_[0] |= 0x00000004u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_has_health_removed() {
+  _has_bits_[0] &= ~0x00000004u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_health_removed() {
+  health_removed_ = 0;
+  clear_has_health_removed();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::health_removed() const {
+  return health_removed_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_health_removed(::google::protobuf::int32 value) {
+  set_has_health_removed();
+  health_removed_ = value;
+}
+
+// optional int32 num_hits = 4;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::has_num_hits() const {
+  return (_has_bits_[0] & 0x00000008u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_has_num_hits() {
+  _has_bits_[0] |= 0x00000008u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_has_num_hits() {
+  _has_bits_[0] &= ~0x00000008u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_num_hits() {
+  num_hits_ = 0;
+  clear_has_num_hits();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::num_hits() const {
+  return num_hits_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_num_hits(::google::protobuf::int32 value) {
+  set_has_num_hits();
+  num_hits_ = value;
+}
+
+// optional int32 return_health_removed = 5;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::has_return_health_removed() const {
+  return (_has_bits_[0] & 0x00000010u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_has_return_health_removed() {
+  _has_bits_[0] |= 0x00000010u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_has_return_health_removed() {
+  _has_bits_[0] &= ~0x00000010u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_return_health_removed() {
+  return_health_removed_ = 0;
+  clear_has_return_health_removed();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::return_health_removed() const {
+  return return_health_removed_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_return_health_removed(::google::protobuf::int32 value) {
+  set_has_return_health_removed();
+  return_health_removed_ = value;
+}
+
+// optional int32 num_return_hits = 6;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::has_num_return_hits() const {
+  return (_has_bits_[0] & 0x00000020u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_has_num_return_hits() {
+  _has_bits_[0] |= 0x00000020u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_has_num_return_hits() {
+  _has_bits_[0] &= ~0x00000020u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::clear_num_return_hits() {
+  num_return_hits_ = 0;
+  clear_has_num_return_hits();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::num_return_hits() const {
+  return num_return_hits_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::set_num_return_hits(::google::protobuf::int32 value) {
+  set_has_num_return_hits();
+  num_return_hits_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// CCSUsrMsg_RoundImpactScoreData_RisEvent
+
+// optional float timestamp = 1;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent::has_timestamp() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_has_timestamp() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_has_timestamp() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_timestamp() {
+  timestamp_ = 0;
+  clear_has_timestamp();
+}
+inline float CCSUsrMsg_RoundImpactScoreData_RisEvent::timestamp() const {
+  return timestamp_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_timestamp(float value) {
+  set_has_timestamp();
+  timestamp_ = value;
+}
+
+// optional int32 terrorist_odds = 2;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent::has_terrorist_odds() const {
+  return (_has_bits_[0] & 0x00000002u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_has_terrorist_odds() {
+  _has_bits_[0] |= 0x00000002u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_has_terrorist_odds() {
+  _has_bits_[0] &= ~0x00000002u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_terrorist_odds() {
+  terrorist_odds_ = 0;
+  clear_has_terrorist_odds();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent::terrorist_odds() const {
+  return terrorist_odds_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_terrorist_odds(::google::protobuf::int32 value) {
+  set_has_terrorist_odds();
+  terrorist_odds_ = value;
+}
+
+// optional int32 ct_alive = 3;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent::has_ct_alive() const {
+  return (_has_bits_[0] & 0x00000004u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_has_ct_alive() {
+  _has_bits_[0] |= 0x00000004u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_has_ct_alive() {
+  _has_bits_[0] &= ~0x00000004u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_ct_alive() {
+  ct_alive_ = 0;
+  clear_has_ct_alive();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent::ct_alive() const {
+  return ct_alive_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_ct_alive(::google::protobuf::int32 value) {
+  set_has_ct_alive();
+  ct_alive_ = value;
+}
+
+// optional int32 t_alive = 4;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent::has_t_alive() const {
+  return (_has_bits_[0] & 0x00000008u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_has_t_alive() {
+  _has_bits_[0] |= 0x00000008u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_has_t_alive() {
+  _has_bits_[0] &= ~0x00000008u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_t_alive() {
+  t_alive_ = 0;
+  clear_has_t_alive();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_RisEvent::t_alive() const {
+  return t_alive_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_t_alive(::google::protobuf::int32 value) {
+  set_has_t_alive();
+  t_alive_ = value;
+}
+
+// optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Victim victim_data = 5;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent::has_victim_data() const {
+  return (_has_bits_[0] & 0x00000010u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_has_victim_data() {
+  _has_bits_[0] |= 0x00000010u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_has_victim_data() {
+  _has_bits_[0] &= ~0x00000010u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_victim_data() {
+  if (victim_data_ != NULL) victim_data_->::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::Clear();
+  clear_has_victim_data();
+}
+inline const ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& CCSUsrMsg_RoundImpactScoreData_RisEvent::victim_data() const {
+  return victim_data_ != NULL ? *victim_data_ : *default_instance_->victim_data_;
+}
+inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* CCSUsrMsg_RoundImpactScoreData_RisEvent::mutable_victim_data() {
+  set_has_victim_data();
+  if (victim_data_ == NULL) victim_data_ = new ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim;
+  return victim_data_;
+}
+inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* CCSUsrMsg_RoundImpactScoreData_RisEvent::release_victim_data() {
+  clear_has_victim_data();
+  ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* temp = victim_data_;
+  victim_data_ = NULL;
+  return temp;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_allocated_victim_data(::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* victim_data) {
+  delete victim_data_;
+  victim_data_ = victim_data;
+  if (victim_data) {
+    set_has_victim_data();
+  } else {
+    clear_has_victim_data();
+  }
+}
+
+// optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Objective objective_data = 6;
+inline bool CCSUsrMsg_RoundImpactScoreData_RisEvent::has_objective_data() const {
+  return (_has_bits_[0] & 0x00000020u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_has_objective_data() {
+  _has_bits_[0] |= 0x00000020u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_has_objective_data() {
+  _has_bits_[0] &= ~0x00000020u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_objective_data() {
+  if (objective_data_ != NULL) objective_data_->::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::Clear();
+  clear_has_objective_data();
+}
+inline const ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& CCSUsrMsg_RoundImpactScoreData_RisEvent::objective_data() const {
+  return objective_data_ != NULL ? *objective_data_ : *default_instance_->objective_data_;
+}
+inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* CCSUsrMsg_RoundImpactScoreData_RisEvent::mutable_objective_data() {
+  set_has_objective_data();
+  if (objective_data_ == NULL) objective_data_ = new ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective;
+  return objective_data_;
+}
+inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* CCSUsrMsg_RoundImpactScoreData_RisEvent::release_objective_data() {
+  clear_has_objective_data();
+  ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* temp = objective_data_;
+  objective_data_ = NULL;
+  return temp;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::set_allocated_objective_data(::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* objective_data) {
+  delete objective_data_;
+  objective_data_ = objective_data;
+  if (objective_data) {
+    set_has_objective_data();
+  } else {
+    clear_has_objective_data();
+  }
+}
+
+// repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent.Damage all_damage_data = 7;
+inline int CCSUsrMsg_RoundImpactScoreData_RisEvent::all_damage_data_size() const {
+  return all_damage_data_.size();
+}
+inline void CCSUsrMsg_RoundImpactScoreData_RisEvent::clear_all_damage_data() {
+  all_damage_data_.Clear();
+}
+inline const ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& CCSUsrMsg_RoundImpactScoreData_RisEvent::all_damage_data(int index) const {
+  return all_damage_data_.Get(index);
+}
+inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage* CCSUsrMsg_RoundImpactScoreData_RisEvent::mutable_all_damage_data(int index) {
+  return all_damage_data_.Mutable(index);
+}
+inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage* CCSUsrMsg_RoundImpactScoreData_RisEvent::add_all_damage_data() {
+  return all_damage_data_.Add();
+}
+inline const ::google::protobuf::RepeatedPtrField< ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage >&
+CCSUsrMsg_RoundImpactScoreData_RisEvent::all_damage_data() const {
+  return all_damage_data_;
+}
+inline ::google::protobuf::RepeatedPtrField< ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage >*
+CCSUsrMsg_RoundImpactScoreData_RisEvent::mutable_all_damage_data() {
+  return &all_damage_data_;
+}
+
+// -------------------------------------------------------------------
+
+// CCSUsrMsg_RoundImpactScoreData_InitialConditions
+
+// optional int32 ct_equip_value = 1;
+inline bool CCSUsrMsg_RoundImpactScoreData_InitialConditions::has_ct_equip_value() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::set_has_ct_equip_value() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::clear_has_ct_equip_value() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::clear_ct_equip_value() {
+  ct_equip_value_ = 0;
+  clear_has_ct_equip_value();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_InitialConditions::ct_equip_value() const {
+  return ct_equip_value_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::set_ct_equip_value(::google::protobuf::int32 value) {
+  set_has_ct_equip_value();
+  ct_equip_value_ = value;
+}
+
+// optional int32 t_equip_value = 2;
+inline bool CCSUsrMsg_RoundImpactScoreData_InitialConditions::has_t_equip_value() const {
+  return (_has_bits_[0] & 0x00000002u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::set_has_t_equip_value() {
+  _has_bits_[0] |= 0x00000002u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::clear_has_t_equip_value() {
+  _has_bits_[0] &= ~0x00000002u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::clear_t_equip_value() {
+  t_equip_value_ = 0;
+  clear_has_t_equip_value();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_InitialConditions::t_equip_value() const {
+  return t_equip_value_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::set_t_equip_value(::google::protobuf::int32 value) {
+  set_has_t_equip_value();
+  t_equip_value_ = value;
+}
+
+// optional int32 terrorist_odds = 3;
+inline bool CCSUsrMsg_RoundImpactScoreData_InitialConditions::has_terrorist_odds() const {
+  return (_has_bits_[0] & 0x00000004u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::set_has_terrorist_odds() {
+  _has_bits_[0] |= 0x00000004u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::clear_has_terrorist_odds() {
+  _has_bits_[0] &= ~0x00000004u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::clear_terrorist_odds() {
+  terrorist_odds_ = 0;
+  clear_has_terrorist_odds();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_RoundImpactScoreData_InitialConditions::terrorist_odds() const {
+  return terrorist_odds_;
+}
+inline void CCSUsrMsg_RoundImpactScoreData_InitialConditions::set_terrorist_odds(::google::protobuf::int32 value) {
+  set_has_terrorist_odds();
+  terrorist_odds_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// CCSUsrMsg_RoundImpactScoreData
+
+// optional .CCSUsrMsg_RoundImpactScoreData.InitialConditions init_conditions = 1;
+inline bool CCSUsrMsg_RoundImpactScoreData::has_init_conditions() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void CCSUsrMsg_RoundImpactScoreData::set_has_init_conditions() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData::clear_has_init_conditions() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void CCSUsrMsg_RoundImpactScoreData::clear_init_conditions() {
+  if (init_conditions_ != NULL) init_conditions_->::CCSUsrMsg_RoundImpactScoreData_InitialConditions::Clear();
+  clear_has_init_conditions();
+}
+inline const ::CCSUsrMsg_RoundImpactScoreData_InitialConditions& CCSUsrMsg_RoundImpactScoreData::init_conditions() const {
+  return init_conditions_ != NULL ? *init_conditions_ : *default_instance_->init_conditions_;
+}
+inline ::CCSUsrMsg_RoundImpactScoreData_InitialConditions* CCSUsrMsg_RoundImpactScoreData::mutable_init_conditions() {
+  set_has_init_conditions();
+  if (init_conditions_ == NULL) init_conditions_ = new ::CCSUsrMsg_RoundImpactScoreData_InitialConditions;
+  return init_conditions_;
+}
+inline ::CCSUsrMsg_RoundImpactScoreData_InitialConditions* CCSUsrMsg_RoundImpactScoreData::release_init_conditions() {
+  clear_has_init_conditions();
+  ::CCSUsrMsg_RoundImpactScoreData_InitialConditions* temp = init_conditions_;
+  init_conditions_ = NULL;
+  return temp;
+}
+inline void CCSUsrMsg_RoundImpactScoreData::set_allocated_init_conditions(::CCSUsrMsg_RoundImpactScoreData_InitialConditions* init_conditions) {
+  delete init_conditions_;
+  init_conditions_ = init_conditions;
+  if (init_conditions) {
+    set_has_init_conditions();
+  } else {
+    clear_has_init_conditions();
+  }
+}
+
+// repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent all_ris_event_data = 2;
+inline int CCSUsrMsg_RoundImpactScoreData::all_ris_event_data_size() const {
+  return all_ris_event_data_.size();
+}
+inline void CCSUsrMsg_RoundImpactScoreData::clear_all_ris_event_data() {
+  all_ris_event_data_.Clear();
+}
+inline const ::CCSUsrMsg_RoundImpactScoreData_RisEvent& CCSUsrMsg_RoundImpactScoreData::all_ris_event_data(int index) const {
+  return all_ris_event_data_.Get(index);
+}
+inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent* CCSUsrMsg_RoundImpactScoreData::mutable_all_ris_event_data(int index) {
+  return all_ris_event_data_.Mutable(index);
+}
+inline ::CCSUsrMsg_RoundImpactScoreData_RisEvent* CCSUsrMsg_RoundImpactScoreData::add_all_ris_event_data() {
+  return all_ris_event_data_.Add();
+}
+inline const ::google::protobuf::RepeatedPtrField< ::CCSUsrMsg_RoundImpactScoreData_RisEvent >&
+CCSUsrMsg_RoundImpactScoreData::all_ris_event_data() const {
+  return all_ris_event_data_;
+}
+inline ::google::protobuf::RepeatedPtrField< ::CCSUsrMsg_RoundImpactScoreData_RisEvent >*
+CCSUsrMsg_RoundImpactScoreData::mutable_all_ris_event_data() {
+  return &all_ris_event_data_;
+}
+
+// -------------------------------------------------------------------
+
+// CCSUsrMsg_CurrentRoundOdds
+
+// optional int32 odds = 1;
+inline bool CCSUsrMsg_CurrentRoundOdds::has_odds() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void CCSUsrMsg_CurrentRoundOdds::set_has_odds() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void CCSUsrMsg_CurrentRoundOdds::clear_has_odds() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void CCSUsrMsg_CurrentRoundOdds::clear_odds() {
+  odds_ = 0;
+  clear_has_odds();
+}
+inline ::google::protobuf::int32 CCSUsrMsg_CurrentRoundOdds::odds() const {
+  return odds_;
+}
+inline void CCSUsrMsg_CurrentRoundOdds::set_odds(::google::protobuf::int32 value) {
+  set_has_odds();
+  odds_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// CCSUsrMsg_DeepStats
+
+// optional .CMsgGCCStrike15_ClientDeepStats stats = 1;
+inline bool CCSUsrMsg_DeepStats::has_stats() const {
+  return (_has_bits_[0] & 0x00000001u) != 0;
+}
+inline void CCSUsrMsg_DeepStats::set_has_stats() {
+  _has_bits_[0] |= 0x00000001u;
+}
+inline void CCSUsrMsg_DeepStats::clear_has_stats() {
+  _has_bits_[0] &= ~0x00000001u;
+}
+inline void CCSUsrMsg_DeepStats::clear_stats() {
+  if (stats_ != NULL) stats_->::CMsgGCCStrike15_ClientDeepStats::Clear();
+  clear_has_stats();
+}
+inline const ::CMsgGCCStrike15_ClientDeepStats& CCSUsrMsg_DeepStats::stats() const {
+  return stats_ != NULL ? *stats_ : *default_instance_->stats_;
+}
+inline ::CMsgGCCStrike15_ClientDeepStats* CCSUsrMsg_DeepStats::mutable_stats() {
+  set_has_stats();
+  if (stats_ == NULL) stats_ = new ::CMsgGCCStrike15_ClientDeepStats;
+  return stats_;
+}
+inline ::CMsgGCCStrike15_ClientDeepStats* CCSUsrMsg_DeepStats::release_stats() {
+  clear_has_stats();
+  ::CMsgGCCStrike15_ClientDeepStats* temp = stats_;
+  stats_ = NULL;
+  return temp;
+}
+inline void CCSUsrMsg_DeepStats::set_allocated_stats(::CMsgGCCStrike15_ClientDeepStats* stats) {
+  delete stats_;
+  stats_ = stats;
+  if (stats) {
+    set_has_stats();
+  } else {
+    clear_has_stats();
   }
 }
 

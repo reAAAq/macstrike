@@ -255,6 +255,36 @@ const ::google::protobuf::internal::GeneratedMessageReflection*
 const ::google::protobuf::Descriptor* CCSUsrMsg_ServerRankRevealAll_descriptor_ = NULL;
 const ::google::protobuf::internal::GeneratedMessageReflection*
   CCSUsrMsg_ServerRankRevealAll_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CCSUsrMsg_RetakeUpdatePlayerCardList_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CCSUsrMsg_RetakeUpdatePlayerCardList_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CCSUsrMsg_RetakeUpdatePlayerCardSelection_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CCSUsrMsg_RetakeUpdatePlayerCardSelection_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CCSUsrMsg_RoundImpactScoreData_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData_RisEvent_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData_InitialConditions_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CCSUsrMsg_RoundImpactScoreData_InitialConditions_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CCSUsrMsg_CurrentRoundOdds_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CCSUsrMsg_CurrentRoundOdds_reflection_ = NULL;
+const ::google::protobuf::Descriptor* CCSUsrMsg_DeepStats_descriptor_ = NULL;
+const ::google::protobuf::internal::GeneratedMessageReflection*
+  CCSUsrMsg_DeepStats_reflection_ = NULL;
 const ::google::protobuf::EnumDescriptor* ECstrike15UserMessages_descriptor_ = NULL;
 const ::google::protobuf::EnumDescriptor* ECSUsrMsg_DisconnectToLobby_Action_descriptor_ = NULL;
 
@@ -1594,6 +1624,186 @@ void protobuf_AssignDesc_cstrike15_5fusermessages_2eproto() {
       ::google::protobuf::DescriptorPool::generated_pool(),
       ::google::protobuf::MessageFactory::generated_factory(),
       sizeof(CCSUsrMsg_ServerRankRevealAll));
+  CCSUsrMsg_RetakeUpdatePlayerCardList_descriptor_ = file->message_type(69);
+  static const int CCSUsrMsg_RetakeUpdatePlayerCardList_offsets_[9] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardList, defuse_kit_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardList, round_idx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardList, loadout_idx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardList, card_idx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardList, type_idx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardList, mvp_boost_round_idx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardList, mvp_boost_loadout_idx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardList, mvp_boost_card_idx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardList, mvp_boost_extra_utility_),
+  };
+  CCSUsrMsg_RetakeUpdatePlayerCardList_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CCSUsrMsg_RetakeUpdatePlayerCardList_descriptor_,
+      CCSUsrMsg_RetakeUpdatePlayerCardList::default_instance_,
+      CCSUsrMsg_RetakeUpdatePlayerCardList_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardList, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardList, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CCSUsrMsg_RetakeUpdatePlayerCardList));
+  CCSUsrMsg_RetakeUpdatePlayerCardSelection_descriptor_ = file->message_type(70);
+  static const int CCSUsrMsg_RetakeUpdatePlayerCardSelection_offsets_[4] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardSelection, round_idx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardSelection, loadout_idx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardSelection, card_idx_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardSelection, type_idx_),
+  };
+  CCSUsrMsg_RetakeUpdatePlayerCardSelection_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CCSUsrMsg_RetakeUpdatePlayerCardSelection_descriptor_,
+      CCSUsrMsg_RetakeUpdatePlayerCardSelection::default_instance_,
+      CCSUsrMsg_RetakeUpdatePlayerCardSelection_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardSelection, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RetakeUpdatePlayerCardSelection, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CCSUsrMsg_RetakeUpdatePlayerCardSelection));
+  CCSUsrMsg_RoundImpactScoreData_descriptor_ = file->message_type(71);
+  static const int CCSUsrMsg_RoundImpactScoreData_offsets_[2] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData, init_conditions_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData, all_ris_event_data_),
+  };
+  CCSUsrMsg_RoundImpactScoreData_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CCSUsrMsg_RoundImpactScoreData_descriptor_,
+      CCSUsrMsg_RoundImpactScoreData::default_instance_,
+      CCSUsrMsg_RoundImpactScoreData_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CCSUsrMsg_RoundImpactScoreData));
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_descriptor_ = CCSUsrMsg_RoundImpactScoreData_descriptor_->nested_type(0);
+  static const int CCSUsrMsg_RoundImpactScoreData_RisEvent_offsets_[7] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent, timestamp_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent, terrorist_odds_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent, ct_alive_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent, t_alive_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent, victim_data_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent, objective_data_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent, all_damage_data_),
+  };
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CCSUsrMsg_RoundImpactScoreData_RisEvent_descriptor_,
+      CCSUsrMsg_RoundImpactScoreData_RisEvent::default_instance_,
+      CCSUsrMsg_RoundImpactScoreData_RisEvent_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CCSUsrMsg_RoundImpactScoreData_RisEvent));
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_descriptor_ = CCSUsrMsg_RoundImpactScoreData_RisEvent_descriptor_->nested_type(0);
+  static const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_offsets_[6] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim, team_number_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim, entindex_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim, xuid_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim, color_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim, is_bot_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim, is_dead_),
+  };
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_descriptor_,
+      CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::default_instance_,
+      CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim));
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_descriptor_ = CCSUsrMsg_RoundImpactScoreData_RisEvent_descriptor_->nested_type(1);
+  static const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_offsets_[1] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective, type_),
+  };
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_descriptor_,
+      CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::default_instance_,
+      CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective));
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_descriptor_ = CCSUsrMsg_RoundImpactScoreData_RisEvent_descriptor_->nested_type(2);
+  static const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_offsets_[6] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage, target_entindex_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage, target_xuid_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage, health_removed_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage, num_hits_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage, return_health_removed_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage, num_return_hits_),
+  };
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_descriptor_,
+      CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::default_instance_,
+      CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage));
+  CCSUsrMsg_RoundImpactScoreData_InitialConditions_descriptor_ = CCSUsrMsg_RoundImpactScoreData_descriptor_->nested_type(1);
+  static const int CCSUsrMsg_RoundImpactScoreData_InitialConditions_offsets_[3] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_InitialConditions, ct_equip_value_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_InitialConditions, t_equip_value_),
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_InitialConditions, terrorist_odds_),
+  };
+  CCSUsrMsg_RoundImpactScoreData_InitialConditions_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CCSUsrMsg_RoundImpactScoreData_InitialConditions_descriptor_,
+      CCSUsrMsg_RoundImpactScoreData_InitialConditions::default_instance_,
+      CCSUsrMsg_RoundImpactScoreData_InitialConditions_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_InitialConditions, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_RoundImpactScoreData_InitialConditions, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CCSUsrMsg_RoundImpactScoreData_InitialConditions));
+  CCSUsrMsg_CurrentRoundOdds_descriptor_ = file->message_type(72);
+  static const int CCSUsrMsg_CurrentRoundOdds_offsets_[1] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_CurrentRoundOdds, odds_),
+  };
+  CCSUsrMsg_CurrentRoundOdds_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CCSUsrMsg_CurrentRoundOdds_descriptor_,
+      CCSUsrMsg_CurrentRoundOdds::default_instance_,
+      CCSUsrMsg_CurrentRoundOdds_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_CurrentRoundOdds, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_CurrentRoundOdds, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CCSUsrMsg_CurrentRoundOdds));
+  CCSUsrMsg_DeepStats_descriptor_ = file->message_type(73);
+  static const int CCSUsrMsg_DeepStats_offsets_[1] = {
+    GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_DeepStats, stats_),
+  };
+  CCSUsrMsg_DeepStats_reflection_ =
+    new ::google::protobuf::internal::GeneratedMessageReflection(
+      CCSUsrMsg_DeepStats_descriptor_,
+      CCSUsrMsg_DeepStats::default_instance_,
+      CCSUsrMsg_DeepStats_offsets_,
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_DeepStats, _has_bits_[0]),
+      GOOGLE_PROTOBUF_GENERATED_MESSAGE_FIELD_OFFSET(CCSUsrMsg_DeepStats, _unknown_fields_),
+      -1,
+      ::google::protobuf::DescriptorPool::generated_pool(),
+      ::google::protobuf::MessageFactory::generated_factory(),
+      sizeof(CCSUsrMsg_DeepStats));
   ECstrike15UserMessages_descriptor_ = file->enum_type(0);
   ECSUsrMsg_DisconnectToLobby_Action_descriptor_ = file->enum_type(1);
 }
@@ -1766,6 +1976,26 @@ void protobuf_RegisterTypes(const ::std::string&) {
     CCSUsrMsg_ClientInfo_descriptor_, &CCSUsrMsg_ClientInfo::default_instance());
   ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
     CCSUsrMsg_ServerRankRevealAll_descriptor_, &CCSUsrMsg_ServerRankRevealAll::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CCSUsrMsg_RetakeUpdatePlayerCardList_descriptor_, &CCSUsrMsg_RetakeUpdatePlayerCardList::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CCSUsrMsg_RetakeUpdatePlayerCardSelection_descriptor_, &CCSUsrMsg_RetakeUpdatePlayerCardSelection::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CCSUsrMsg_RoundImpactScoreData_descriptor_, &CCSUsrMsg_RoundImpactScoreData::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CCSUsrMsg_RoundImpactScoreData_RisEvent_descriptor_, &CCSUsrMsg_RoundImpactScoreData_RisEvent::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_descriptor_, &CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_descriptor_, &CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_descriptor_, &CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CCSUsrMsg_RoundImpactScoreData_InitialConditions_descriptor_, &CCSUsrMsg_RoundImpactScoreData_InitialConditions::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CCSUsrMsg_CurrentRoundOdds_descriptor_, &CCSUsrMsg_CurrentRoundOdds::default_instance());
+  ::google::protobuf::MessageFactory::InternalRegisterGeneratedMessage(
+    CCSUsrMsg_DeepStats_descriptor_, &CCSUsrMsg_DeepStats::default_instance());
 }
 
 }  // namespace
@@ -1929,6 +2159,26 @@ void protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto() {
   delete CCSUsrMsg_ClientInfo_reflection_;
   delete CCSUsrMsg_ServerRankRevealAll::default_instance_;
   delete CCSUsrMsg_ServerRankRevealAll_reflection_;
+  delete CCSUsrMsg_RetakeUpdatePlayerCardList::default_instance_;
+  delete CCSUsrMsg_RetakeUpdatePlayerCardList_reflection_;
+  delete CCSUsrMsg_RetakeUpdatePlayerCardSelection::default_instance_;
+  delete CCSUsrMsg_RetakeUpdatePlayerCardSelection_reflection_;
+  delete CCSUsrMsg_RoundImpactScoreData::default_instance_;
+  delete CCSUsrMsg_RoundImpactScoreData_reflection_;
+  delete CCSUsrMsg_RoundImpactScoreData_RisEvent::default_instance_;
+  delete CCSUsrMsg_RoundImpactScoreData_RisEvent_reflection_;
+  delete CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::default_instance_;
+  delete CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_reflection_;
+  delete CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::default_instance_;
+  delete CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_reflection_;
+  delete CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::default_instance_;
+  delete CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_reflection_;
+  delete CCSUsrMsg_RoundImpactScoreData_InitialConditions::default_instance_;
+  delete CCSUsrMsg_RoundImpactScoreData_InitialConditions_reflection_;
+  delete CCSUsrMsg_CurrentRoundOdds::default_instance_;
+  delete CCSUsrMsg_CurrentRoundOdds_reflection_;
+  delete CCSUsrMsg_DeepStats::default_instance_;
+  delete CCSUsrMsg_DeepStats_reflection_;
 }
 
 void protobuf_AddDesc_cstrike15_5fusermessages_2eproto() {
@@ -2110,54 +2360,93 @@ void protobuf_AddDesc_cstrike15_5fusermessages_2eproto() {
     "UsrMsg_ServerRankRevealAll\022\035\n\025seconds_ti"
     "ll_shutdown\030\001 \001(\005\022D\n\013reservation\030\002 \001(\0132/"
     ".CMsgGCCStrike15_v2_MatchmakingGC2Server"
-    "Reserve*\336\r\n\026ECstrike15UserMessages\022\022\n\016CS"
-    "_UM_VGUIMenu\020\001\022\020\n\014CS_UM_Geiger\020\002\022\017\n\013CS_U"
-    "M_Train\020\003\022\021\n\rCS_UM_HudText\020\004\022\021\n\rCS_UM_Sa"
-    "yText\020\005\022\022\n\016CS_UM_SayText2\020\006\022\021\n\rCS_UM_Tex"
-    "tMsg\020\007\022\020\n\014CS_UM_HudMsg\020\010\022\022\n\016CS_UM_ResetH"
-    "ud\020\t\022\023\n\017CS_UM_GameTitle\020\n\022\017\n\013CS_UM_Shake"
-    "\020\014\022\016\n\nCS_UM_Fade\020\r\022\020\n\014CS_UM_Rumble\020\016\022\026\n\022"
-    "CS_UM_CloseCaption\020\017\022\034\n\030CS_UM_CloseCapti"
-    "onDirect\020\020\022\023\n\017CS_UM_SendAudio\020\021\022\022\n\016CS_UM"
-    "_RawAudio\020\022\022\023\n\017CS_UM_VoiceMask\020\023\022\026\n\022CS_U"
-    "M_RequestState\020\024\022\020\n\014CS_UM_Damage\020\025\022\023\n\017CS"
-    "_UM_RadioText\020\026\022\022\n\016CS_UM_HintText\020\027\022\025\n\021C"
-    "S_UM_KeyHintText\020\030\022$\n CS_UM_ProcessSpott"
-    "edEntityUpdate\020\031\022\026\n\022CS_UM_ReloadEffect\020\032"
-    "\022\025\n\021CS_UM_AdjustMoney\020\033\022\031\n\025CS_UM_UpdateT"
-    "eamMoney\020\034\022\033\n\027CS_UM_StopSpectatorMode\020\035\022"
-    "\021\n\rCS_UM_KillCam\020\036\022\032\n\026CS_UM_DesiredTimes"
-    "cale\020\037\022\032\n\026CS_UM_CurrentTimescale\020 \022\032\n\026CS"
-    "_UM_AchievementEvent\020!\022\034\n\030CS_UM_MatchEnd"
-    "Conditions\020\"\022\033\n\027CS_UM_DisconnectToLobby\020"
-    "#\022\033\n\027CS_UM_PlayerStatsUpdate\020$\022\032\n\026CS_UM_"
-    "DisplayInventory\020%\022\030\n\024CS_UM_WarmupHasEnd"
-    "ed\020&\022\024\n\020CS_UM_ClientInfo\020\'\022\022\n\016CS_UM_XRan"
-    "kGet\020(\022\022\n\016CS_UM_XRankUpd\020)\022\030\n\024CS_UM_Call"
-    "VoteFailed\020-\022\023\n\017CS_UM_VoteStart\020.\022\022\n\016CS_"
-    "UM_VotePass\020/\022\024\n\020CS_UM_VoteFailed\0200\022\023\n\017C"
-    "S_UM_VoteSetup\0201\022\035\n\031CS_UM_ServerRankReve"
-    "alAll\0202\022&\n\"CS_UM_SendLastKillerDamageToC"
-    "lient\0203\022\032\n\026CS_UM_ServerRankUpdate\0204\022\024\n\020C"
-    "S_UM_ItemPickup\0205\022\022\n\016CS_UM_ShowMenu\0206\022\021\n"
-    "\rCS_UM_BarTime\0207\022\024\n\020CS_UM_AmmoDenied\0208\022\031"
-    "\n\025CS_UM_MarkAchievement\0209\022\032\n\026CS_UM_Match"
-    "StatsUpdate\020:\022\022\n\016CS_UM_ItemDrop\020;\022\031\n\025CS_"
-    "UM_GlowPropTurnOff\020<\022\035\n\031CS_UM_SendPlayer"
-    "ItemDrops\020=\022\036\n\032CS_UM_RoundBackupFilename"
-    "s\020>\022\035\n\031CS_UM_SendPlayerItemFound\020\?\022\023\n\017CS"
-    "_UM_ReportHit\020@\022\022\n\016CS_UM_XpUpdate\020A\022\027\n\023C"
-    "S_UM_QuestProgress\020B\022\036\n\032CS_UM_ScoreLeade"
-    "rboardData\020C\022%\n!CS_UM_PlayerDecalDigital"
-    "Signature\020D\022\025\n\021CS_UM_WeaponSound\020E\022\037\n\033CS"
-    "_UM_UpdateScreenHealthBar\020F\022 \n\034CS_UM_Ent"
-    "ityOutlineHighlight\020G\022\016\n\nCS_UM_SSUI\020H\022\027\n"
-    "\023CS_UM_SurvivalStats\020I\022\034\n\030CS_UM_Disconne"
-    "ctToLobby2\020J\022\"\n\036CS_UM_EndOfMatchAllPlaye"
-    "rsData\020K*\210\001\n\"ECSUsrMsg_DisconnectToLobby"
-    "_Action\0220\n,k_ECSUsrMsg_DisconnectToLobby"
-    "_Action_Default\020\000\0220\n,k_ECSUsrMsg_Disconn"
-    "ectToLobby_Action_GoQueue\020\001B\005H\001\200\001\000", 8674);
+    "Reserve\"\377\001\n$CCSUsrMsg_RetakeUpdatePlayer"
+    "CardList\022\022\n\ndefuse_kit\030\001 \001(\010\022\021\n\tround_id"
+    "x\030\002 \003(\005\022\023\n\013loadout_idx\030\003 \003(\005\022\020\n\010card_idx"
+    "\030\004 \003(\005\022\020\n\010type_idx\030\005 \003(\005\022\033\n\023mvp_boost_ro"
+    "und_idx\030\006 \001(\005\022\035\n\025mvp_boost_loadout_idx\030\007"
+    " \001(\005\022\032\n\022mvp_boost_card_idx\030\010 \001(\005\022\037\n\027mvp_"
+    "boost_extra_utility\030\t \001(\005\"w\n)CCSUsrMsg_R"
+    "etakeUpdatePlayerCardSelection\022\021\n\tround_"
+    "idx\030\001 \001(\005\022\023\n\013loadout_idx\030\002 \001(\005\022\020\n\010card_i"
+    "dx\030\003 \001(\005\022\020\n\010type_idx\030\004 \001(\005\"\352\006\n\036CCSUsrMsg"
+    "_RoundImpactScoreData\022J\n\017init_conditions"
+    "\030\001 \001(\01321.CCSUsrMsg_RoundImpactScoreData."
+    "InitialConditions\022D\n\022all_ris_event_data\030"
+    "\002 \003(\0132(.CCSUsrMsg_RoundImpactScoreData.R"
+    "isEvent\032\331\004\n\010RisEvent\022\021\n\ttimestamp\030\001 \001(\002\022"
+    "\026\n\016terrorist_odds\030\002 \001(\005\022\020\n\010ct_alive\030\003 \001("
+    "\005\022\017\n\007t_alive\030\004 \001(\005\022D\n\013victim_data\030\005 \001(\0132"
+    "/.CCSUsrMsg_RoundImpactScoreData.RisEven"
+    "t.Victim\022J\n\016objective_data\030\006 \001(\01322.CCSUs"
+    "rMsg_RoundImpactScoreData.RisEvent.Objec"
+    "tive\022H\n\017all_damage_data\030\007 \003(\0132/.CCSUsrMs"
+    "g_RoundImpactScoreData.RisEvent.Damage\032m"
+    "\n\006Victim\022\023\n\013team_number\030\001 \001(\005\022\020\n\010entinde"
+    "x\030\002 \001(\005\022\014\n\004xuid\030\003 \001(\004\022\r\n\005color\030\004 \001(\005\022\016\n\006"
+    "is_bot\030\005 \001(\010\022\017\n\007is_dead\030\006 \001(\010\032\031\n\tObjecti"
+    "ve\022\014\n\004type\030\001 \001(\005\032\230\001\n\006Damage\022\027\n\017target_en"
+    "tindex\030\001 \001(\005\022\023\n\013target_xuid\030\002 \001(\004\022\026\n\016hea"
+    "lth_removed\030\003 \001(\005\022\020\n\010num_hits\030\004 \001(\005\022\035\n\025r"
+    "eturn_health_removed\030\005 \001(\005\022\027\n\017num_return"
+    "_hits\030\006 \001(\005\032Z\n\021InitialConditions\022\026\n\016ct_e"
+    "quip_value\030\001 \001(\005\022\025\n\rt_equip_value\030\002 \001(\005\022"
+    "\026\n\016terrorist_odds\030\003 \001(\005\"*\n\032CCSUsrMsg_Cur"
+    "rentRoundOdds\022\014\n\004odds\030\001 \001(\005\"F\n\023CCSUsrMsg"
+    "_DeepStats\022/\n\005stats\030\001 \001(\0132 .CMsgGCCStrik"
+    "e15_ClientDeepStats*\200\017\n\026ECstrike15UserMe"
+    "ssages\022\022\n\016CS_UM_VGUIMenu\020\001\022\020\n\014CS_UM_Geig"
+    "er\020\002\022\017\n\013CS_UM_Train\020\003\022\021\n\rCS_UM_HudText\020\004"
+    "\022\021\n\rCS_UM_SayText\020\005\022\022\n\016CS_UM_SayText2\020\006\022"
+    "\021\n\rCS_UM_TextMsg\020\007\022\020\n\014CS_UM_HudMsg\020\010\022\022\n\016"
+    "CS_UM_ResetHud\020\t\022\023\n\017CS_UM_GameTitle\020\n\022\017\n"
+    "\013CS_UM_Shake\020\014\022\016\n\nCS_UM_Fade\020\r\022\020\n\014CS_UM_"
+    "Rumble\020\016\022\026\n\022CS_UM_CloseCaption\020\017\022\034\n\030CS_U"
+    "M_CloseCaptionDirect\020\020\022\023\n\017CS_UM_SendAudi"
+    "o\020\021\022\022\n\016CS_UM_RawAudio\020\022\022\023\n\017CS_UM_VoiceMa"
+    "sk\020\023\022\026\n\022CS_UM_RequestState\020\024\022\020\n\014CS_UM_Da"
+    "mage\020\025\022\023\n\017CS_UM_RadioText\020\026\022\022\n\016CS_UM_Hin"
+    "tText\020\027\022\025\n\021CS_UM_KeyHintText\020\030\022$\n CS_UM_"
+    "ProcessSpottedEntityUpdate\020\031\022\026\n\022CS_UM_Re"
+    "loadEffect\020\032\022\025\n\021CS_UM_AdjustMoney\020\033\022\031\n\025C"
+    "S_UM_UpdateTeamMoney\020\034\022\033\n\027CS_UM_StopSpec"
+    "tatorMode\020\035\022\021\n\rCS_UM_KillCam\020\036\022\032\n\026CS_UM_"
+    "DesiredTimescale\020\037\022\032\n\026CS_UM_CurrentTimes"
+    "cale\020 \022\032\n\026CS_UM_AchievementEvent\020!\022\034\n\030CS"
+    "_UM_MatchEndConditions\020\"\022\033\n\027CS_UM_Discon"
+    "nectToLobby\020#\022\033\n\027CS_UM_PlayerStatsUpdate"
+    "\020$\022\032\n\026CS_UM_DisplayInventory\020%\022\030\n\024CS_UM_"
+    "WarmupHasEnded\020&\022\024\n\020CS_UM_ClientInfo\020\'\022\022"
+    "\n\016CS_UM_XRankGet\020(\022\022\n\016CS_UM_XRankUpd\020)\022\030"
+    "\n\024CS_UM_CallVoteFailed\020-\022\023\n\017CS_UM_VoteSt"
+    "art\020.\022\022\n\016CS_UM_VotePass\020/\022\024\n\020CS_UM_VoteF"
+    "ailed\0200\022\023\n\017CS_UM_VoteSetup\0201\022\035\n\031CS_UM_Se"
+    "rverRankRevealAll\0202\022&\n\"CS_UM_SendLastKil"
+    "lerDamageToClient\0203\022\032\n\026CS_UM_ServerRankU"
+    "pdate\0204\022\024\n\020CS_UM_ItemPickup\0205\022\022\n\016CS_UM_S"
+    "howMenu\0206\022\021\n\rCS_UM_BarTime\0207\022\024\n\020CS_UM_Am"
+    "moDenied\0208\022\031\n\025CS_UM_MarkAchievement\0209\022\032\n"
+    "\026CS_UM_MatchStatsUpdate\020:\022\022\n\016CS_UM_ItemD"
+    "rop\020;\022\031\n\025CS_UM_GlowPropTurnOff\020<\022\035\n\031CS_U"
+    "M_SendPlayerItemDrops\020=\022\036\n\032CS_UM_RoundBa"
+    "ckupFilenames\020>\022\035\n\031CS_UM_SendPlayerItemF"
+    "ound\020\?\022\023\n\017CS_UM_ReportHit\020@\022\022\n\016CS_UM_XpU"
+    "pdate\020A\022\027\n\023CS_UM_QuestProgress\020B\022\036\n\032CS_U"
+    "M_ScoreLeaderboardData\020C\022%\n!CS_UM_Player"
+    "DecalDigitalSignature\020D\022\025\n\021CS_UM_WeaponS"
+    "ound\020E\022\037\n\033CS_UM_UpdateScreenHealthBar\020F\022"
+    " \n\034CS_UM_EntityOutlineHighlight\020G\022\016\n\nCS_"
+    "UM_SSUI\020H\022\027\n\023CS_UM_SurvivalStats\020I\022\034\n\030CS"
+    "_UM_DisconnectToLobby2\020J\022\"\n\036CS_UM_EndOfM"
+    "atchAllPlayersData\020K\022$\n CS_UM_RetakeUpda"
+    "tePlayerCardList\020M\022)\n%CS_UM_RetakeUpdate"
+    "PlayerCardSelection\020N\022\036\n\032CS_UM_RoundImpa"
+    "ctScoreData\020O\022\032\n\026CS_UM_CurrentRoundOdds\020"
+    "P\022\023\n\017CS_UM_DeepStats\020Q*\210\001\n\"ECSUsrMsg_Dis"
+    "connectToLobby_Action\0220\n,k_ECSUsrMsg_Dis"
+    "connectToLobby_Action_Default\020\000\0220\n,k_ECS"
+    "UsrMsg_DisconnectToLobby_Action_GoQueue\020"
+    "\001B\005H\001\200\001\000", 10208);
   ::google::protobuf::MessageFactory::InternalRegisterGeneratedFile(
     "cstrike15_usermessages.proto", &protobuf_RegisterTypes);
   CCSUsrMsg_VGUIMenu::default_instance_ = new CCSUsrMsg_VGUIMenu();
@@ -2239,6 +2528,16 @@ void protobuf_AddDesc_cstrike15_5fusermessages_2eproto() {
   CCSUsrMsg_WarmupHasEnded::default_instance_ = new CCSUsrMsg_WarmupHasEnded();
   CCSUsrMsg_ClientInfo::default_instance_ = new CCSUsrMsg_ClientInfo();
   CCSUsrMsg_ServerRankRevealAll::default_instance_ = new CCSUsrMsg_ServerRankRevealAll();
+  CCSUsrMsg_RetakeUpdatePlayerCardList::default_instance_ = new CCSUsrMsg_RetakeUpdatePlayerCardList();
+  CCSUsrMsg_RetakeUpdatePlayerCardSelection::default_instance_ = new CCSUsrMsg_RetakeUpdatePlayerCardSelection();
+  CCSUsrMsg_RoundImpactScoreData::default_instance_ = new CCSUsrMsg_RoundImpactScoreData();
+  CCSUsrMsg_RoundImpactScoreData_RisEvent::default_instance_ = new CCSUsrMsg_RoundImpactScoreData_RisEvent();
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::default_instance_ = new CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim();
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::default_instance_ = new CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective();
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::default_instance_ = new CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage();
+  CCSUsrMsg_RoundImpactScoreData_InitialConditions::default_instance_ = new CCSUsrMsg_RoundImpactScoreData_InitialConditions();
+  CCSUsrMsg_CurrentRoundOdds::default_instance_ = new CCSUsrMsg_CurrentRoundOdds();
+  CCSUsrMsg_DeepStats::default_instance_ = new CCSUsrMsg_DeepStats();
   CCSUsrMsg_VGUIMenu::default_instance_->InitAsDefaultInstance();
   CCSUsrMsg_VGUIMenu_Subkey::default_instance_->InitAsDefaultInstance();
   CCSUsrMsg_Geiger::default_instance_->InitAsDefaultInstance();
@@ -2318,6 +2617,16 @@ void protobuf_AddDesc_cstrike15_5fusermessages_2eproto() {
   CCSUsrMsg_WarmupHasEnded::default_instance_->InitAsDefaultInstance();
   CCSUsrMsg_ClientInfo::default_instance_->InitAsDefaultInstance();
   CCSUsrMsg_ServerRankRevealAll::default_instance_->InitAsDefaultInstance();
+  CCSUsrMsg_RetakeUpdatePlayerCardList::default_instance_->InitAsDefaultInstance();
+  CCSUsrMsg_RetakeUpdatePlayerCardSelection::default_instance_->InitAsDefaultInstance();
+  CCSUsrMsg_RoundImpactScoreData::default_instance_->InitAsDefaultInstance();
+  CCSUsrMsg_RoundImpactScoreData_RisEvent::default_instance_->InitAsDefaultInstance();
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::default_instance_->InitAsDefaultInstance();
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::default_instance_->InitAsDefaultInstance();
+  CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::default_instance_->InitAsDefaultInstance();
+  CCSUsrMsg_RoundImpactScoreData_InitialConditions::default_instance_->InitAsDefaultInstance();
+  CCSUsrMsg_CurrentRoundOdds::default_instance_->InitAsDefaultInstance();
+  CCSUsrMsg_DeepStats::default_instance_->InitAsDefaultInstance();
   ::google::protobuf::internal::OnShutdown(&protobuf_ShutdownFile_cstrike15_5fusermessages_2eproto);
 }
 
@@ -2404,6 +2713,11 @@ bool ECstrike15UserMessages_IsValid(int value) {
     case 73:
     case 74:
     case 75:
+    case 77:
+    case 78:
+    case 79:
+    case 80:
+    case 81:
       return true;
     default:
       return false;
@@ -24964,6 +25278,3336 @@ void CCSUsrMsg_ServerRankRevealAll::Swap(CCSUsrMsg_ServerRankRevealAll* other) {
   ::google::protobuf::Metadata metadata;
   metadata.descriptor = CCSUsrMsg_ServerRankRevealAll_descriptor_;
   metadata.reflection = CCSUsrMsg_ServerRankRevealAll_reflection_;
+  return metadata;
+}
+
+
+// ===================================================================
+
+#ifndef _MSC_VER
+const int CCSUsrMsg_RetakeUpdatePlayerCardList::kDefuseKitFieldNumber;
+const int CCSUsrMsg_RetakeUpdatePlayerCardList::kRoundIdxFieldNumber;
+const int CCSUsrMsg_RetakeUpdatePlayerCardList::kLoadoutIdxFieldNumber;
+const int CCSUsrMsg_RetakeUpdatePlayerCardList::kCardIdxFieldNumber;
+const int CCSUsrMsg_RetakeUpdatePlayerCardList::kTypeIdxFieldNumber;
+const int CCSUsrMsg_RetakeUpdatePlayerCardList::kMvpBoostRoundIdxFieldNumber;
+const int CCSUsrMsg_RetakeUpdatePlayerCardList::kMvpBoostLoadoutIdxFieldNumber;
+const int CCSUsrMsg_RetakeUpdatePlayerCardList::kMvpBoostCardIdxFieldNumber;
+const int CCSUsrMsg_RetakeUpdatePlayerCardList::kMvpBoostExtraUtilityFieldNumber;
+#endif  // !_MSC_VER
+
+CCSUsrMsg_RetakeUpdatePlayerCardList::CCSUsrMsg_RetakeUpdatePlayerCardList()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardList::InitAsDefaultInstance() {
+}
+
+CCSUsrMsg_RetakeUpdatePlayerCardList::CCSUsrMsg_RetakeUpdatePlayerCardList(const CCSUsrMsg_RetakeUpdatePlayerCardList& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardList::SharedCtor() {
+  _cached_size_ = 0;
+  defuse_kit_ = false;
+  mvp_boost_round_idx_ = 0;
+  mvp_boost_loadout_idx_ = 0;
+  mvp_boost_card_idx_ = 0;
+  mvp_boost_extra_utility_ = 0;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CCSUsrMsg_RetakeUpdatePlayerCardList::~CCSUsrMsg_RetakeUpdatePlayerCardList() {
+  SharedDtor();
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardList::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardList::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CCSUsrMsg_RetakeUpdatePlayerCardList::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CCSUsrMsg_RetakeUpdatePlayerCardList_descriptor_;
+}
+
+const CCSUsrMsg_RetakeUpdatePlayerCardList& CCSUsrMsg_RetakeUpdatePlayerCardList::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  return *default_instance_;
+}
+
+CCSUsrMsg_RetakeUpdatePlayerCardList* CCSUsrMsg_RetakeUpdatePlayerCardList::default_instance_ = NULL;
+
+CCSUsrMsg_RetakeUpdatePlayerCardList* CCSUsrMsg_RetakeUpdatePlayerCardList::New() const {
+  return new CCSUsrMsg_RetakeUpdatePlayerCardList;
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardList::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    defuse_kit_ = false;
+    mvp_boost_round_idx_ = 0;
+    mvp_boost_loadout_idx_ = 0;
+    mvp_boost_card_idx_ = 0;
+  }
+  if (_has_bits_[8 / 32] & (0xffu << (8 % 32))) {
+    mvp_boost_extra_utility_ = 0;
+  }
+  round_idx_.Clear();
+  loadout_idx_.Clear();
+  card_idx_.Clear();
+  type_idx_.Clear();
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CCSUsrMsg_RetakeUpdatePlayerCardList::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional bool defuse_kit = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   bool, ::google::protobuf::internal::WireFormatLite::TYPE_BOOL>(
+                 input, &defuse_kit_)));
+          set_has_defuse_kit();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(16)) goto parse_round_idx;
+        break;
+      }
+
+      // repeated int32 round_idx = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_round_idx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadRepeatedPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 1, 16, input, this->mutable_round_idx())));
+        } else if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag)
+                   == ::google::protobuf::internal::WireFormatLite::
+                      WIRETYPE_LENGTH_DELIMITED) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPackedPrimitiveNoInline<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, this->mutable_round_idx())));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(16)) goto parse_round_idx;
+        if (input->ExpectTag(24)) goto parse_loadout_idx;
+        break;
+      }
+
+      // repeated int32 loadout_idx = 3;
+      case 3: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_loadout_idx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadRepeatedPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 1, 24, input, this->mutable_loadout_idx())));
+        } else if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag)
+                   == ::google::protobuf::internal::WireFormatLite::
+                      WIRETYPE_LENGTH_DELIMITED) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPackedPrimitiveNoInline<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, this->mutable_loadout_idx())));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(24)) goto parse_loadout_idx;
+        if (input->ExpectTag(32)) goto parse_card_idx;
+        break;
+      }
+
+      // repeated int32 card_idx = 4;
+      case 4: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_card_idx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadRepeatedPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 1, 32, input, this->mutable_card_idx())));
+        } else if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag)
+                   == ::google::protobuf::internal::WireFormatLite::
+                      WIRETYPE_LENGTH_DELIMITED) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPackedPrimitiveNoInline<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, this->mutable_card_idx())));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(32)) goto parse_card_idx;
+        if (input->ExpectTag(40)) goto parse_type_idx;
+        break;
+      }
+
+      // repeated int32 type_idx = 5;
+      case 5: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_type_idx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadRepeatedPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 1, 40, input, this->mutable_type_idx())));
+        } else if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag)
+                   == ::google::protobuf::internal::WireFormatLite::
+                      WIRETYPE_LENGTH_DELIMITED) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPackedPrimitiveNoInline<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, this->mutable_type_idx())));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(40)) goto parse_type_idx;
+        if (input->ExpectTag(48)) goto parse_mvp_boost_round_idx;
+        break;
+      }
+
+      // optional int32 mvp_boost_round_idx = 6;
+      case 6: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_mvp_boost_round_idx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &mvp_boost_round_idx_)));
+          set_has_mvp_boost_round_idx();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(56)) goto parse_mvp_boost_loadout_idx;
+        break;
+      }
+
+      // optional int32 mvp_boost_loadout_idx = 7;
+      case 7: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_mvp_boost_loadout_idx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &mvp_boost_loadout_idx_)));
+          set_has_mvp_boost_loadout_idx();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(64)) goto parse_mvp_boost_card_idx;
+        break;
+      }
+
+      // optional int32 mvp_boost_card_idx = 8;
+      case 8: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_mvp_boost_card_idx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &mvp_boost_card_idx_)));
+          set_has_mvp_boost_card_idx();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(72)) goto parse_mvp_boost_extra_utility;
+        break;
+      }
+
+      // optional int32 mvp_boost_extra_utility = 9;
+      case 9: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_mvp_boost_extra_utility:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &mvp_boost_extra_utility_)));
+          set_has_mvp_boost_extra_utility();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardList::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional bool defuse_kit = 1;
+  if (has_defuse_kit()) {
+    ::google::protobuf::internal::WireFormatLite::WriteBool(1, this->defuse_kit(), output);
+  }
+
+  // repeated int32 round_idx = 2;
+  for (int i = 0; i < this->round_idx_size(); i++) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(
+      2, this->round_idx(i), output);
+  }
+
+  // repeated int32 loadout_idx = 3;
+  for (int i = 0; i < this->loadout_idx_size(); i++) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(
+      3, this->loadout_idx(i), output);
+  }
+
+  // repeated int32 card_idx = 4;
+  for (int i = 0; i < this->card_idx_size(); i++) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(
+      4, this->card_idx(i), output);
+  }
+
+  // repeated int32 type_idx = 5;
+  for (int i = 0; i < this->type_idx_size(); i++) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(
+      5, this->type_idx(i), output);
+  }
+
+  // optional int32 mvp_boost_round_idx = 6;
+  if (has_mvp_boost_round_idx()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(6, this->mvp_boost_round_idx(), output);
+  }
+
+  // optional int32 mvp_boost_loadout_idx = 7;
+  if (has_mvp_boost_loadout_idx()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(7, this->mvp_boost_loadout_idx(), output);
+  }
+
+  // optional int32 mvp_boost_card_idx = 8;
+  if (has_mvp_boost_card_idx()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(8, this->mvp_boost_card_idx(), output);
+  }
+
+  // optional int32 mvp_boost_extra_utility = 9;
+  if (has_mvp_boost_extra_utility()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(9, this->mvp_boost_extra_utility(), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CCSUsrMsg_RetakeUpdatePlayerCardList::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional bool defuse_kit = 1;
+  if (has_defuse_kit()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteBoolToArray(1, this->defuse_kit(), target);
+  }
+
+  // repeated int32 round_idx = 2;
+  for (int i = 0; i < this->round_idx_size(); i++) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteInt32ToArray(2, this->round_idx(i), target);
+  }
+
+  // repeated int32 loadout_idx = 3;
+  for (int i = 0; i < this->loadout_idx_size(); i++) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteInt32ToArray(3, this->loadout_idx(i), target);
+  }
+
+  // repeated int32 card_idx = 4;
+  for (int i = 0; i < this->card_idx_size(); i++) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteInt32ToArray(4, this->card_idx(i), target);
+  }
+
+  // repeated int32 type_idx = 5;
+  for (int i = 0; i < this->type_idx_size(); i++) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteInt32ToArray(5, this->type_idx(i), target);
+  }
+
+  // optional int32 mvp_boost_round_idx = 6;
+  if (has_mvp_boost_round_idx()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(6, this->mvp_boost_round_idx(), target);
+  }
+
+  // optional int32 mvp_boost_loadout_idx = 7;
+  if (has_mvp_boost_loadout_idx()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(7, this->mvp_boost_loadout_idx(), target);
+  }
+
+  // optional int32 mvp_boost_card_idx = 8;
+  if (has_mvp_boost_card_idx()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(8, this->mvp_boost_card_idx(), target);
+  }
+
+  // optional int32 mvp_boost_extra_utility = 9;
+  if (has_mvp_boost_extra_utility()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(9, this->mvp_boost_extra_utility(), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CCSUsrMsg_RetakeUpdatePlayerCardList::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional bool defuse_kit = 1;
+    if (has_defuse_kit()) {
+      total_size += 1 + 1;
+    }
+
+    // optional int32 mvp_boost_round_idx = 6;
+    if (has_mvp_boost_round_idx()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->mvp_boost_round_idx());
+    }
+
+    // optional int32 mvp_boost_loadout_idx = 7;
+    if (has_mvp_boost_loadout_idx()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->mvp_boost_loadout_idx());
+    }
+
+    // optional int32 mvp_boost_card_idx = 8;
+    if (has_mvp_boost_card_idx()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->mvp_boost_card_idx());
+    }
+
+  }
+  if (_has_bits_[8 / 32] & (0xffu << (8 % 32))) {
+    // optional int32 mvp_boost_extra_utility = 9;
+    if (has_mvp_boost_extra_utility()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->mvp_boost_extra_utility());
+    }
+
+  }
+  // repeated int32 round_idx = 2;
+  {
+    int data_size = 0;
+    for (int i = 0; i < this->round_idx_size(); i++) {
+      data_size += ::google::protobuf::internal::WireFormatLite::
+        Int32Size(this->round_idx(i));
+    }
+    total_size += 1 * this->round_idx_size() + data_size;
+  }
+
+  // repeated int32 loadout_idx = 3;
+  {
+    int data_size = 0;
+    for (int i = 0; i < this->loadout_idx_size(); i++) {
+      data_size += ::google::protobuf::internal::WireFormatLite::
+        Int32Size(this->loadout_idx(i));
+    }
+    total_size += 1 * this->loadout_idx_size() + data_size;
+  }
+
+  // repeated int32 card_idx = 4;
+  {
+    int data_size = 0;
+    for (int i = 0; i < this->card_idx_size(); i++) {
+      data_size += ::google::protobuf::internal::WireFormatLite::
+        Int32Size(this->card_idx(i));
+    }
+    total_size += 1 * this->card_idx_size() + data_size;
+  }
+
+  // repeated int32 type_idx = 5;
+  {
+    int data_size = 0;
+    for (int i = 0; i < this->type_idx_size(); i++) {
+      data_size += ::google::protobuf::internal::WireFormatLite::
+        Int32Size(this->type_idx(i));
+    }
+    total_size += 1 * this->type_idx_size() + data_size;
+  }
+
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardList::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CCSUsrMsg_RetakeUpdatePlayerCardList* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CCSUsrMsg_RetakeUpdatePlayerCardList*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardList::MergeFrom(const CCSUsrMsg_RetakeUpdatePlayerCardList& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  round_idx_.MergeFrom(from.round_idx_);
+  loadout_idx_.MergeFrom(from.loadout_idx_);
+  card_idx_.MergeFrom(from.card_idx_);
+  type_idx_.MergeFrom(from.type_idx_);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_defuse_kit()) {
+      set_defuse_kit(from.defuse_kit());
+    }
+    if (from.has_mvp_boost_round_idx()) {
+      set_mvp_boost_round_idx(from.mvp_boost_round_idx());
+    }
+    if (from.has_mvp_boost_loadout_idx()) {
+      set_mvp_boost_loadout_idx(from.mvp_boost_loadout_idx());
+    }
+    if (from.has_mvp_boost_card_idx()) {
+      set_mvp_boost_card_idx(from.mvp_boost_card_idx());
+    }
+  }
+  if (from._has_bits_[8 / 32] & (0xffu << (8 % 32))) {
+    if (from.has_mvp_boost_extra_utility()) {
+      set_mvp_boost_extra_utility(from.mvp_boost_extra_utility());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardList::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardList::CopyFrom(const CCSUsrMsg_RetakeUpdatePlayerCardList& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CCSUsrMsg_RetakeUpdatePlayerCardList::IsInitialized() const {
+
+  return true;
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardList::Swap(CCSUsrMsg_RetakeUpdatePlayerCardList* other) {
+  if (other != this) {
+    std::swap(defuse_kit_, other->defuse_kit_);
+    round_idx_.Swap(&other->round_idx_);
+    loadout_idx_.Swap(&other->loadout_idx_);
+    card_idx_.Swap(&other->card_idx_);
+    type_idx_.Swap(&other->type_idx_);
+    std::swap(mvp_boost_round_idx_, other->mvp_boost_round_idx_);
+    std::swap(mvp_boost_loadout_idx_, other->mvp_boost_loadout_idx_);
+    std::swap(mvp_boost_card_idx_, other->mvp_boost_card_idx_);
+    std::swap(mvp_boost_extra_utility_, other->mvp_boost_extra_utility_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CCSUsrMsg_RetakeUpdatePlayerCardList::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CCSUsrMsg_RetakeUpdatePlayerCardList_descriptor_;
+  metadata.reflection = CCSUsrMsg_RetakeUpdatePlayerCardList_reflection_;
+  return metadata;
+}
+
+
+// ===================================================================
+
+#ifndef _MSC_VER
+const int CCSUsrMsg_RetakeUpdatePlayerCardSelection::kRoundIdxFieldNumber;
+const int CCSUsrMsg_RetakeUpdatePlayerCardSelection::kLoadoutIdxFieldNumber;
+const int CCSUsrMsg_RetakeUpdatePlayerCardSelection::kCardIdxFieldNumber;
+const int CCSUsrMsg_RetakeUpdatePlayerCardSelection::kTypeIdxFieldNumber;
+#endif  // !_MSC_VER
+
+CCSUsrMsg_RetakeUpdatePlayerCardSelection::CCSUsrMsg_RetakeUpdatePlayerCardSelection()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardSelection::InitAsDefaultInstance() {
+}
+
+CCSUsrMsg_RetakeUpdatePlayerCardSelection::CCSUsrMsg_RetakeUpdatePlayerCardSelection(const CCSUsrMsg_RetakeUpdatePlayerCardSelection& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardSelection::SharedCtor() {
+  _cached_size_ = 0;
+  round_idx_ = 0;
+  loadout_idx_ = 0;
+  card_idx_ = 0;
+  type_idx_ = 0;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CCSUsrMsg_RetakeUpdatePlayerCardSelection::~CCSUsrMsg_RetakeUpdatePlayerCardSelection() {
+  SharedDtor();
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardSelection::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardSelection::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CCSUsrMsg_RetakeUpdatePlayerCardSelection::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CCSUsrMsg_RetakeUpdatePlayerCardSelection_descriptor_;
+}
+
+const CCSUsrMsg_RetakeUpdatePlayerCardSelection& CCSUsrMsg_RetakeUpdatePlayerCardSelection::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  return *default_instance_;
+}
+
+CCSUsrMsg_RetakeUpdatePlayerCardSelection* CCSUsrMsg_RetakeUpdatePlayerCardSelection::default_instance_ = NULL;
+
+CCSUsrMsg_RetakeUpdatePlayerCardSelection* CCSUsrMsg_RetakeUpdatePlayerCardSelection::New() const {
+  return new CCSUsrMsg_RetakeUpdatePlayerCardSelection;
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardSelection::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    round_idx_ = 0;
+    loadout_idx_ = 0;
+    card_idx_ = 0;
+    type_idx_ = 0;
+  }
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CCSUsrMsg_RetakeUpdatePlayerCardSelection::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional int32 round_idx = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &round_idx_)));
+          set_has_round_idx();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(16)) goto parse_loadout_idx;
+        break;
+      }
+
+      // optional int32 loadout_idx = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_loadout_idx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &loadout_idx_)));
+          set_has_loadout_idx();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(24)) goto parse_card_idx;
+        break;
+      }
+
+      // optional int32 card_idx = 3;
+      case 3: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_card_idx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &card_idx_)));
+          set_has_card_idx();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(32)) goto parse_type_idx;
+        break;
+      }
+
+      // optional int32 type_idx = 4;
+      case 4: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_type_idx:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &type_idx_)));
+          set_has_type_idx();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardSelection::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional int32 round_idx = 1;
+  if (has_round_idx()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(1, this->round_idx(), output);
+  }
+
+  // optional int32 loadout_idx = 2;
+  if (has_loadout_idx()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(2, this->loadout_idx(), output);
+  }
+
+  // optional int32 card_idx = 3;
+  if (has_card_idx()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(3, this->card_idx(), output);
+  }
+
+  // optional int32 type_idx = 4;
+  if (has_type_idx()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(4, this->type_idx(), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CCSUsrMsg_RetakeUpdatePlayerCardSelection::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional int32 round_idx = 1;
+  if (has_round_idx()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(1, this->round_idx(), target);
+  }
+
+  // optional int32 loadout_idx = 2;
+  if (has_loadout_idx()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(2, this->loadout_idx(), target);
+  }
+
+  // optional int32 card_idx = 3;
+  if (has_card_idx()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(3, this->card_idx(), target);
+  }
+
+  // optional int32 type_idx = 4;
+  if (has_type_idx()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(4, this->type_idx(), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CCSUsrMsg_RetakeUpdatePlayerCardSelection::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional int32 round_idx = 1;
+    if (has_round_idx()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->round_idx());
+    }
+
+    // optional int32 loadout_idx = 2;
+    if (has_loadout_idx()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->loadout_idx());
+    }
+
+    // optional int32 card_idx = 3;
+    if (has_card_idx()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->card_idx());
+    }
+
+    // optional int32 type_idx = 4;
+    if (has_type_idx()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->type_idx());
+    }
+
+  }
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardSelection::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CCSUsrMsg_RetakeUpdatePlayerCardSelection* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CCSUsrMsg_RetakeUpdatePlayerCardSelection*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardSelection::MergeFrom(const CCSUsrMsg_RetakeUpdatePlayerCardSelection& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_round_idx()) {
+      set_round_idx(from.round_idx());
+    }
+    if (from.has_loadout_idx()) {
+      set_loadout_idx(from.loadout_idx());
+    }
+    if (from.has_card_idx()) {
+      set_card_idx(from.card_idx());
+    }
+    if (from.has_type_idx()) {
+      set_type_idx(from.type_idx());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardSelection::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardSelection::CopyFrom(const CCSUsrMsg_RetakeUpdatePlayerCardSelection& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CCSUsrMsg_RetakeUpdatePlayerCardSelection::IsInitialized() const {
+
+  return true;
+}
+
+void CCSUsrMsg_RetakeUpdatePlayerCardSelection::Swap(CCSUsrMsg_RetakeUpdatePlayerCardSelection* other) {
+  if (other != this) {
+    std::swap(round_idx_, other->round_idx_);
+    std::swap(loadout_idx_, other->loadout_idx_);
+    std::swap(card_idx_, other->card_idx_);
+    std::swap(type_idx_, other->type_idx_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CCSUsrMsg_RetakeUpdatePlayerCardSelection::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CCSUsrMsg_RetakeUpdatePlayerCardSelection_descriptor_;
+  metadata.reflection = CCSUsrMsg_RetakeUpdatePlayerCardSelection_reflection_;
+  return metadata;
+}
+
+
+// ===================================================================
+
+#ifndef _MSC_VER
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::kTeamNumberFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::kEntindexFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::kXuidFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::kColorFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::kIsBotFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::kIsDeadFieldNumber;
+#endif  // !_MSC_VER
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::InitAsDefaultInstance() {
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::SharedCtor() {
+  _cached_size_ = 0;
+  team_number_ = 0;
+  entindex_ = 0;
+  xuid_ = GOOGLE_ULONGLONG(0);
+  color_ = 0;
+  is_bot_ = false;
+  is_dead_ = false;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::~CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim() {
+  SharedDtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_descriptor_;
+}
+
+const CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  return *default_instance_;
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::default_instance_ = NULL;
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::New() const {
+  return new CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    team_number_ = 0;
+    entindex_ = 0;
+    xuid_ = GOOGLE_ULONGLONG(0);
+    color_ = 0;
+    is_bot_ = false;
+    is_dead_ = false;
+  }
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional int32 team_number = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &team_number_)));
+          set_has_team_number();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(16)) goto parse_entindex;
+        break;
+      }
+
+      // optional int32 entindex = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_entindex:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &entindex_)));
+          set_has_entindex();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(24)) goto parse_xuid;
+        break;
+      }
+
+      // optional uint64 xuid = 3;
+      case 3: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_xuid:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint64, ::google::protobuf::internal::WireFormatLite::TYPE_UINT64>(
+                 input, &xuid_)));
+          set_has_xuid();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(32)) goto parse_color;
+        break;
+      }
+
+      // optional int32 color = 4;
+      case 4: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_color:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &color_)));
+          set_has_color();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(40)) goto parse_is_bot;
+        break;
+      }
+
+      // optional bool is_bot = 5;
+      case 5: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_is_bot:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   bool, ::google::protobuf::internal::WireFormatLite::TYPE_BOOL>(
+                 input, &is_bot_)));
+          set_has_is_bot();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(48)) goto parse_is_dead;
+        break;
+      }
+
+      // optional bool is_dead = 6;
+      case 6: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_is_dead:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   bool, ::google::protobuf::internal::WireFormatLite::TYPE_BOOL>(
+                 input, &is_dead_)));
+          set_has_is_dead();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional int32 team_number = 1;
+  if (has_team_number()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(1, this->team_number(), output);
+  }
+
+  // optional int32 entindex = 2;
+  if (has_entindex()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(2, this->entindex(), output);
+  }
+
+  // optional uint64 xuid = 3;
+  if (has_xuid()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt64(3, this->xuid(), output);
+  }
+
+  // optional int32 color = 4;
+  if (has_color()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(4, this->color(), output);
+  }
+
+  // optional bool is_bot = 5;
+  if (has_is_bot()) {
+    ::google::protobuf::internal::WireFormatLite::WriteBool(5, this->is_bot(), output);
+  }
+
+  // optional bool is_dead = 6;
+  if (has_is_dead()) {
+    ::google::protobuf::internal::WireFormatLite::WriteBool(6, this->is_dead(), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional int32 team_number = 1;
+  if (has_team_number()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(1, this->team_number(), target);
+  }
+
+  // optional int32 entindex = 2;
+  if (has_entindex()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(2, this->entindex(), target);
+  }
+
+  // optional uint64 xuid = 3;
+  if (has_xuid()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt64ToArray(3, this->xuid(), target);
+  }
+
+  // optional int32 color = 4;
+  if (has_color()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(4, this->color(), target);
+  }
+
+  // optional bool is_bot = 5;
+  if (has_is_bot()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteBoolToArray(5, this->is_bot(), target);
+  }
+
+  // optional bool is_dead = 6;
+  if (has_is_dead()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteBoolToArray(6, this->is_dead(), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional int32 team_number = 1;
+    if (has_team_number()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->team_number());
+    }
+
+    // optional int32 entindex = 2;
+    if (has_entindex()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->entindex());
+    }
+
+    // optional uint64 xuid = 3;
+    if (has_xuid()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt64Size(
+          this->xuid());
+    }
+
+    // optional int32 color = 4;
+    if (has_color()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->color());
+    }
+
+    // optional bool is_bot = 5;
+    if (has_is_bot()) {
+      total_size += 1 + 1;
+    }
+
+    // optional bool is_dead = 6;
+    if (has_is_dead()) {
+      total_size += 1 + 1;
+    }
+
+  }
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::MergeFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_team_number()) {
+      set_team_number(from.team_number());
+    }
+    if (from.has_entindex()) {
+      set_entindex(from.entindex());
+    }
+    if (from.has_xuid()) {
+      set_xuid(from.xuid());
+    }
+    if (from.has_color()) {
+      set_color(from.color());
+    }
+    if (from.has_is_bot()) {
+      set_is_bot(from.is_bot());
+    }
+    if (from.has_is_dead()) {
+      set_is_dead(from.is_dead());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::CopyFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::IsInitialized() const {
+
+  return true;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::Swap(CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim* other) {
+  if (other != this) {
+    std::swap(team_number_, other->team_number_);
+    std::swap(entindex_, other->entindex_);
+    std::swap(xuid_, other->xuid_);
+    std::swap(color_, other->color_);
+    std::swap(is_bot_, other->is_bot_);
+    std::swap(is_dead_, other->is_dead_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_descriptor_;
+  metadata.reflection = CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim_reflection_;
+  return metadata;
+}
+
+
+// -------------------------------------------------------------------
+
+#ifndef _MSC_VER
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::kTypeFieldNumber;
+#endif  // !_MSC_VER
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::InitAsDefaultInstance() {
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::SharedCtor() {
+  _cached_size_ = 0;
+  type_ = 0;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::~CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective() {
+  SharedDtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_descriptor_;
+}
+
+const CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  return *default_instance_;
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::default_instance_ = NULL;
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::New() const {
+  return new CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    type_ = 0;
+  }
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional int32 type = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &type_)));
+          set_has_type();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional int32 type = 1;
+  if (has_type()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(1, this->type(), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional int32 type = 1;
+  if (has_type()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(1, this->type(), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional int32 type = 1;
+    if (has_type()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->type());
+    }
+
+  }
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::MergeFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_type()) {
+      set_type(from.type());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::CopyFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::IsInitialized() const {
+
+  return true;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::Swap(CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective* other) {
+  if (other != this) {
+    std::swap(type_, other->type_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_descriptor_;
+  metadata.reflection = CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective_reflection_;
+  return metadata;
+}
+
+
+// -------------------------------------------------------------------
+
+#ifndef _MSC_VER
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::kTargetEntindexFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::kTargetXuidFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::kHealthRemovedFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::kNumHitsFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::kReturnHealthRemovedFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::kNumReturnHitsFieldNumber;
+#endif  // !_MSC_VER
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::InitAsDefaultInstance() {
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::SharedCtor() {
+  _cached_size_ = 0;
+  target_entindex_ = 0;
+  target_xuid_ = GOOGLE_ULONGLONG(0);
+  health_removed_ = 0;
+  num_hits_ = 0;
+  return_health_removed_ = 0;
+  num_return_hits_ = 0;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::~CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage() {
+  SharedDtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_descriptor_;
+}
+
+const CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  return *default_instance_;
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage* CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::default_instance_ = NULL;
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage* CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::New() const {
+  return new CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    target_entindex_ = 0;
+    target_xuid_ = GOOGLE_ULONGLONG(0);
+    health_removed_ = 0;
+    num_hits_ = 0;
+    return_health_removed_ = 0;
+    num_return_hits_ = 0;
+  }
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional int32 target_entindex = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &target_entindex_)));
+          set_has_target_entindex();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(16)) goto parse_target_xuid;
+        break;
+      }
+
+      // optional uint64 target_xuid = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_target_xuid:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::uint64, ::google::protobuf::internal::WireFormatLite::TYPE_UINT64>(
+                 input, &target_xuid_)));
+          set_has_target_xuid();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(24)) goto parse_health_removed;
+        break;
+      }
+
+      // optional int32 health_removed = 3;
+      case 3: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_health_removed:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &health_removed_)));
+          set_has_health_removed();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(32)) goto parse_num_hits;
+        break;
+      }
+
+      // optional int32 num_hits = 4;
+      case 4: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_num_hits:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &num_hits_)));
+          set_has_num_hits();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(40)) goto parse_return_health_removed;
+        break;
+      }
+
+      // optional int32 return_health_removed = 5;
+      case 5: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_return_health_removed:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &return_health_removed_)));
+          set_has_return_health_removed();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(48)) goto parse_num_return_hits;
+        break;
+      }
+
+      // optional int32 num_return_hits = 6;
+      case 6: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_num_return_hits:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &num_return_hits_)));
+          set_has_num_return_hits();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional int32 target_entindex = 1;
+  if (has_target_entindex()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(1, this->target_entindex(), output);
+  }
+
+  // optional uint64 target_xuid = 2;
+  if (has_target_xuid()) {
+    ::google::protobuf::internal::WireFormatLite::WriteUInt64(2, this->target_xuid(), output);
+  }
+
+  // optional int32 health_removed = 3;
+  if (has_health_removed()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(3, this->health_removed(), output);
+  }
+
+  // optional int32 num_hits = 4;
+  if (has_num_hits()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(4, this->num_hits(), output);
+  }
+
+  // optional int32 return_health_removed = 5;
+  if (has_return_health_removed()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(5, this->return_health_removed(), output);
+  }
+
+  // optional int32 num_return_hits = 6;
+  if (has_num_return_hits()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(6, this->num_return_hits(), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional int32 target_entindex = 1;
+  if (has_target_entindex()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(1, this->target_entindex(), target);
+  }
+
+  // optional uint64 target_xuid = 2;
+  if (has_target_xuid()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteUInt64ToArray(2, this->target_xuid(), target);
+  }
+
+  // optional int32 health_removed = 3;
+  if (has_health_removed()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(3, this->health_removed(), target);
+  }
+
+  // optional int32 num_hits = 4;
+  if (has_num_hits()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(4, this->num_hits(), target);
+  }
+
+  // optional int32 return_health_removed = 5;
+  if (has_return_health_removed()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(5, this->return_health_removed(), target);
+  }
+
+  // optional int32 num_return_hits = 6;
+  if (has_num_return_hits()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(6, this->num_return_hits(), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional int32 target_entindex = 1;
+    if (has_target_entindex()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->target_entindex());
+    }
+
+    // optional uint64 target_xuid = 2;
+    if (has_target_xuid()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::UInt64Size(
+          this->target_xuid());
+    }
+
+    // optional int32 health_removed = 3;
+    if (has_health_removed()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->health_removed());
+    }
+
+    // optional int32 num_hits = 4;
+    if (has_num_hits()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->num_hits());
+    }
+
+    // optional int32 return_health_removed = 5;
+    if (has_return_health_removed()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->return_health_removed());
+    }
+
+    // optional int32 num_return_hits = 6;
+    if (has_num_return_hits()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->num_return_hits());
+    }
+
+  }
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::MergeFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_target_entindex()) {
+      set_target_entindex(from.target_entindex());
+    }
+    if (from.has_target_xuid()) {
+      set_target_xuid(from.target_xuid());
+    }
+    if (from.has_health_removed()) {
+      set_health_removed(from.health_removed());
+    }
+    if (from.has_num_hits()) {
+      set_num_hits(from.num_hits());
+    }
+    if (from.has_return_health_removed()) {
+      set_return_health_removed(from.return_health_removed());
+    }
+    if (from.has_num_return_hits()) {
+      set_num_return_hits(from.num_return_hits());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::CopyFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::IsInitialized() const {
+
+  return true;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::Swap(CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage* other) {
+  if (other != this) {
+    std::swap(target_entindex_, other->target_entindex_);
+    std::swap(target_xuid_, other->target_xuid_);
+    std::swap(health_removed_, other->health_removed_);
+    std::swap(num_hits_, other->num_hits_);
+    std::swap(return_health_removed_, other->return_health_removed_);
+    std::swap(num_return_hits_, other->num_return_hits_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_descriptor_;
+  metadata.reflection = CCSUsrMsg_RoundImpactScoreData_RisEvent_Damage_reflection_;
+  return metadata;
+}
+
+
+// -------------------------------------------------------------------
+
+#ifndef _MSC_VER
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent::kTimestampFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent::kTerroristOddsFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent::kCtAliveFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent::kTAliveFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent::kVictimDataFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent::kObjectiveDataFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_RisEvent::kAllDamageDataFieldNumber;
+#endif  // !_MSC_VER
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent::CCSUsrMsg_RoundImpactScoreData_RisEvent()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent::InitAsDefaultInstance() {
+  victim_data_ = const_cast< ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim*>(&::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::default_instance());
+  objective_data_ = const_cast< ::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective*>(&::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::default_instance());
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent::CCSUsrMsg_RoundImpactScoreData_RisEvent(const CCSUsrMsg_RoundImpactScoreData_RisEvent& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent::SharedCtor() {
+  _cached_size_ = 0;
+  timestamp_ = 0;
+  terrorist_odds_ = 0;
+  ct_alive_ = 0;
+  t_alive_ = 0;
+  victim_data_ = NULL;
+  objective_data_ = NULL;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent::~CCSUsrMsg_RoundImpactScoreData_RisEvent() {
+  SharedDtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent::SharedDtor() {
+  if (this != default_instance_) {
+    delete victim_data_;
+    delete objective_data_;
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData_RisEvent::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CCSUsrMsg_RoundImpactScoreData_RisEvent_descriptor_;
+}
+
+const CCSUsrMsg_RoundImpactScoreData_RisEvent& CCSUsrMsg_RoundImpactScoreData_RisEvent::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  return *default_instance_;
+}
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent* CCSUsrMsg_RoundImpactScoreData_RisEvent::default_instance_ = NULL;
+
+CCSUsrMsg_RoundImpactScoreData_RisEvent* CCSUsrMsg_RoundImpactScoreData_RisEvent::New() const {
+  return new CCSUsrMsg_RoundImpactScoreData_RisEvent;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    timestamp_ = 0;
+    terrorist_odds_ = 0;
+    ct_alive_ = 0;
+    t_alive_ = 0;
+    if (has_victim_data()) {
+      if (victim_data_ != NULL) victim_data_->::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::Clear();
+    }
+    if (has_objective_data()) {
+      if (objective_data_ != NULL) objective_data_->::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::Clear();
+    }
+  }
+  all_damage_data_.Clear();
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CCSUsrMsg_RoundImpactScoreData_RisEvent::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional float timestamp = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_FIXED32) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   float, ::google::protobuf::internal::WireFormatLite::TYPE_FLOAT>(
+                 input, &timestamp_)));
+          set_has_timestamp();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(16)) goto parse_terrorist_odds;
+        break;
+      }
+
+      // optional int32 terrorist_odds = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_terrorist_odds:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &terrorist_odds_)));
+          set_has_terrorist_odds();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(24)) goto parse_ct_alive;
+        break;
+      }
+
+      // optional int32 ct_alive = 3;
+      case 3: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_ct_alive:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &ct_alive_)));
+          set_has_ct_alive();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(32)) goto parse_t_alive;
+        break;
+      }
+
+      // optional int32 t_alive = 4;
+      case 4: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_t_alive:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &t_alive_)));
+          set_has_t_alive();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(42)) goto parse_victim_data;
+        break;
+      }
+
+      // optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Victim victim_data = 5;
+      case 5: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
+         parse_victim_data:
+          DO_(::google::protobuf::internal::WireFormatLite::ReadMessageNoVirtual(
+               input, mutable_victim_data()));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(50)) goto parse_objective_data;
+        break;
+      }
+
+      // optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Objective objective_data = 6;
+      case 6: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
+         parse_objective_data:
+          DO_(::google::protobuf::internal::WireFormatLite::ReadMessageNoVirtual(
+               input, mutable_objective_data()));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(58)) goto parse_all_damage_data;
+        break;
+      }
+
+      // repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent.Damage all_damage_data = 7;
+      case 7: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
+         parse_all_damage_data:
+          DO_(::google::protobuf::internal::WireFormatLite::ReadMessageNoVirtual(
+                input, add_all_damage_data()));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(58)) goto parse_all_damage_data;
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional float timestamp = 1;
+  if (has_timestamp()) {
+    ::google::protobuf::internal::WireFormatLite::WriteFloat(1, this->timestamp(), output);
+  }
+
+  // optional int32 terrorist_odds = 2;
+  if (has_terrorist_odds()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(2, this->terrorist_odds(), output);
+  }
+
+  // optional int32 ct_alive = 3;
+  if (has_ct_alive()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(3, this->ct_alive(), output);
+  }
+
+  // optional int32 t_alive = 4;
+  if (has_t_alive()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(4, this->t_alive(), output);
+  }
+
+  // optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Victim victim_data = 5;
+  if (has_victim_data()) {
+    ::google::protobuf::internal::WireFormatLite::WriteMessageMaybeToArray(
+      5, this->victim_data(), output);
+  }
+
+  // optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Objective objective_data = 6;
+  if (has_objective_data()) {
+    ::google::protobuf::internal::WireFormatLite::WriteMessageMaybeToArray(
+      6, this->objective_data(), output);
+  }
+
+  // repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent.Damage all_damage_data = 7;
+  for (int i = 0; i < this->all_damage_data_size(); i++) {
+    ::google::protobuf::internal::WireFormatLite::WriteMessageMaybeToArray(
+      7, this->all_damage_data(i), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CCSUsrMsg_RoundImpactScoreData_RisEvent::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional float timestamp = 1;
+  if (has_timestamp()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteFloatToArray(1, this->timestamp(), target);
+  }
+
+  // optional int32 terrorist_odds = 2;
+  if (has_terrorist_odds()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(2, this->terrorist_odds(), target);
+  }
+
+  // optional int32 ct_alive = 3;
+  if (has_ct_alive()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(3, this->ct_alive(), target);
+  }
+
+  // optional int32 t_alive = 4;
+  if (has_t_alive()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(4, this->t_alive(), target);
+  }
+
+  // optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Victim victim_data = 5;
+  if (has_victim_data()) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteMessageNoVirtualToArray(
+        5, this->victim_data(), target);
+  }
+
+  // optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Objective objective_data = 6;
+  if (has_objective_data()) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteMessageNoVirtualToArray(
+        6, this->objective_data(), target);
+  }
+
+  // repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent.Damage all_damage_data = 7;
+  for (int i = 0; i < this->all_damage_data_size(); i++) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteMessageNoVirtualToArray(
+        7, this->all_damage_data(i), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CCSUsrMsg_RoundImpactScoreData_RisEvent::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional float timestamp = 1;
+    if (has_timestamp()) {
+      total_size += 1 + 4;
+    }
+
+    // optional int32 terrorist_odds = 2;
+    if (has_terrorist_odds()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->terrorist_odds());
+    }
+
+    // optional int32 ct_alive = 3;
+    if (has_ct_alive()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->ct_alive());
+    }
+
+    // optional int32 t_alive = 4;
+    if (has_t_alive()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->t_alive());
+    }
+
+    // optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Victim victim_data = 5;
+    if (has_victim_data()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::MessageSizeNoVirtual(
+          this->victim_data());
+    }
+
+    // optional .CCSUsrMsg_RoundImpactScoreData.RisEvent.Objective objective_data = 6;
+    if (has_objective_data()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::MessageSizeNoVirtual(
+          this->objective_data());
+    }
+
+  }
+  // repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent.Damage all_damage_data = 7;
+  total_size += 1 * this->all_damage_data_size();
+  for (int i = 0; i < this->all_damage_data_size(); i++) {
+    total_size +=
+      ::google::protobuf::internal::WireFormatLite::MessageSizeNoVirtual(
+        this->all_damage_data(i));
+  }
+
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CCSUsrMsg_RoundImpactScoreData_RisEvent* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CCSUsrMsg_RoundImpactScoreData_RisEvent*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent::MergeFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  all_damage_data_.MergeFrom(from.all_damage_data_);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_timestamp()) {
+      set_timestamp(from.timestamp());
+    }
+    if (from.has_terrorist_odds()) {
+      set_terrorist_odds(from.terrorist_odds());
+    }
+    if (from.has_ct_alive()) {
+      set_ct_alive(from.ct_alive());
+    }
+    if (from.has_t_alive()) {
+      set_t_alive(from.t_alive());
+    }
+    if (from.has_victim_data()) {
+      mutable_victim_data()->::CCSUsrMsg_RoundImpactScoreData_RisEvent_Victim::MergeFrom(from.victim_data());
+    }
+    if (from.has_objective_data()) {
+      mutable_objective_data()->::CCSUsrMsg_RoundImpactScoreData_RisEvent_Objective::MergeFrom(from.objective_data());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent::CopyFrom(const CCSUsrMsg_RoundImpactScoreData_RisEvent& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CCSUsrMsg_RoundImpactScoreData_RisEvent::IsInitialized() const {
+
+  return true;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_RisEvent::Swap(CCSUsrMsg_RoundImpactScoreData_RisEvent* other) {
+  if (other != this) {
+    std::swap(timestamp_, other->timestamp_);
+    std::swap(terrorist_odds_, other->terrorist_odds_);
+    std::swap(ct_alive_, other->ct_alive_);
+    std::swap(t_alive_, other->t_alive_);
+    std::swap(victim_data_, other->victim_data_);
+    std::swap(objective_data_, other->objective_data_);
+    all_damage_data_.Swap(&other->all_damage_data_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CCSUsrMsg_RoundImpactScoreData_RisEvent::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CCSUsrMsg_RoundImpactScoreData_RisEvent_descriptor_;
+  metadata.reflection = CCSUsrMsg_RoundImpactScoreData_RisEvent_reflection_;
+  return metadata;
+}
+
+
+// -------------------------------------------------------------------
+
+#ifndef _MSC_VER
+const int CCSUsrMsg_RoundImpactScoreData_InitialConditions::kCtEquipValueFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_InitialConditions::kTEquipValueFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData_InitialConditions::kTerroristOddsFieldNumber;
+#endif  // !_MSC_VER
+
+CCSUsrMsg_RoundImpactScoreData_InitialConditions::CCSUsrMsg_RoundImpactScoreData_InitialConditions()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData_InitialConditions::InitAsDefaultInstance() {
+}
+
+CCSUsrMsg_RoundImpactScoreData_InitialConditions::CCSUsrMsg_RoundImpactScoreData_InitialConditions(const CCSUsrMsg_RoundImpactScoreData_InitialConditions& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData_InitialConditions::SharedCtor() {
+  _cached_size_ = 0;
+  ct_equip_value_ = 0;
+  t_equip_value_ = 0;
+  terrorist_odds_ = 0;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CCSUsrMsg_RoundImpactScoreData_InitialConditions::~CCSUsrMsg_RoundImpactScoreData_InitialConditions() {
+  SharedDtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData_InitialConditions::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData_InitialConditions::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData_InitialConditions::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CCSUsrMsg_RoundImpactScoreData_InitialConditions_descriptor_;
+}
+
+const CCSUsrMsg_RoundImpactScoreData_InitialConditions& CCSUsrMsg_RoundImpactScoreData_InitialConditions::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  return *default_instance_;
+}
+
+CCSUsrMsg_RoundImpactScoreData_InitialConditions* CCSUsrMsg_RoundImpactScoreData_InitialConditions::default_instance_ = NULL;
+
+CCSUsrMsg_RoundImpactScoreData_InitialConditions* CCSUsrMsg_RoundImpactScoreData_InitialConditions::New() const {
+  return new CCSUsrMsg_RoundImpactScoreData_InitialConditions;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_InitialConditions::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    ct_equip_value_ = 0;
+    t_equip_value_ = 0;
+    terrorist_odds_ = 0;
+  }
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CCSUsrMsg_RoundImpactScoreData_InitialConditions::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional int32 ct_equip_value = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &ct_equip_value_)));
+          set_has_ct_equip_value();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(16)) goto parse_t_equip_value;
+        break;
+      }
+
+      // optional int32 t_equip_value = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_t_equip_value:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &t_equip_value_)));
+          set_has_t_equip_value();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(24)) goto parse_terrorist_odds;
+        break;
+      }
+
+      // optional int32 terrorist_odds = 3;
+      case 3: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+         parse_terrorist_odds:
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &terrorist_odds_)));
+          set_has_terrorist_odds();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CCSUsrMsg_RoundImpactScoreData_InitialConditions::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional int32 ct_equip_value = 1;
+  if (has_ct_equip_value()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(1, this->ct_equip_value(), output);
+  }
+
+  // optional int32 t_equip_value = 2;
+  if (has_t_equip_value()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(2, this->t_equip_value(), output);
+  }
+
+  // optional int32 terrorist_odds = 3;
+  if (has_terrorist_odds()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(3, this->terrorist_odds(), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CCSUsrMsg_RoundImpactScoreData_InitialConditions::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional int32 ct_equip_value = 1;
+  if (has_ct_equip_value()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(1, this->ct_equip_value(), target);
+  }
+
+  // optional int32 t_equip_value = 2;
+  if (has_t_equip_value()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(2, this->t_equip_value(), target);
+  }
+
+  // optional int32 terrorist_odds = 3;
+  if (has_terrorist_odds()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(3, this->terrorist_odds(), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CCSUsrMsg_RoundImpactScoreData_InitialConditions::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional int32 ct_equip_value = 1;
+    if (has_ct_equip_value()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->ct_equip_value());
+    }
+
+    // optional int32 t_equip_value = 2;
+    if (has_t_equip_value()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->t_equip_value());
+    }
+
+    // optional int32 terrorist_odds = 3;
+    if (has_terrorist_odds()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->terrorist_odds());
+    }
+
+  }
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_InitialConditions::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CCSUsrMsg_RoundImpactScoreData_InitialConditions* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CCSUsrMsg_RoundImpactScoreData_InitialConditions*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData_InitialConditions::MergeFrom(const CCSUsrMsg_RoundImpactScoreData_InitialConditions& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_ct_equip_value()) {
+      set_ct_equip_value(from.ct_equip_value());
+    }
+    if (from.has_t_equip_value()) {
+      set_t_equip_value(from.t_equip_value());
+    }
+    if (from.has_terrorist_odds()) {
+      set_terrorist_odds(from.terrorist_odds());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CCSUsrMsg_RoundImpactScoreData_InitialConditions::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData_InitialConditions::CopyFrom(const CCSUsrMsg_RoundImpactScoreData_InitialConditions& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CCSUsrMsg_RoundImpactScoreData_InitialConditions::IsInitialized() const {
+
+  return true;
+}
+
+void CCSUsrMsg_RoundImpactScoreData_InitialConditions::Swap(CCSUsrMsg_RoundImpactScoreData_InitialConditions* other) {
+  if (other != this) {
+    std::swap(ct_equip_value_, other->ct_equip_value_);
+    std::swap(t_equip_value_, other->t_equip_value_);
+    std::swap(terrorist_odds_, other->terrorist_odds_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CCSUsrMsg_RoundImpactScoreData_InitialConditions::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CCSUsrMsg_RoundImpactScoreData_InitialConditions_descriptor_;
+  metadata.reflection = CCSUsrMsg_RoundImpactScoreData_InitialConditions_reflection_;
+  return metadata;
+}
+
+
+// -------------------------------------------------------------------
+
+#ifndef _MSC_VER
+const int CCSUsrMsg_RoundImpactScoreData::kInitConditionsFieldNumber;
+const int CCSUsrMsg_RoundImpactScoreData::kAllRisEventDataFieldNumber;
+#endif  // !_MSC_VER
+
+CCSUsrMsg_RoundImpactScoreData::CCSUsrMsg_RoundImpactScoreData()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData::InitAsDefaultInstance() {
+  init_conditions_ = const_cast< ::CCSUsrMsg_RoundImpactScoreData_InitialConditions*>(&::CCSUsrMsg_RoundImpactScoreData_InitialConditions::default_instance());
+}
+
+CCSUsrMsg_RoundImpactScoreData::CCSUsrMsg_RoundImpactScoreData(const CCSUsrMsg_RoundImpactScoreData& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData::SharedCtor() {
+  _cached_size_ = 0;
+  init_conditions_ = NULL;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CCSUsrMsg_RoundImpactScoreData::~CCSUsrMsg_RoundImpactScoreData() {
+  SharedDtor();
+}
+
+void CCSUsrMsg_RoundImpactScoreData::SharedDtor() {
+  if (this != default_instance_) {
+    delete init_conditions_;
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CCSUsrMsg_RoundImpactScoreData::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CCSUsrMsg_RoundImpactScoreData_descriptor_;
+}
+
+const CCSUsrMsg_RoundImpactScoreData& CCSUsrMsg_RoundImpactScoreData::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  return *default_instance_;
+}
+
+CCSUsrMsg_RoundImpactScoreData* CCSUsrMsg_RoundImpactScoreData::default_instance_ = NULL;
+
+CCSUsrMsg_RoundImpactScoreData* CCSUsrMsg_RoundImpactScoreData::New() const {
+  return new CCSUsrMsg_RoundImpactScoreData;
+}
+
+void CCSUsrMsg_RoundImpactScoreData::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (has_init_conditions()) {
+      if (init_conditions_ != NULL) init_conditions_->::CCSUsrMsg_RoundImpactScoreData_InitialConditions::Clear();
+    }
+  }
+  all_ris_event_data_.Clear();
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CCSUsrMsg_RoundImpactScoreData::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional .CCSUsrMsg_RoundImpactScoreData.InitialConditions init_conditions = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
+          DO_(::google::protobuf::internal::WireFormatLite::ReadMessageNoVirtual(
+               input, mutable_init_conditions()));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(18)) goto parse_all_ris_event_data;
+        break;
+      }
+
+      // repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent all_ris_event_data = 2;
+      case 2: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
+         parse_all_ris_event_data:
+          DO_(::google::protobuf::internal::WireFormatLite::ReadMessageNoVirtual(
+                input, add_all_ris_event_data()));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectTag(18)) goto parse_all_ris_event_data;
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CCSUsrMsg_RoundImpactScoreData::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional .CCSUsrMsg_RoundImpactScoreData.InitialConditions init_conditions = 1;
+  if (has_init_conditions()) {
+    ::google::protobuf::internal::WireFormatLite::WriteMessageMaybeToArray(
+      1, this->init_conditions(), output);
+  }
+
+  // repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent all_ris_event_data = 2;
+  for (int i = 0; i < this->all_ris_event_data_size(); i++) {
+    ::google::protobuf::internal::WireFormatLite::WriteMessageMaybeToArray(
+      2, this->all_ris_event_data(i), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CCSUsrMsg_RoundImpactScoreData::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional .CCSUsrMsg_RoundImpactScoreData.InitialConditions init_conditions = 1;
+  if (has_init_conditions()) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteMessageNoVirtualToArray(
+        1, this->init_conditions(), target);
+  }
+
+  // repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent all_ris_event_data = 2;
+  for (int i = 0; i < this->all_ris_event_data_size(); i++) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteMessageNoVirtualToArray(
+        2, this->all_ris_event_data(i), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CCSUsrMsg_RoundImpactScoreData::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional .CCSUsrMsg_RoundImpactScoreData.InitialConditions init_conditions = 1;
+    if (has_init_conditions()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::MessageSizeNoVirtual(
+          this->init_conditions());
+    }
+
+  }
+  // repeated .CCSUsrMsg_RoundImpactScoreData.RisEvent all_ris_event_data = 2;
+  total_size += 1 * this->all_ris_event_data_size();
+  for (int i = 0; i < this->all_ris_event_data_size(); i++) {
+    total_size +=
+      ::google::protobuf::internal::WireFormatLite::MessageSizeNoVirtual(
+        this->all_ris_event_data(i));
+  }
+
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CCSUsrMsg_RoundImpactScoreData::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CCSUsrMsg_RoundImpactScoreData* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CCSUsrMsg_RoundImpactScoreData*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CCSUsrMsg_RoundImpactScoreData::MergeFrom(const CCSUsrMsg_RoundImpactScoreData& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  all_ris_event_data_.MergeFrom(from.all_ris_event_data_);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_init_conditions()) {
+      mutable_init_conditions()->::CCSUsrMsg_RoundImpactScoreData_InitialConditions::MergeFrom(from.init_conditions());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CCSUsrMsg_RoundImpactScoreData::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_RoundImpactScoreData::CopyFrom(const CCSUsrMsg_RoundImpactScoreData& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CCSUsrMsg_RoundImpactScoreData::IsInitialized() const {
+
+  return true;
+}
+
+void CCSUsrMsg_RoundImpactScoreData::Swap(CCSUsrMsg_RoundImpactScoreData* other) {
+  if (other != this) {
+    std::swap(init_conditions_, other->init_conditions_);
+    all_ris_event_data_.Swap(&other->all_ris_event_data_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CCSUsrMsg_RoundImpactScoreData::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CCSUsrMsg_RoundImpactScoreData_descriptor_;
+  metadata.reflection = CCSUsrMsg_RoundImpactScoreData_reflection_;
+  return metadata;
+}
+
+
+// ===================================================================
+
+#ifndef _MSC_VER
+const int CCSUsrMsg_CurrentRoundOdds::kOddsFieldNumber;
+#endif  // !_MSC_VER
+
+CCSUsrMsg_CurrentRoundOdds::CCSUsrMsg_CurrentRoundOdds()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CCSUsrMsg_CurrentRoundOdds::InitAsDefaultInstance() {
+}
+
+CCSUsrMsg_CurrentRoundOdds::CCSUsrMsg_CurrentRoundOdds(const CCSUsrMsg_CurrentRoundOdds& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_CurrentRoundOdds::SharedCtor() {
+  _cached_size_ = 0;
+  odds_ = 0;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CCSUsrMsg_CurrentRoundOdds::~CCSUsrMsg_CurrentRoundOdds() {
+  SharedDtor();
+}
+
+void CCSUsrMsg_CurrentRoundOdds::SharedDtor() {
+  if (this != default_instance_) {
+  }
+}
+
+void CCSUsrMsg_CurrentRoundOdds::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CCSUsrMsg_CurrentRoundOdds::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CCSUsrMsg_CurrentRoundOdds_descriptor_;
+}
+
+const CCSUsrMsg_CurrentRoundOdds& CCSUsrMsg_CurrentRoundOdds::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  return *default_instance_;
+}
+
+CCSUsrMsg_CurrentRoundOdds* CCSUsrMsg_CurrentRoundOdds::default_instance_ = NULL;
+
+CCSUsrMsg_CurrentRoundOdds* CCSUsrMsg_CurrentRoundOdds::New() const {
+  return new CCSUsrMsg_CurrentRoundOdds;
+}
+
+void CCSUsrMsg_CurrentRoundOdds::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    odds_ = 0;
+  }
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CCSUsrMsg_CurrentRoundOdds::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional int32 odds = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_VARINT) {
+          DO_((::google::protobuf::internal::WireFormatLite::ReadPrimitive<
+                   ::google::protobuf::int32, ::google::protobuf::internal::WireFormatLite::TYPE_INT32>(
+                 input, &odds_)));
+          set_has_odds();
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CCSUsrMsg_CurrentRoundOdds::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional int32 odds = 1;
+  if (has_odds()) {
+    ::google::protobuf::internal::WireFormatLite::WriteInt32(1, this->odds(), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CCSUsrMsg_CurrentRoundOdds::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional int32 odds = 1;
+  if (has_odds()) {
+    target = ::google::protobuf::internal::WireFormatLite::WriteInt32ToArray(1, this->odds(), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CCSUsrMsg_CurrentRoundOdds::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional int32 odds = 1;
+    if (has_odds()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::Int32Size(
+          this->odds());
+    }
+
+  }
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CCSUsrMsg_CurrentRoundOdds::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CCSUsrMsg_CurrentRoundOdds* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CCSUsrMsg_CurrentRoundOdds*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CCSUsrMsg_CurrentRoundOdds::MergeFrom(const CCSUsrMsg_CurrentRoundOdds& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_odds()) {
+      set_odds(from.odds());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CCSUsrMsg_CurrentRoundOdds::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_CurrentRoundOdds::CopyFrom(const CCSUsrMsg_CurrentRoundOdds& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CCSUsrMsg_CurrentRoundOdds::IsInitialized() const {
+
+  return true;
+}
+
+void CCSUsrMsg_CurrentRoundOdds::Swap(CCSUsrMsg_CurrentRoundOdds* other) {
+  if (other != this) {
+    std::swap(odds_, other->odds_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CCSUsrMsg_CurrentRoundOdds::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CCSUsrMsg_CurrentRoundOdds_descriptor_;
+  metadata.reflection = CCSUsrMsg_CurrentRoundOdds_reflection_;
+  return metadata;
+}
+
+
+// ===================================================================
+
+#ifndef _MSC_VER
+const int CCSUsrMsg_DeepStats::kStatsFieldNumber;
+#endif  // !_MSC_VER
+
+CCSUsrMsg_DeepStats::CCSUsrMsg_DeepStats()
+  : ::google::protobuf::Message() {
+  SharedCtor();
+}
+
+void CCSUsrMsg_DeepStats::InitAsDefaultInstance() {
+  stats_ = const_cast< ::CMsgGCCStrike15_ClientDeepStats*>(&::CMsgGCCStrike15_ClientDeepStats::default_instance());
+}
+
+CCSUsrMsg_DeepStats::CCSUsrMsg_DeepStats(const CCSUsrMsg_DeepStats& from)
+  : ::google::protobuf::Message() {
+  SharedCtor();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_DeepStats::SharedCtor() {
+  _cached_size_ = 0;
+  stats_ = NULL;
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+}
+
+CCSUsrMsg_DeepStats::~CCSUsrMsg_DeepStats() {
+  SharedDtor();
+}
+
+void CCSUsrMsg_DeepStats::SharedDtor() {
+  if (this != default_instance_) {
+    delete stats_;
+  }
+}
+
+void CCSUsrMsg_DeepStats::SetCachedSize(int size) const {
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+}
+const ::google::protobuf::Descriptor* CCSUsrMsg_DeepStats::descriptor() {
+  protobuf_AssignDescriptorsOnce();
+  return CCSUsrMsg_DeepStats_descriptor_;
+}
+
+const CCSUsrMsg_DeepStats& CCSUsrMsg_DeepStats::default_instance() {
+  if (default_instance_ == NULL) protobuf_AddDesc_cstrike15_5fusermessages_2eproto();
+  return *default_instance_;
+}
+
+CCSUsrMsg_DeepStats* CCSUsrMsg_DeepStats::default_instance_ = NULL;
+
+CCSUsrMsg_DeepStats* CCSUsrMsg_DeepStats::New() const {
+  return new CCSUsrMsg_DeepStats;
+}
+
+void CCSUsrMsg_DeepStats::Clear() {
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (has_stats()) {
+      if (stats_ != NULL) stats_->::CMsgGCCStrike15_ClientDeepStats::Clear();
+    }
+  }
+  ::memset(_has_bits_, 0, sizeof(_has_bits_));
+  mutable_unknown_fields()->Clear();
+}
+
+bool CCSUsrMsg_DeepStats::MergePartialFromCodedStream(
+    ::google::protobuf::io::CodedInputStream* input) {
+#define DO_(EXPRESSION) if (!(EXPRESSION)) return false
+  ::google::protobuf::uint32 tag;
+  while ((tag = input->ReadTag()) != 0) {
+    switch (::google::protobuf::internal::WireFormatLite::GetTagFieldNumber(tag)) {
+      // optional .CMsgGCCStrike15_ClientDeepStats stats = 1;
+      case 1: {
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
+          DO_(::google::protobuf::internal::WireFormatLite::ReadMessageNoVirtual(
+               input, mutable_stats()));
+        } else {
+          goto handle_uninterpreted;
+        }
+        if (input->ExpectAtEnd()) return true;
+        break;
+      }
+
+      default: {
+      handle_uninterpreted:
+        if (::google::protobuf::internal::WireFormatLite::GetTagWireType(tag) ==
+            ::google::protobuf::internal::WireFormatLite::WIRETYPE_END_GROUP) {
+          return true;
+        }
+        DO_(::google::protobuf::internal::WireFormat::SkipField(
+              input, tag, mutable_unknown_fields()));
+        break;
+      }
+    }
+  }
+  return true;
+#undef DO_
+}
+
+void CCSUsrMsg_DeepStats::SerializeWithCachedSizes(
+    ::google::protobuf::io::CodedOutputStream* output) const {
+  // optional .CMsgGCCStrike15_ClientDeepStats stats = 1;
+  if (has_stats()) {
+    ::google::protobuf::internal::WireFormatLite::WriteMessageMaybeToArray(
+      1, this->stats(), output);
+  }
+
+  if (!unknown_fields().empty()) {
+    ::google::protobuf::internal::WireFormat::SerializeUnknownFields(
+        unknown_fields(), output);
+  }
+}
+
+::google::protobuf::uint8* CCSUsrMsg_DeepStats::SerializeWithCachedSizesToArray(
+    ::google::protobuf::uint8* target) const {
+  // optional .CMsgGCCStrike15_ClientDeepStats stats = 1;
+  if (has_stats()) {
+    target = ::google::protobuf::internal::WireFormatLite::
+      WriteMessageNoVirtualToArray(
+        1, this->stats(), target);
+  }
+
+  if (!unknown_fields().empty()) {
+    target = ::google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
+        unknown_fields(), target);
+  }
+  return target;
+}
+
+int CCSUsrMsg_DeepStats::ByteSize() const {
+  int total_size = 0;
+
+  if (_has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    // optional .CMsgGCCStrike15_ClientDeepStats stats = 1;
+    if (has_stats()) {
+      total_size += 1 +
+        ::google::protobuf::internal::WireFormatLite::MessageSizeNoVirtual(
+          this->stats());
+    }
+
+  }
+  if (!unknown_fields().empty()) {
+    total_size +=
+      ::google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(
+        unknown_fields());
+  }
+  GOOGLE_SAFE_CONCURRENT_WRITES_BEGIN();
+  _cached_size_ = total_size;
+  GOOGLE_SAFE_CONCURRENT_WRITES_END();
+  return total_size;
+}
+
+void CCSUsrMsg_DeepStats::MergeFrom(const ::google::protobuf::Message& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  const CCSUsrMsg_DeepStats* source =
+    ::google::protobuf::internal::dynamic_cast_if_available<const CCSUsrMsg_DeepStats*>(
+      &from);
+  if (source == NULL) {
+    ::google::protobuf::internal::ReflectionOps::Merge(from, this);
+  } else {
+    MergeFrom(*source);
+  }
+}
+
+void CCSUsrMsg_DeepStats::MergeFrom(const CCSUsrMsg_DeepStats& from) {
+  GOOGLE_CHECK_NE(&from, this);
+  if (from._has_bits_[0 / 32] & (0xffu << (0 % 32))) {
+    if (from.has_stats()) {
+      mutable_stats()->::CMsgGCCStrike15_ClientDeepStats::MergeFrom(from.stats());
+    }
+  }
+  mutable_unknown_fields()->MergeFrom(from.unknown_fields());
+}
+
+void CCSUsrMsg_DeepStats::CopyFrom(const ::google::protobuf::Message& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+void CCSUsrMsg_DeepStats::CopyFrom(const CCSUsrMsg_DeepStats& from) {
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+bool CCSUsrMsg_DeepStats::IsInitialized() const {
+
+  return true;
+}
+
+void CCSUsrMsg_DeepStats::Swap(CCSUsrMsg_DeepStats* other) {
+  if (other != this) {
+    std::swap(stats_, other->stats_);
+    std::swap(_has_bits_[0], other->_has_bits_[0]);
+    _unknown_fields_.Swap(&other->_unknown_fields_);
+    std::swap(_cached_size_, other->_cached_size_);
+  }
+}
+
+::google::protobuf::Metadata CCSUsrMsg_DeepStats::GetMetadata() const {
+  protobuf_AssignDescriptorsOnce();
+  ::google::protobuf::Metadata metadata;
+  metadata.descriptor = CCSUsrMsg_DeepStats_descriptor_;
+  metadata.reflection = CCSUsrMsg_DeepStats_reflection_;
   return metadata;
 }
 
