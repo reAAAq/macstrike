@@ -33,7 +33,7 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         return;
     }
     // Restoring a settings tab can update every numeric control at once.
-    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"rebuy",@"autobuy",@"map",@"exit",@"setting",@"bindings",@"background"] containsObject:type])
+    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"rebuy",@"autobuy",@"map",@"exit",@"setting",@"bindings",@"background",@"save"] containsObject:type])
         [pending addObject:body];
 }
 - (void)webView:(WKWebView *)view decidePolicyForNavigationAction:(WKNavigationAction *)action

@@ -19,6 +19,8 @@ static ConVar cl_panorama_background( "cl_panorama_background", "de_dust2", FCVA
 
 namespace SourcePanorama
 {
+static bool configDirty;
+
 // Only numeric, local settings. Never forward a panel-supplied console command.
 struct SettingRange { const char *name; float low, high; };
 static const SettingRange options[] = {
@@ -264,6 +266,16 @@ void Frame()
     {
         if( !V_strcmp( a.type, "bindings" ) )
             ReadKeyboardSettings();
+        else if( !V_strcmp( a.type, "save" ) )
+        {
+            // The packaged script requests a write on every tab switch.
+            // Just browsing the menus should leave config.cfg alone.
+            if( configDirty )
+            {
+                configDirty = false;
+                engine->ClientCmd_Unrestricted( "host_writeconfig" );
+            }
+        }
         else if( !V_strcmp( a.type, "setting" ) )
         {
             for( const auto &opt : options )
@@ -272,13 +284,21 @@ void Frame()
                 {
                     if( !V_strcmp( opt.name, "m_pitch" ) && fabsf( a.number ) != .022f ) return;
                     if( !V_strcmp( opt.name, "m_customaccel" ) && a.number != 0 && a.number != 3 ) return;
-                    if( auto *v = cvar->FindVar( opt.name ) ) v->SetValue( a.number );
+                    auto *v = cvar->FindVar( opt.name );
+                    if( v && v->GetFloat() != a.number )
+                    {
+                        v->SetValue( a.number );
+                        configDirty = true;
+                    }
                     return;
                 }
             }
         }
         else if( !V_strcmp( a.type, "background" ) && !V_strcmp( a.value, "random" ) )
+        {
             cl_panorama_background.SetValue( "random" );
+            configDirty = true;
+        }
         else if( ( !V_strcmp( a.type, "map" ) || !V_strcmp( a.type, "background" ) ) && a.value[0] && strlen( a.value ) < 64 &&
             strspn( a.value, "abcdefghijklmnopqrstuvwxyz0123456789_" ) == strlen( a.value ) )
         {
@@ -288,6 +308,7 @@ void Frame()
             if( !V_strcmp( a.type, "background" ) )
             {
                 cl_panorama_background.SetValue( a.value );
+                configDirty = true;
                 return;
             }
             if( a.difficulty < 0 || a.difficulty > 5 || !( (a.gameType == 0 && a.gameMode >= 0 && a.gameMode <= 3) ||

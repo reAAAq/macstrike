@@ -137,6 +137,7 @@ const Game = (()=>{
             const join=/^jointeam ([0-3]) 1$/.exec(command);
             if(command==='quit' && navigator.userActivation.isActive)send('exit','quit');
             else if(join)send('join',Number(join[1]));
+            else if(command==='host_writeconfig' && state.page==='mainmenu')send('save','');
             else if(state.page==='buymenu' && ['autobuy','rebuy'].includes(command))send(command,'');
             else Host.log('unsupported command',command);
         }

@@ -30,7 +30,7 @@ async function exercise(browser,site,width,language,aspect) {
     const messages=type=>page.evaluate(t=>window.messages.filter(m=>m.type===t),type);
     await open({page:'mainmenu',showLegacyNotice:true,
         display:{width:1280,height:800,DisplayModeEnum:2,ColorMode:0,samples:4,FilteringMode:8,VSync:0,CSMQualityLevel:2,ModelTextureDetail:1},
-        settings:{m_pitch:'0.022',voice_enable:'1',joy_inverty:'0',hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
+        settings:{option_duck_method:'0',m_pitch:'0.022',voice_enable:'1',joy_inverty:'0',hud_scaling:'0.85',volume:'0.7',cl_hud_color:'2',
             cl_crosshair_drawoutline:'1',cl_crosshair_outlinethickness:'1'},
         settingDefaults:{hud_scaling:'0.8',volume:'0.3',cl_hud_color:'4',
             cl_crosshair_drawoutline:'0',cl_crosshair_outlinethickness:'2'}});
@@ -102,7 +102,10 @@ async function exercise(browser,site,width,language,aspect) {
     assert.equal(await page.locator('#CtrlrFireBinder #value').textContent(),'JOY1');
     await page.locator('select[aria-label="joy_inverty"]').selectOption('1');
     assert.equal((await messages('setting')).at(-1).number,1);
+    await page.locator('#ControllerSettings select[aria-label="option_duck_method"]').selectOption('1');
     await click('KBMouseRadio');
+    assert.equal(await page.locator('#KeybdMouseSettings select[aria-label="option_duck_method"]').inputValue(),'1');
+    assert((await messages('save')).length>0);
     await page.locator('select[aria-label="m_pitch"]').selectOption('-0.022');
     assert.equal((await messages('setting')).at(-1).number,-.022);
     assert.equal(await page.locator('#MovFwdBinder #value').textContent(),'W');

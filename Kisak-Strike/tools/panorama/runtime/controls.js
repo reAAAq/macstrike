@@ -136,7 +136,13 @@ const Controls = {
                 p.selection=entries[index];
                 select.selectedIndex=index;
             };
+            // Duck and walk appear on both the controller and keyboard tabs.
+            // Mirror the selection without emitting a second native update.
+            p.syncSelection=number=>display(entries.findIndex(o=>o.getAttribute('value')===number));
             select.addEventListener('change',()=>{
+                for(const control of document.querySelectorAll('p-csgosettingsenumdropdown')){
+                    if(control.getAttribute('convar')===key)control.syncSelection?.(select.value);
+                }
                 display(select.selectedIndex);
                 commit(Number(select.value));
             });
