@@ -15,6 +15,7 @@
 #include "datacache/imdlcache.h"
 
 #include "cs_shareddefs.h"
+#include "grenade_trace.h"
 
 #ifdef CLIENT_DLL
 
@@ -389,10 +390,12 @@ void CBaseCSGrenade::GetLaunchParameters( CBasePlayer *pPlayer, Vector &vecSrc, 
 	vecSrc += Vector(0, 0, Lerp( flClampedThrowStrength, -GRENADE_SECONDARY_LOWER, 0.0f ) );
 #endif
 	trace_t trace;
-	Vector mins( -2, -2, -2 );
-	Vector maxs(  2,  2,  2 );
-	UTIL_TraceHull( vecSrc, vecSrc + vForward * 22, mins, maxs, MASK_SOLID | CONTENTS_GRENADECLIP, pPlayer, COLLISION_GROUP_NONE, &trace );
-	vecSrc = trace.endpos - (vForward * 6);
+	const Vector size( GRENADE_DEFAULT_SIZE, GRENADE_DEFAULT_SIZE, GRENADE_DEFAULT_SIZE );
+	UTIL_TraceHull( vecSrc, vecSrc + vForward * 22, -size, size, MASK_SOLID | CONTENTS_GRENADECLIP, pPlayer, COLLISION_GROUP_NONE, &trace );
+	// A point-blank player can shorten the sweep below the six-unit setback.
+	// Do not create a projectile behind the thrower inside an adjacent door.
+	if ( !trace.startsolid && trace.fraction * 22.f > 6.f )
+		vecSrc = trace.endpos - vForward * 6.f;
 
 	vecThrow = vForward * flVel + (pPlayer->GetAbsVelocity() * 1.25);
 }
