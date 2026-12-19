@@ -132,11 +132,15 @@ bool CBaseClient::FillUserInfo( player_info_s &userInfo )
 void CBaseClient::ClientPrintf (const char *fmt, ...)
 {
 	va_list		argptr;
-	char		string[1024];
+	char		string[2048];
 
 	va_start (argptr,fmt);
 	Q_vsnprintf (string, sizeof( string ), fmt,argptr);
 	va_end (argptr);
+
+	// A bounded printf may have cut through the final UTF-8 code point.
+	if ( V_strlen( string ) == sizeof( string ) - 1 )
+		Q_UnicodeRepair( string, STRINGCONVERT_SKIP );
 
 	CSVCMsg_Print_t print;
 	print.set_text( string );
