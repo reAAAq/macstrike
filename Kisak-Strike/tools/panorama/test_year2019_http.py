@@ -67,6 +67,9 @@ def verify(posts):
                     or m["mode"] != "competitive" or m["name"] != "de_dust2"):
                 raise RuntimeError(f"Unexpected map packet {message}")
             if m["phase"] == "live":
+                # All three rounds end in an elimination, with no draws.
+                if m["round"] != m["team_ct"]["score"] + m["team_t"]["score"]:
+                    raise RuntimeError(f"Mixed rounds in a single GSI packet {m}")
                 states.append(tuple(m["team_" + team][key] for team in ("ct", "t")
                                     for key in ("score", "consecutive_round_losses")))
         elif path == "/reset":

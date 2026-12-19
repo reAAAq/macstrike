@@ -53,7 +53,7 @@ public:
 		}
 	}
 
-	void Update( double now, const MapState &state )
+	void Update( double now, const MapState &state, bool waitForScore )
 	{
 		if ( m_post.Pending() )
 		{
@@ -63,6 +63,8 @@ public:
 			m_acknowledged = status >= 200 && status < 300;
 			m_next = now + ( m_acknowledged ? m_throttle : MAX( m_throttle, 1.0f ) );
 		}
+		if ( waitForScore )
+			return;
 		if ( m_acknowledged && state == m_sent && now < m_lastPost + m_heartbeat )
 		{
 			m_changed = -1;
@@ -104,6 +106,7 @@ public:
 
 	void LevelInitPostEntity() OVERRIDE
 	{
+		m_pendingRound = -1;
 		FileFindHandle_t handle;
 		for ( const char *name = filesystem->FindFirstEx( "cfg/gamestate_integration_*.cfg", "MOD", &handle );
 			name; name = filesystem->FindNext( handle ) )
@@ -135,11 +138,23 @@ public:
 			rules->GetTotalRoundsPlayed(), rules->IsWarmupPeriod(), rules->IsIntermission(),
 			rules->IsPlayingGunGameDeathmatch() };
 		const double now = Plat_FloatTime();
+		// Rules and team entities replicate independently. Avoid sending a new
+		// loss tier with the previous score. Bound the wait for drawn rounds,
+		// restores and servers that override scores. Keep polling in-flight POSTs.
+		if ( state.round != m_pendingRound )
+		{
+			m_pendingRound = state.round;
+			m_scoreDeadline = now + 1.0;
+		}
+		bool waitForScore = !state.dm && !state.warmup && state.round != state.ct + state.t
+			&& now < m_scoreDeadline;
 		FOR_EACH_VEC( m_clients, i )
-			m_clients[i]->Update( now, state );
+			m_clients[i]->Update( now, state, waitForScore );
 	}
 
 private:
+	int m_pendingRound = -1;
+	double m_scoreDeadline = 0;
 	CUtlVector< MapSubscription * > m_clients;
 } g_MapIntegration;
 }
