@@ -15,7 +15,11 @@
 
 本机发行包的 `layout/mainmenu_play.xml` 提供 0 到 5 六档 Bot，`scripts/mainmenu_play.js` 调用 `SetCustomBotDifficulty`。0 清空 Bot，1 保留人数且不开枪，2 到 5 对应难度 0 到 3。默认选择 3。长局竞技的 16 和经典死斗的 32 是 `scripts/util_gamemodeflags.js` 中各自的菜单选项，游戏类型和模式仍分别为 0/1、1/2。
 
-购买轮盘调用 `CCSPlayer::GetWeaponPrice`，与 `AttemptToBuyAssaultSuit` 使用同一价格。装备名称经 `weapon_csbase.cpp` 的 `GetWeaponAliasFromTranslated` 还原为 `cs_autobuy.cpp` 登记的 `vest` 和 `vesthelm`。金额依据 `cs_weapon_parse.h` 的价格常量。
+死斗配置允许双方持续重生。`CCSBotManager::MaintainBotQuota` 在 `fill` 下对死斗持续计算在队人数，竞技保留开局 20 秒后的补人限制。
+
+购买轮盘调用 `CCSPlayer::GetWeaponPrice`，与 `AttemptToBuyAssaultSuit` 使用同一价格。金额依据 `cs_weapon_parse.h` 的价格常量。余额、护甲、头盔、重甲、拆弹器或队伍变化时，轮盘刷新当前分类。购买请求携带 `WeaponIdAsString` 的短名，客户端按当前可买列表核对，避免列表重排后买到同一位置的其他装备。
+
+`cs_autobuy.cpp` 登记了 `vest`、`vesthelm` 和 `heavyassaultsuit`。自动购买护甲和手动购买共用 `CanAcquire`，已有满防弹衣时仍可补头盔。Hydra 发行配置没有说明重甲开关和购买上限冲突时的处理顺序。考虑到 `item_assaultsuit.cpp` 发放重甲时也会发头盔，本项目要求购买重甲时同时满足 `mp_weapons_allow_heavyassaultsuit 1` 和 `mp_max_armor >= 2`。合作任务直接发放不受此限制。
 
 ## 回归测试
 
@@ -32,7 +36,7 @@ do
 done
 ```
 
-测试启动独立的游戏副本，故意传入 2 人、normal。通过原版菜单开图，选队前等待 10 个 Bot，加入 CT 后等待 1 名玩家和 9 个 Bot。客户端检查配置并录制第一人称 demo，Go 校验器读取真人玩家的生命值、护甲、头盔和余额。竞技的第二组通过轮盘购买，`source_helmet.png` 保留实际报价。其他组依次尝试买套装和防弹衣。
+测试启动独立的游戏副本，故意传入 2 人、normal。通过原版菜单开图，选队前等待 10 个 Bot，加入 CT 后等待 1 名玩家和 9 个 Bot。客户端检查配置并录制第一人称 demo，Go 校验器读取真人玩家的生命值、护甲、头盔和余额。竞技共 14 组。下表为前 7 组，第 2 组通过轮盘购买，`source_helmet.png` 保留实际报价。其余 6 组依次尝试买套装和防弹衣。
 
 | 免费档 / 购买上限 | 出生装备 | 购买后装备 | 实扣 |
 | --- | --- | --- | ---: |
@@ -44,7 +48,13 @@ done
 | 1 / 1 | 100 甲 | 不变 | 0 |
 | 2 / 0 | 100 甲和头盔 | 不变 | 0 |
 
-死斗在玩家死亡前后分别检查 100 生命、100 甲和头盔。额外实测中，专服即使传入 `game_online 0` 也只执行竞技常规配置，得到 1 / competitive。离线竞技的 `gamemode_competitive_server.cfg` 可以将人数覆盖为 6，选择无 Bot 时难度表最终将人数清零。
+- 第 8、9 组在同一次打开轮盘期间先买防弹衣再补头盔。禁用电击枪时余额从 1000 降至 350 再归零，启用时从 16000 降至 15350 再到 15000。录像逐次校验装备和扣款，`source_upgrade_1000.png` 和 `source_upgrade_16000.png` 保留补购前的报价。
+- 第 10 组出生有防弹衣，将 `cl_autobuy` 设为 `vesthelm` 后执行 `autobuy` 补头盔，实扣 350。
+- 第 11 至 14 组依次测试重甲开关和购买上限的组合 0/2、1/0、1/1、1/2。前三组直接向服务端请求购买，装备和余额保持不变。最后一组通过轮盘买入，得到 200 甲和头盔，实扣 1250。
+
+死斗在玩家死亡前后分别检查 100 生命、100 甲和头盔。录像结束后再等 23 秒，将总人数调至 6。真人在队、转观察者、重新入队时应依次有 5、6、5 个 Bot。恢复总人数 10 后应有 9 个 Bot。人数以 `console.log` 中的 `status` 回报为准。
+
+额外实测中，专服即使传入 `game_online 0` 也只执行竞技常规配置，得到 1 / competitive。离线竞技的 `gamemode_competitive_server.cfg` 可以将人数覆盖为 6，选择无 Bot 时难度表最终将人数清零。
 
 另一次实测在隔离副本中换入了 [2018 年模式表](https://github.com/SteamTracking/GameTracking-CS2/blob/8628c4fedcd48655009478deb06182331510857b/csgo/gamemodes.txt)、同期竞技和死斗配置。保留当前引擎、Dust II 和其他资源。将额外的离线文件设成可辨认的 4 人配置后，两个模式仍直接读到 10 / fill，免费护甲分别为 0 和 2。简单、困难预设分别读到难度 0 和 2。该测试只验证旧配置兼容性。
 
