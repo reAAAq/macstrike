@@ -53,6 +53,22 @@ class Render(Scenario):
         send("fog_enable 0", .6)
         compare("clear")
 
+        # Hold the scene constant. Specialized and shared alpha tests must
+        # agree pixel for pixel, and both must build real Metal pipelines.
+        send("setpause", 1.5)
+        for suffix, mode in (("off", 0), ("on", 1), ("again", 0), ("auto", -1)):
+            send(f"mat_enable_uber_shaders {mode}", 1.5)
+            for _ in range(20):
+                report = send("mat_uber_shader_stats", .5)
+                state = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", report)}
+                if state.get("enabled") == int(mode != 0) and state.get("shared") and state.get("specialized"):
+                    break
+            else:
+                raise RuntimeError(f"Missing Metal variants in mode {mode}: {state}")
+            print("Metal shader mode", mode, state)
+            send(f"jpeg contrast_uber_{suffix} 100", .6)
+        send("unpause", .3)
+
         def stats():
             line = send("mat_streaming_stats", .5)
             values = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", line)}
@@ -84,6 +100,12 @@ class Render(Scenario):
             check_frames(output, "blocked")
         check_frames(output, "fog", (560, 310, 735, 560) if self.deathmatch else (630, 235, 810, 560))
         check_frames(output, "clear")
+        check_frames(output, "uber")
+        if (output / "contrast_uber_on.jpg").read_bytes() != (output / "contrast_uber_auto.jpg").read_bytes():
+            raise RuntimeError("Automatic Metal mode differs from explicit sharing on Apple silicon")
+        logs = (output / "console.log").read_text(errors="replace") + (output / "client.log").read_text(errors="replace")
+        if re.search(r"\[ToMetal\].*(?:failed|missing|error)", logs, re.I):
+            raise RuntimeError("Metal shader or pipeline diagnostic during render test")
 
 
 if __name__ == "__main__":
