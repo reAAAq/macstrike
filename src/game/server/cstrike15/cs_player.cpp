@@ -15165,6 +15165,7 @@ void CCSPlayer::IncrementNumMVPs( CSMvpReason_t mvpReason )
 	{
 		mvpEvent->SetInt( "userid", GetUserID() );
 		mvpEvent->SetInt( "reason", mvpReason );
+		mvpEvent->SetInt( "value", mvpReason == CSMVP_ELIMINATION ? GetNumRoundKills() : 0 );
 		if ( unMusicKitMVPs > 0  )
 			mvpEvent->SetInt( "musickitmvps", (int)unMusicKitMVPs );
 		gameeventmanager->FireEvent( mvpEvent );
