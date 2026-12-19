@@ -57,6 +57,7 @@ def exercise_practice(mode, send, ready, wait_for, snapshot, game, output):
 
     send("record practice", 1)
     if mode == "competitive":
+        send("cl_buywheel_nomousecentering 1; cl_buywheel_nonumberpurchasing 0")
         send("mp_startmoney 16000; mp_buytime 90; mp_autoteambalance 0; mp_weapons_allow_zeus 0")
         for free, cap in [(0, 2), (1, 2), (2, 2), (0, 0), (0, 1), (1, 1), (2, 0)]:
             send(f"mp_free_armor {free}; mp_max_armor {cap}; mp_restartgame 1", 3.5)
