@@ -81,6 +81,41 @@ def export_cfg(repo, dest):
         (dest / name).write_bytes(data)
 
 
+def check_release_deltas(repo):
+    """Check the introducing change against its parent, including field types."""
+    may = "ac8fe1bf563372c6ca03693576e601856639bcbb"
+    october = "dd18f235b2b20bf35e6ae44d3c77ef32d9a6f079"
+    december = "039ae1c628747258dfde7b7db4486f13f1d6cd48"
+    events = GROUPS["events"][0]
+    engine = "bin/linux64/engine_client_strings.txt"
+    changes = {
+        (may, events): {"attackerblind": "bool", "noscope": "bool", "thrusmoke": "bool"},
+        (october, engine): {"demo_index", "demo_index_max_other", "CL_Demo_RestoreIndex",
+                            "CL_DemoIndex_StoreFullUpdate entity_data_buf"},
+        (december, events): {"distance": "float"},
+    }
+    ids = {(rev, path): git(repo, "rev-parse", f"{rev}:{path}").decode().strip()
+           for commit, path in changes for rev in (commit + "^", commit)}
+    blobs = dict(objects(repo, set(ids.values())))
+
+    def names(rev, path):
+        text = blobs[ids[rev, path]].decode(errors="replace")
+        if path == engine:
+            return set(text.splitlines())
+        death = re.search(r'^\s*"player_death"[^{]*\{([^}]*)}', text, re.M)
+        if not death:
+            raise ValueError(f"{rev} missing player_death")
+        return dict(re.findall(r'^\s*"(\w+)"\s+"(\w+)"', death[1], re.M))
+
+    for (commit, path), expected in changes.items():
+        before, after = names(commit + "^", path), names(commit, path)
+        if set(expected).intersection(before) or not set(expected).issubset(after):
+            raise ValueError(f"{commit} unexpected change in {path}")
+        if path == events and not expected.items() <= after.items():
+            raise ValueError(f"{commit} incorrect player_death field types")
+    print("Checked May kill flags, October demo index and December distance against parent commits")
+
+
 def check_interfaces(repo):
     """Cross-check the local bindings against the shipped names, not private implementation details."""
     april = "64e06346f92f59087188f16cf01640b1318cfba5"
@@ -154,6 +189,7 @@ def main():
             git(repo, "fetch", "-q", "--no-tags", "--filter=blob:none", "origin", TIP)
         rows = revisions(repo)
         if args.interfaces:
+            check_release_deltas(repo)
             check_interfaces(repo)
         if args.cfg_dir:
             export_cfg(repo, args.cfg_dir)
