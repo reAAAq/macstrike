@@ -9092,10 +9092,24 @@ void S_ShutdownMixThread()
 	}
 }
 
+#if !USE_AUDIO_DEVICE_V1
+void SND_MixMovieBlock()
+{
+	THREAD_LOCK_SOUND();
+	MIX_PaintChannels( g_paintedtime + MIX_BUFFER_SIZE, s_bIsListenerUnderwater );
+	MXR_UpdateAllDuckerVolumes();
+}
+#endif
+
 void StartPhononThread();
 
 void S_Update_( float mixAheadTime )
 {
+#if !USE_AUDIO_DEVICE_V1
+	// Export advances on captured frames, not on the device callback.
+	if ( cl_movieinfo.IsRecording() )
+		return;
+#endif
 #if defined(USE_VALVE_HRTF)
     if (snd_use_hrtf.GetBool())
 	{

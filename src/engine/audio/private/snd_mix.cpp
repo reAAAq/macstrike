@@ -5333,7 +5333,8 @@ bool SND_ShouldPause( channel_t *pChannel )
 
 extern float host_time;
 extern double g_soundtimeerror;
-static int g_nMovieSamples = 0;	
+static int64 g_nMovieSamples = 0;
+static int g_nMovieChannels = 2;
 extern int host_tickcount;
 
 // We don't want to record sound until the tick after we start the movie
@@ -5351,25 +5352,84 @@ void SND_MovieStart( void )
 	if ( !cl_movieinfo.IsRecording() )
 		return;
 
+	g_nMovieSamples = 0;
+#if !USE_AUDIO_DEVICE_V1
+	extern void S_ShutdownMixThread();
+	S_ShutdownMixThread();
+#else
 	g_paintedtime = 0;
-#if USE_AUDIO_DEVICE_V1
 	g_soundtime = 0;
 	g_soundtimeerror = 0.0;
 #endif
 	g_moviestart = host_time;
 	g_nMovieStartTick = host_tickcount;
 
-	// TMP Wave file supports stereo only, so force stereo
+	g_nMovieChannels = 2;
+#if !USE_AUDIO_DEVICE_V1
+	if ( g_AudioDevice && g_AudioDevice->IsActive() && !cl_movieinfo.DoAVISound() )
+		g_nMovieChannels = clamp( g_AudioDevice->ChannelCount(), 2, SOUND_DEVICE_MAX_CHANNELS );
+#else
+	// The old transfer path only captures stereo.
 	if ( snd_surround.GetInt() != 2 )
 	{
 		snd_surround.SetValue( 2 );
 	}
+#endif
 
 	// 44k: engine playback rate is now 44100...changed from 22050
 	if ( cl_movieinfo.DoWav() )
 	{
-		WaveCreateTmpFile( cl_movieinfo.moviename, SOUND_DMA_SPEED, 16, 2 );
+		WaveCreateTmpFile( cl_movieinfo.moviename, SOUND_DMA_SPEED, 16, g_nMovieChannels );
 	}
+}
+
+#if !USE_AUDIO_DEVICE_V1
+static int g_movieBlockFrames;
+
+void SND_WriteMovieBlock( CAudioMixBuffer *mix, int channels )
+{
+	if ( !g_movieBlockFrames )
+		return;
+	short pcm[SOUND_DEVICE_MAX_CHANNELS * MIX_BUFFER_SIZE];
+	// IAudioDevice2 stores quad rear channels at indices 4 and 5.
+	if ( channels == 4 )
+	{
+		mix[2] = mix[4];
+		mix[3] = mix[5];
+	}
+	if ( channels < g_nMovieChannels )
+		memset( pcm, 0, sizeof( pcm ) );
+	else
+		ConvertFloat32Int16_Clamp_InterleaveStride( pcm, g_nMovieChannels, MIX_BUFFER_SIZE,
+			mix[0].m_flData, g_nMovieChannels, MIX_BUFFER_SIZE );
+	const int samples = g_movieBlockFrames * g_nMovieChannels;
+	if ( cl_movieinfo.DoWav() )
+		WaveAppendTmpFile( cl_movieinfo.moviename, pcm, 16, samples );
+	if ( cl_movieinfo.DoAVISound() )
+		g_pAVI->AppendMovieSound( g_hCurrentAVI, pcm, samples * sizeof( short ) );
+}
+#endif
+
+void SND_RecordMovieFrame( bool finalFrame )
+{
+#if !USE_AUDIO_DEVICE_V1
+	extern ConVar host_framerate;
+	const double fps = host_framerate.GetFloat();
+	if ( !g_AudioDevice || !g_AudioDevice->IsActive() || !( fps >= 1 ) ||
+		( !cl_movieinfo.DoWav() && !cl_movieinfo.DoAVISound() ) )
+		return;
+	// Count only accepted frames. Sub-block remainders roll forward until
+	// endmovie, which trims the very last block to the exact sample count.
+	const int64 target = int64( double( cl_movieinfo.movieframe ) * SOUND_DMA_SPEED / fps );
+	extern void SND_MixMovieBlock();
+	while ( target - g_nMovieSamples >= ( finalFrame ? 1 : MIX_BUFFER_SIZE ) )
+	{
+		g_movieBlockFrames = int( Min( target - g_nMovieSamples, int64( MIX_BUFFER_SIZE ) ) );
+		SND_MixMovieBlock();
+		g_nMovieSamples += g_movieBlockFrames;
+		g_movieBlockFrames = 0;
+	}
+#endif
 }
 
 void SND_MovieEnd( void )
@@ -5385,6 +5445,8 @@ void SND_MovieEnd( void )
 	if ( cl_movieinfo.DoWav() )
 	{
 		WaveFixupTmpFile( cl_movieinfo.moviename );
+		DevMsg( "Movie WAV: %d frames, %lld samples per channel, %d channels\n",
+			cl_movieinfo.movieframe, (long long)g_nMovieSamples, g_nMovieChannels );
 	}
 }
 

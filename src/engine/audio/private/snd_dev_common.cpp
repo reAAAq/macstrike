@@ -6,6 +6,7 @@
 
 #include "audio_pch.h"
 #include "../../cl_splitscreen.h"
+#include "../../cl_main.h"
 #include "snd_dma.h"
 #include "../../debugoverlay.h"
 #include "server.h"
@@ -1244,6 +1245,12 @@ void IAudioDevice2::TransferSamples( uint32 )
 			mixBuffers[6].m_flData[i] = 0;
 			mixBuffers[7].m_flData[i] = 0;
 		}
+	}
+	if ( cl_movieinfo.IsRecording() )
+	{
+		extern void SND_WriteMovieBlock( CAudioMixBuffer *, int );
+		SND_WriteMovieBlock( mixBuffers, ChannelCount() );
+		return;
 	}
 	OutputBuffer( ChannelCount(), mixBuffers );
 }

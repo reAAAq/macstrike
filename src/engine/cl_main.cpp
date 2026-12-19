@@ -2151,6 +2151,8 @@ void CL_TakeSnapshotAndSwap()
 	{
 		videomode->WriteMovieFrame( cl_movieinfo );
 		++cl_movieinfo.movieframe;
+		extern void SND_RecordMovieFrame( bool finalFrame );
+		SND_RecordMovieFrame( false );
 	}
 
 	static double flLastTime = 0.0f;
@@ -2249,6 +2251,8 @@ void CL_EndMovie()
 	if ( !CL_IsRecordingMovie() )
 		return;
 
+	extern void SND_RecordMovieFrame( bool finalFrame );
+	SND_RecordMovieFrame( true );
 	host_framerate.SetValue( s_flPreviousHostFramerate );
 	s_flPreviousHostFramerate = 0.0f;
 
