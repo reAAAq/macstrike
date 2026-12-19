@@ -248,25 +248,6 @@ message CCSUsrMsg_SendPlayerItemFound {
 	optional int32 entindex = 2;
 }
 
-message CCSUsrMsg_RetakeUpdatePlayerCardList {
-	optional bool defuse_kit = 1;
-	repeated int32 round_idx = 2;
-	repeated int32 loadout_idx = 3;
-	repeated int32 card_idx = 4;
-	repeated int32 type_idx = 5;
-	optional int32 mvp_boost_round_idx = 6;
-	optional int32 mvp_boost_loadout_idx = 7;
-	optional int32 mvp_boost_card_idx = 8;
-	optional int32 mvp_boost_extra_utility = 9;
-}
-
-message CCSUsrMsg_RetakeUpdatePlayerCardSelection {
-	optional int32 round_idx = 1;
-	optional int32 loadout_idx = 2;
-	optional int32 card_idx = 3;
-	optional int32 type_idx = 4;
-}
-
 message CCSUsrMsg_ReloadEffect {
 	optional int32 entidx = 1;
 	optional int32 actanim = 2;
@@ -535,6 +516,59 @@ message CCSUsrMsg_EndOfMatchAllPlayersData {
 	optional int32 scene = 2;
 }
 
+message CCSUsrMsg_ResetHud {
+	optional bool reset = 1;
+}
+
+message CCSUsrMsg_GameTitle {
+	optional int32 dummy = 1;
+}
+
+message CCSUsrMsg_RequestState {
+	optional int32 dummy = 1;
+}
+
+message CCSUsrMsg_StopSpectatorMode {
+	optional int32 dummy = 1;
+}
+
+message CCSUsrMsg_DisconnectToLobby {
+	optional int32 dummy = 1;
+}
+
+message CCSUsrMsg_WarmupHasEnded {
+	optional int32 dummy = 1;
+}
+
+message CCSUsrMsg_ClientInfo {
+	optional int32 dummy = 1;
+}
+
+message CCSUsrMsg_ServerRankRevealAll {
+	optional int32 seconds_till_shutdown = 1;
+	optional .CMsgGCCStrike15_v2_MatchmakingGC2ServerReserve reservation = 2;
+}
+
+// December 2020. Append to preserve the existing descriptor indices.
+message CCSUsrMsg_RetakeUpdatePlayerCardList {
+	optional bool defuse_kit = 1;
+	repeated int32 round_idx = 2;
+	repeated int32 loadout_idx = 3;
+	repeated int32 card_idx = 4;
+	repeated int32 type_idx = 5;
+	optional int32 mvp_boost_round_idx = 6;
+	optional int32 mvp_boost_loadout_idx = 7;
+	optional int32 mvp_boost_card_idx = 8;
+	optional int32 mvp_boost_extra_utility = 9;
+}
+
+message CCSUsrMsg_RetakeUpdatePlayerCardSelection {
+	optional int32 round_idx = 1;
+	optional int32 loadout_idx = 2;
+	optional int32 card_idx = 3;
+	optional int32 type_idx = 4;
+}
+
 message CCSUsrMsg_RoundImpactScoreData {
 	message RisEvent {
 		message Victim {
@@ -584,37 +618,4 @@ message CCSUsrMsg_CurrentRoundOdds {
 
 message CCSUsrMsg_DeepStats {
 	optional .CMsgGCCStrike15_ClientDeepStats stats = 1;
-}
-
-message CCSUsrMsg_ResetHud {
-	optional bool reset = 1;
-}
-
-message CCSUsrMsg_GameTitle {
-	optional int32 dummy = 1;
-}
-
-message CCSUsrMsg_RequestState {
-	optional int32 dummy = 1;
-}
-
-message CCSUsrMsg_StopSpectatorMode {
-	optional int32 dummy = 1;
-}
-
-message CCSUsrMsg_DisconnectToLobby {
-	optional int32 dummy = 1;
-}
-
-message CCSUsrMsg_WarmupHasEnded {
-	optional int32 dummy = 1;
-}
-
-message CCSUsrMsg_ClientInfo {
-	optional int32 dummy = 1;
-}
-
-message CCSUsrMsg_ServerRankRevealAll {
-	optional int32 seconds_till_shutdown = 1;
-	optional .CMsgGCCStrike15_v2_MatchmakingGC2ServerReserve reservation = 2;
 }
