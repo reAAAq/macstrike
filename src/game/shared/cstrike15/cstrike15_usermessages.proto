@@ -83,6 +83,7 @@ enum ECstrike15UserMessages {
 	CS_UM_RetakeUpdatePlayerCardSelection = 78;
 	CS_UM_RoundImpactScoreData = 79;
 	CS_UM_CurrentRoundOdds = 80;
+	CS_UM_DeepStats = 81;
 }
 
 enum ECSUsrMsg_DisconnectToLobby_Action {
@@ -579,6 +580,10 @@ message CCSUsrMsg_RoundImpactScoreData {
 
 message CCSUsrMsg_CurrentRoundOdds {
 	optional int32 odds = 1;
+}
+
+message CCSUsrMsg_DeepStats {
+	optional .CMsgGCCStrike15_ClientDeepStats stats = 1;
 }
 
 message CCSUsrMsg_ResetHud {
