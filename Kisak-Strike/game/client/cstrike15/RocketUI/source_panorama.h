@@ -12,6 +12,9 @@ namespace SourcePanorama
         int clip, reserve, damage, reward, rewardPercent;
         float cycleTime, armorRatio;
     };
+    struct SettingRange { const char *name; float low, high; };
+    constexpr int NumVideoOptions = 10;
+    extern const SettingRange videoOptions[NumVideoOptions];
     struct Setting { const char *name; float value, defaultValue; };
     struct KeyBinding { const char *action; char key[32], joystick[32]; };
     struct State
@@ -28,11 +31,19 @@ namespace SourcePanorama
         int numSettings;
         Setting settings[64];
         int numVideo;
-        Setting video[10];
+        Setting video[NumVideoOptions];
         Player players[128];
         Item items[64];
     };
-    struct Action { Page page; char type[32], value[128]; int gameType, gameMode, difficulty; float number; };
+    struct Action
+    {
+        Page page;
+        char type[32], value[128];
+        int gameType, gameMode, difficulty;
+        float number;
+        bool edited[NumVideoOptions];
+        float video[NumVideoOptions];
+    };
     bool Enabled();
     bool BuyItemsDirty();
     void BuyState( State &state );

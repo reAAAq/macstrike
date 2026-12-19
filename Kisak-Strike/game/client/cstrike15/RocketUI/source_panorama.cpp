@@ -24,7 +24,6 @@ namespace SourcePanorama
 static bool configDirty;
 
 // Only numeric, local settings. Never forward a panel-supplied console command.
-struct SettingRange { const char *name; float low, high; };
 static const SettingRange options[] = {
     { "sensitivity", .05f, 8 }, { "zoom_sensitivity_ratio_mouse", .1f, 1.5f },
     { "m_rawinput", 0, 1 }, { "option_duck_method", 0, 1 }, { "option_speed_method", 0, 1 },
@@ -59,9 +58,11 @@ static const SettingRange options[] = {
 };
 
 // Video edits stay in the document until the packaged Apply button is used.
-static const SettingRange videoOptions[] = {
-    { "csm_quality_level", 0, 3 }, { "gpu_mem_level", 0, 3 }, { "cpu_level", 0, 3 },
-    { "gpu_level", 0, 3 }, { "mat_queue_mode", -1, 0 }, { "mat_picmip", -1, 4 },
+// The first three presets run ConfigureCurrentSystemLevel() and can reset
+// mat_picmip and filtering. Apply explicit overrides after the last preset.
+const SettingRange videoOptions[] = {
+    { "gpu_mem_level", 0, 3 }, { "cpu_level", 0, 3 }, { "gpu_level", 0, 3 },
+    { "csm_quality_level", 0, 3 }, { "mat_queue_mode", -1, 0 }, { "mat_picmip", -1, 4 },
     { "mat_forceaniso", 0, 16 }, { "mat_antialias", 0, 8 },
     { "mat_monitorgamma", 1.6f, 2.6f }, { "cl_showfps", 0, 1 }
 };
@@ -352,22 +353,24 @@ void Frame()
                 engine->ClientCmd_Unrestricted( "host_writeconfig" );
             }
         }
-        else if( !V_strcmp( a.type, "video" ) )
+        else if( !V_strcmp( a.type, "video" ) && !V_strcmp( a.value, "apply" ) )
         {
-            if( !V_strcmp( a.value, "apply" ) )
+            // Validate the entire edit before touching any live setting.
+            for( int i = 0; i < NumVideoOptions; ++i )
+                if( a.edited[i] && !VideoValueAllowed( videoOptions[i], a.video[i] ) ) return;
+
+            bool changed = false;
+            for( int i = 0; i < NumVideoOptions; ++i )
             {
-                engine->ClientCmd_Unrestricted( "mat_savechanges;host_writeconfig" );
-                return;
-            }
-            for( const auto &opt : videoOptions )
-            {
-                if( !V_strcmp( a.value, opt.name ) && VideoValueAllowed( opt, a.number ) )
+                if( !a.edited[i] ) continue;
+                auto *v = cvar->FindVar( videoOptions[i].name );
+                if( v && v->GetFloat() != a.video[i] )
                 {
-                    if( auto *v = cvar->FindVar( opt.name ) )
-                        v->SetValue( a.number );
-                    return;
+                    v->SetValue( a.video[i] );
+                    changed = true;
                 }
             }
+            if( changed ) engine->ClientCmd_Unrestricted( "mat_savechanges;host_writeconfig" );
         }
         else if( !V_strcmp( a.type, "setting" ) )
         {

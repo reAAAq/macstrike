@@ -190,6 +190,15 @@ bool SourcePanorama::Poll(Action &out)
         out.difficulty = [action[@"difficulty"] intValue];
         strlcpy(out.type, [action[@"type"] UTF8String], sizeof(out.type));
         strlcpy(out.value, [action[@"value"] description].UTF8String ?: "", sizeof(out.value));
+        if ([action[@"type"] isEqual:@"video"] && [action[@"values"] isKindOfClass:NSDictionary.class]) {
+            NSDictionary *values = action[@"values"];
+            for (int i=0; i<NumVideoOptions; ++i) {
+                id value = values[String(videoOptions[i].name)];
+                if (![value isKindOfClass:NSNumber.class]) continue;
+                out.edited[i] = true;
+                out.video[i] = [value floatValue];
+            }
+        }
         [pending removeObjectAtIndex:0];
         return true;
     }
