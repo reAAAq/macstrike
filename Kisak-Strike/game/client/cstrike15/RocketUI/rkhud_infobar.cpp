@@ -30,7 +30,7 @@ struct InfoBarData
     bool inBuyZone, gain, loss;
     Rml::String cashChange;
     bool primary, secondary, knife, utility, flashAny;
-    Rml::String primaryIcon, secondaryIcon, knifeIcon;
+    Rml::String primaryIcon, secondaryIcon, knifeIcon, activeTitle;
     int hudColor;
     float bgAlpha;
     bool simpleHud;
@@ -74,6 +74,7 @@ struct InfoBarData
         visit( "hostage3", &InfoBarData::hostage3 );
         visit( "cash", &InfoBarData::cash );
         visit( "active_slot", &InfoBarData::activeSlot );
+        visit( "active_title", &InfoBarData::activeTitle );
         visit( "in_buy_zone", &InfoBarData::inBuyZone );
         visit( "gain", &InfoBarData::gain );
         visit( "loss", &InfoBarData::loss );
@@ -130,10 +131,11 @@ static Rml::String InventoryIcon( const Rml::String &name, const Rml::String &pr
         return icon;
     char path[128];
     LegacyUI::Equipment( name.c_str(), path, sizeof(path) );
-    return path;
+    // Both successful lookup and fallback return an equipment_*.tga.
+    return Rml::String( "selection_" ) + (path + sizeof("equipment_") - 1);
 }
 
-static int UpdateInfoFromPlayer( C_CSPlayer &pPlayer, Rml::DataModelHandle model, bool damaged, bool samePlayer )
+static int UpdateInfoFromPlayer( C_CSPlayer &pPlayer, Rml::DataModelHandle model, bool damaged, bool samePlayer, int lastWeapon )
 {
     // Rebuild the snapshot so a lost weapon or spectator target leaves no stale state.
     InfoBarData next{};
@@ -262,6 +264,15 @@ static int UpdateInfoFromPlayer( C_CSPlayer &pPlayer, Rml::DataModelHandle model
     if( activeWeapon )
     {
         next.activeSlot = activeWeapon->GetSlot();
+        if( selection.document && samePlayer && activeWeapon->entindex() == lastWeapon && !infoBarData.activeTitle.empty() )
+            next.activeTitle = infoBarData.activeTitle;
+        else if( selection.document )
+        {
+            const char *name = activeWeapon->GetName();
+            const char *shortName = !V_strncmp( name, "weapon_", 7 ) ? name + 7 : name;
+            const char *token = activeWeapon->GetWpnData().szPrintName;
+            next.activeTitle = token && *token ? LegacyUI::Localized( token, shortName ) : shortName;
+        }
         next.ammo = activeWeapon->Clip1();
         next.ammoReserve = activeWeapon->GetReserveAmmoCount( AMMO_POSITION_PRIMARY );
         next.hasClip = next.ammo >= 0 && activeWeapon->GetMaxClip1() > 0;
@@ -566,7 +577,7 @@ void RkHudInfoBar::ShowPanel(bool bShow, bool force)
             m_damageUntil = gpGlobals->curtime + 0.3f;
         m_lastPlayer = player->entindex();
         const int lastAmmo = infoBarData.ammo;
-        const int weapon = UpdateInfoFromPlayer( *player, m_dataModel, gpGlobals->curtime < m_damageUntil, samePlayer );
+        const int weapon = UpdateInfoFromPlayer( *player, m_dataModel, gpGlobals->curtime < m_damageUntil, samePlayer, m_lastWeapon );
         if( m_weaponPanel && samePlayer && weapon == m_lastWeapon && infoBarData.hasClip &&
             !infoBarData.simpleHud && infoBarData.ammo < lastAmmo )
         {

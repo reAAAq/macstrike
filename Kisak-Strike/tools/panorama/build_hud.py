@@ -179,6 +179,8 @@ def build(game, output, verify=False):
         panel = Panel(name, code, images, output, **getattr(convert, "options", {}))
         if getattr(convert, "equipment", False):
             panel.extra_files.update(icons)
+        if name == "hudweaponselection":
+            panel.extra_files.update(icon.replace("equipment_", "selection_", 1) for icon in icons)
         convert(panel)
         panel.save()
         print(f"Built {output / (name + '.rml')}")

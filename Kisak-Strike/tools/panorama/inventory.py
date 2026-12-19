@@ -23,10 +23,11 @@ def hudmoney(p):
 def hudweaponselection(p):
     width = rem(p.px(".weapon-row", "width"))
     number = rem(p.px(".weapon-row-number", "font-size"))
+    caption = rem(p.px(".weapon-selection-item-name-text", "font-size"))
     p.root.set("style", f"right: 0; bottom: 1.02rem; width: {width}; height: auto;")
     p.style.text += f"""
-.row {{ display: block; position: relative; width: 100%; height: 0.69rem; opacity: 0.58; }}
-.row.selected {{ opacity: 1; }}
+.row {{ display: block; position: relative; width: 100%; height: 0.62rem; opacity: 0.63; }}
+.row.selected {{ opacity: 1; height: 0.83rem; }}
 .row .highlight {{ visibility: hidden; }}
 .row.selected .highlight {{ visibility: visible; }}
 .number {{ font-size: {number}; text-align: center; }}
@@ -36,10 +37,12 @@ def hudweaponselection(p):
     for i, name in enumerate(("primary", "secondary", "knife", "utility", "c4")):
         row = ET.SubElement(p.root, "div", {"class": "row", "data-if": "has_" + name,
                                             "data-class-selected": f"active_slot == {i}"})
-        box(row, 206, 0, 294, 68, src=bg, cls="highlight", data_style_opacity="bg_alpha")
+        box(row, 206, 0, 294, 81, src=bg, cls="highlight", data_style_opacity="bg_alpha")
         box(row, 470, 25, 20, 25, cls="digits number ink").text = str(i + 1)
+        box(row, 12, 56, 476, 24, cls="digits ink", data_if=f"active_slot == {i}",
+            style=f"text-align: right; font-size: {caption};").text = "{{active_title}}"
         if i < 3:
-            box(row, 268, 4, 188, 60, src="equipment_knife.tga",
+            box(row, 280, 4, 175, 56, src="selection_knife.tga",
                 data_attr_src=name + "_icon", cls="ink")
         elif i == 3:
             for j, (cond, key) in enumerate((("has_fire", "molotov"), ("has_smoke", "smokegrenade"),
