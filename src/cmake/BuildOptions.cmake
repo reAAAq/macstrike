@@ -1,4 +1,4 @@
-# Welcome to the Kisak-Strike options file
+# MacStrike build options
 # Options here can be freely changed, however it is recommended to set the options via command line.
 # Example: cmake .. -DUSE_ROCKETUI=1 -DUSE_KISAK_PHYSICS=1 -DDEDICATED=0
 
@@ -22,7 +22,7 @@ option(USE_BULLET_PHYSICS_THREADED "Use Multi-Threading for the Bullet Physics E
 
 
 
-# Kisak-Strike Developer Options
+# Developer options
 # (Gamer Tip: use gdb command `b __asan::ReportGenericError` to break on ASAN errors)
 option(USE_ASAN "Enable the Address Sanitizer GCC plugin, used for finding memory errors/bugs" OFF)
 option(USE_TRACY "Enable Tracy Profiler support" OFF)

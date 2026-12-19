@@ -2,10 +2,10 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SRC_DIR="${ROOT_DIR}/Kisak-Strike"
+SRC_DIR="${ROOT_DIR}/src"
 BUILD_DIR="${SRC_DIR}/build-client-arm64"
 
-echo "==> Configuring Kisak-Strike Full Native Client (macOS arm64)..."
+echo "==> Configuring MacStrike Full Native Client (macOS arm64)..."
 cmake -S "${SRC_DIR}" -B "${BUILD_DIR}" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \

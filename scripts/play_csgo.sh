@@ -6,4 +6,4 @@
 #           ./scripts/play_csgo.sh de_dust2 10 -gl
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-exec "$ROOT_DIR/Kisak-Strike/tools/panorama/play.command" --match "$@"
+exec "$ROOT_DIR/src/tools/panorama/play.command" --match "$@"

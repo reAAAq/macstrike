@@ -1,5 +1,4 @@
-# Kisak-Strike: Gentoo Offensive
-# Main CMake File
+# MacStrike for macOS, based on Kisak-Strike
 
 # List of targets from VPC
 #                        Dmserializers*         Matchmaking_DS_CSGO*   ServerBrowser*         tier3*
@@ -18,9 +17,9 @@
 # Dedicated*             Matchmaking_CSGO*      SceneFileCache*        tier2*
 
 cmake_minimum_required(VERSION 3.16)
-project(KisakStrike)
+project(MacStrike)
 
-include(kisak-strike-build-options.cmake)
+include(cmake/BuildOptions.cmake)
 
 add_subdirectory(appframework)
 add_subdirectory(external/crypto++-5.61)
