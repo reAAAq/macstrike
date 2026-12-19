@@ -609,7 +609,7 @@ ClientModeCSNormal::ClientModeCSNormal()
 
 	m_iRoundStatus = ROUND_UNKNOWN;
 
-	m_fDelayedCTWinTime = -1.0f;
+	ClearDelayedCTWin();
 	m_nRoundMVP = 0;
 }
 
@@ -1016,8 +1016,15 @@ bool ClientModeCSNormal::GetIdealCameraPosForPlayer( int playerindex )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
+void ClientModeCSNormal::ClearDelayedCTWin()
+{
+	m_fDelayedCTWinTime = -1.0f;
+	m_nDefuseAnnouncementGuid = 0;
+}
+
 void ClientModeCSNormal::LevelShutdown( void )
 {
+	ClearDelayedCTWin();
 	BaseClass::LevelShutdown();
 
 	// reset all of the post process effects
@@ -1069,12 +1076,13 @@ void ClientModeCSNormal::Update()
 	if ( CSGameRules() && CSGameRules()->IsLogoMap() )
 		m_pViewport->SetVisible( false );
 
-	if ( ( m_fDelayedCTWinTime > 0.0f ) && ( gpGlobals->curtime >= m_fDelayedCTWinTime  ) )
+	if ( m_fDelayedCTWinTime > 0.0f && gpGlobals->curtime >= m_fDelayedCTWinTime &&
+		 ( m_nDefuseAnnouncementGuid <= 0 || !enginesound->IsSoundStillPlaying( m_nDefuseAnnouncementGuid ) ) )
 	{
 		CLocalPlayerFilter filter;
 		C_BaseEntity::EmitSound( filter, SOUND_FROM_LOCAL_PLAYER, "Event.CTWin");
 
-		m_fDelayedCTWinTime = -1.0f;
+		ClearDelayedCTWin();
 	}
 	// halftime music needs a delay thusly
 	static bool bStartedHalfTimeMusic = false;
@@ -2288,6 +2296,7 @@ void ClientModeCSNormal::FireGameEvent( IGameEvent *event )
 		if ( this == GetFullscreenClientMode() )
 			return;
 
+		ClearDelayedCTWin();
 		m_iRoundStatus = ROUND_STARTED;
 		m_nRoundMVP = 0;
 		// recreate all client side physics props
@@ -2427,6 +2436,7 @@ void ClientModeCSNormal::FireGameEvent( IGameEvent *event )
 		if ( this == GetFullscreenClientMode() )
 			return;
 
+		ClearDelayedCTWin();
 		int winningTeam = event->GetInt("winner");
 		int reason = event->GetInt("reason");
 
@@ -2471,10 +2481,12 @@ void ClientModeCSNormal::FireGameEvent( IGameEvent *event )
 						nAnnouncementLine = nLegacyBragLine;
 				}
 				
-				// Play "Bomb has been defused" announcement
-				C_BaseEntity::EmitSound(filter, SOUND_FROM_LOCAL_PLAYER, s_arrAnnouncementLines[nAnnouncementLine]);
-				// Queue up the CT Win audio to play after the bomb defused audio completes
-				m_fDelayedCTWinTime = gpGlobals->curtime + C_BaseEntity::GetSoundDuration( s_arrAnnouncementLines[nAnnouncementLine], NULL) + ( nAnnouncementLine ? 0.7 : 0.3 );
+				// Legacy announcements use rndwave. Query the duration of the
+				// selected wave, as a second lookup can choose a different one.
+				float duration = 0.0f;
+				m_nDefuseAnnouncementGuid = C_BaseEntity::EmitSound( filter, SOUND_FROM_LOCAL_PLAYER,
+					s_arrAnnouncementLines[nAnnouncementLine], NULL, 0.0f, &duration );
+				m_fDelayedCTWinTime = gpGlobals->curtime + duration + ( nAnnouncementLine ? 0.7f : 0.3f );
 			}
 			else if ( reason == All_Hostages_Rescued )
 			{

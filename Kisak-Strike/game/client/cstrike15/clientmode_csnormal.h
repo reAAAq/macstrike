@@ -174,7 +174,9 @@ private:
 
 	RoundStatus_t		m_iRoundStatus;
 
+	void ClearDelayedCTWin();
 	float				m_fDelayedCTWinTime;
+	int					m_nDefuseAnnouncementGuid;
 
 	static PostProcessParameters_t ms_postProcessParams[];
 	static const char* ms_postProcessEffectNames[];
