@@ -5,7 +5,8 @@ const VideoOptions = {
         CSMQualityLevel:'csm_quality_level',ModelTextureDetail:'gpu_mem_level',
         EffectDetail:'cpu_level',ShaderDetail:'gpu_level',MatQueueMode:'mat_queue_mode',
         FilteringMode:'mat_forceaniso',AAMode:'mat_antialias',brightness:'mat_monitorgamma',
-        SkipMipLevels:'mat_picmip',ShowFPS:'cl_showfps',PlayerContrast:'r_player_visibility_mode'
+        SkipMipLevels:'mat_picmip',ShowFPS:'cl_showfps',PlayerContrast:'r_player_visibility_mode',
+        TextureStreaming:'mat_texturestreaming'
     },
     rows:new Map(),
     draft:new Map(),

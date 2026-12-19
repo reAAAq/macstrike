@@ -70,7 +70,7 @@ const SettingRange videoOptions[] = {
     { "csm_quality_level", 0, 3 }, { "mat_queue_mode", -1, 0 }, { "mat_picmip", -1, 4 },
     { "mat_forceaniso", 0, 16 }, { "mat_antialias", 0, 8 },
     { "mat_monitorgamma", 1.6f, 2.6f }, { "cl_showfps", 0, 1 },
-    { "r_player_visibility_mode", 0, 1 }
+    { "r_player_visibility_mode", 0, 1 }, { "mat_texturestreaming", 0, 1 }
 };
 
 static bool VideoValueAllowed( const SettingRange &opt, float value )
