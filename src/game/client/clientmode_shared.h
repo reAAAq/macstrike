@@ -118,6 +118,7 @@ public:
 	virtual void	GraphPageChanged( void );
 
 	CUserMessageBinder m_UMCMsgVGUIMenu;
+	CUserMessageBinder m_UMCMsgStopSpectatorMode;
 	CUserMessageBinder m_UMCMsgRumble;
 
 protected:

@@ -157,6 +157,19 @@ static bool __MsgFunc_Rumble( const CCSUsrMsg_Rumble &msg )
 	return true;
 }
 
+static bool __MsgFunc_StopSpectatorMode( const CCSUsrMsg_StopSpectatorMode & )
+{
+	// Mirror CBasePlayer::StopObserverMode, including its reliable fallback.
+	// The replicated player fields still own the actual camera state.
+	if ( auto *viewport = GetViewPortInterface() )
+	{
+		viewport->ShowPanel( "specmenu", false, NULL, true );
+		viewport->ShowPanel( "specgui", false, NULL, true );
+		viewport->ShowPanel( "overview", false, NULL, true );
+	}
+	return true;
+}
+
 static bool __MsgFunc_VGUIMenu( const CCSUsrMsg_VGUIMenu &msg )
 {
 	bool bShow = msg.show();
@@ -279,6 +292,7 @@ void ClientModeShared::Init()
 	m_CursorNone = vgui::dc_none;
 
 	HOOK_MESSAGE( VGUIMenu );
+	HOOK_MESSAGE( StopSpectatorMode );
 	HOOK_MESSAGE( Rumble );
 }
 
