@@ -340,6 +340,8 @@ public:
 	// Get the ID target entity index. The ID target is the player that is behind our crosshairs, used to
 	// display the player's name.
 	int GetIDTarget() const;
+	// The name label lingers after the reticle has left its target.
+	int GetCurrentIDTarget() const { return m_iIDEntIndex; }
 	int GetTargetedWeapon( void ) const;
 
 	virtual void NotifyShouldTransmit( ShouldTransmitState_t state );

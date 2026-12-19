@@ -392,6 +392,8 @@ LINK_ENTITY_TO_CLASS_ALIASED( weapon_cs_base, WeaponCSBase );
 #endif
 
 #if defined( CLIENT_DLL )
+	ConVar cl_crosshair_friendly_warning( "cl_crosshair_friendly_warning", "1", FCVAR_CLIENTDLL | FCVAR_ARCHIVE,
+		"Friendly fire warning: 0 off, 1 default crosshairs only, 2 all styles.", true, 0, true, 2 );
 	ConVar cl_crosshairstyle( "cl_crosshairstyle", "2", FCVAR_CLIENTDLL | FCVAR_ARCHIVE  | FCVAR_SS, "0 = DEFAULT, 1 = DEFAULT STATIC, 2 = ACCURATE SPLIT (accurate recoil/spread feedback with a fixed inner part), 3 = ACCURATE DYNAMIC (accurate recoil/spread feedback), 4 = CLASSIC STATIC, 5 = OLD CS STYLE (fake recoil - inaccurate feedback)" );
 	ConVar cl_crosshaircolor( "cl_crosshaircolor", "1", FCVAR_CLIENTDLL | FCVAR_ARCHIVE | FCVAR_ARCHIVE_GAMECONSOLE | FCVAR_SS, "Set crosshair color as defined in game_options.consoles.txt" );
 	//ConVar cl_dynamiccrosshair( "cl_dynamiccrosshair", "1", FCVAR_CLIENTDLL | FCVAR_ARCHIVE  | FCVAR_SS );
@@ -2226,6 +2228,26 @@ void CWeaponCSBase::DrawCrosshair()
 		int y0 = iCenterY - iBarThickness / 2;
 		int y1 = y0 + iBarThickness;
 		DrawCrosshairRect( r, g, b, alpha, x0, y0, x1, y1, bAdditive );
+	}
+
+	const int warning = cl_crosshair_friendly_warning.GetInt();
+	if ( ( warning == 2 || ( warning == 1 && cl_crosshairstyle.GetInt() <= 1 ) ) &&
+		pPlayer == GetPlayerOwner() && pPlayer->IsAlive() && !pPlayer->IsBlinded() )
+	{
+		const int index = pPlayer->GetCurrentIDTarget();
+		C_CSPlayer *target = index > 0 && index <= gpGlobals->maxClients ? ToCSPlayer( UTIL_PlayerByIndex( index ) ) : NULL;
+		if ( target && target != pPlayer && target->IsAlive() && !target->IsDormant() &&
+			target->GetTeamNumber() == pPlayer->GetTeamNumber() && !pPlayer->IsOtherEnemy( target ) )
+		{
+			const int radius = MAX( 8, YRES( 9 ) );
+			const int offset = RoundFloatToInt( radius * 0.7071f );
+			vgui::surface()->DrawSetColor( 255, 65, 54, 235 );
+			for ( int i = 0; i < MAX( 2, YRES( 1 ) ); ++i )
+			{
+				vgui::surface()->DrawOutlinedCircle( iCenterX, iCenterY, radius + i, 36 );
+				vgui::surface()->DrawLine( iCenterX - offset, iCenterY + offset + i, iCenterX + offset, iCenterY - offset + i );
+			}
+		}
 	}
 
 	if ( weapon_debug_spread_show.GetInt() == 1 )
