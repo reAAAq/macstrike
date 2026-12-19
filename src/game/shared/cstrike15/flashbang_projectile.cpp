@@ -58,6 +58,9 @@ public:
 					return false; // model animation is tagged to allow flashbangs through
 			}
 
+			if ( FClassnameIs( pEnt, "hostage_entity" ) )
+				return false;
+
 			// Weapons don't block flashbangs
 			CWeaponCSBase* pWeapon = dynamic_cast< CWeaponCSBase* >( pEnt );
 			CBaseGrenade* pGrenade = dynamic_cast< CBaseGrenade* > ( pEnt );
