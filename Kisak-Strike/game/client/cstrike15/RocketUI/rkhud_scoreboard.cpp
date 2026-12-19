@@ -5,6 +5,7 @@
 #include "c_cs_player.h"
 #include "in_buttons.h"
 #include "c_playerresource.h"
+#include "c_team.h"
 #include "c_cs_playerresource.h"
 #include "legacy_ui.h"
 #include "gametypes/igametypes.h"
@@ -49,7 +50,7 @@ struct ScoreboardData
 {
     Rml::String mode, timer, server, ctAlive, tAlive, modeIcon;
     Rml::Vector<RoundColumn> rounds;
-    Rml::String mapName, result;
+    Rml::String mapName, result, ctName, tName, botLabel;
     Rml::String ctLossBonus, tLossBonus;
     int victor;
     int tScore;
@@ -151,6 +152,9 @@ static void LoadRkScoreboard()
     constructor.Bind( "mode_icon", &scoreboardData.modeIcon );
     constructor.Bind( "timer", &scoreboardData.timer );
     constructor.Bind( "server_name", &scoreboardData.server );
+    constructor.Bind( "ct_name", &scoreboardData.ctName );
+    constructor.Bind( "t_name", &scoreboardData.tName );
+    constructor.Bind( "bot_label", &scoreboardData.botLabel );
     constructor.Bind( "ct_alive", &scoreboardData.ctAlive );
     constructor.Bind( "t_alive", &scoreboardData.tAlive );
 
@@ -227,6 +231,23 @@ void RkHudScoreboard::LevelShutdown()
     UnloadRkScoreboard();
 }
 
+static Rml::String SideLabel( int number )
+{
+    if( C_Team *team = GetGlobalTeam( number ) )
+    {
+        const char *clan = team->Get_ClanName();
+        if( clan && *clan ) return clan;
+    }
+    // The score column has room for one short line. Use the side abbreviation
+    // for long translations so the alive count stays on its own line.
+    const bool ct = number == TEAM_CT;
+    const char *abbr = ct ? "CT" : "T";
+    const auto label = LegacyUI::Localized( ct ? "#SFUI_CT_Label" : "#SFUI_T_Label", abbr );
+    wchar_t wide[128];
+    V_UTF8ToUnicode( label.c_str(), wide, sizeof( wide ) );
+    return V_wcslen( wide ) > 10 ? abbr : label;
+}
+
 static Rml::String AliveLabel( const char *side, const Rml::Vector<PlayerEntry> &players )
 {
     const int alive = std::count_if( players.begin(), players.end(), []( const PlayerEntry &p ) { return !p.dead; } );
@@ -263,6 +284,10 @@ static void UpdateMatchInfo( Rml::DataModelHandle model )
     set( "mode_icon", scoreboardData.modeIcon, Rml::String( icon ) + ".tga" );
     static ConVarRef host( "hostname", true );
     set( "server_name", scoreboardData.server, host.IsValid() ? host.GetString() : "" );
+    set( "ct_name", scoreboardData.ctName, SideLabel( TEAM_CT ) );
+    set( "t_name", scoreboardData.tName, SideLabel( TEAM_TERRORIST ) );
+    // Player rows are cloned after the document localization pass.
+    set( "bot_label", scoreboardData.botLabel, LegacyUI::Localized( "#SFUI_scoreboard_lbl_bot", "BOT" ) );
     set( "ct_alive", scoreboardData.ctAlive, AliveLabel( "CT", scoreboardData.ctPlayers ) );
     set( "t_alive", scoreboardData.tAlive, AliveLabel( "TERRORIST", scoreboardData.tPlayers ) );
     const float left = rules->IsFreezePeriod() ? rules->GetRoundStartTime() - gpGlobals->curtime : rules->GetRoundRemainingTime();

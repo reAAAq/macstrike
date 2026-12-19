@@ -96,9 +96,10 @@ roundcell {{ display: inline-block; position: relative; width: {rem(float(p.defi
         score = p.px(".sb-team__info__score Label", "font-size")
         box(block, 0, 0, rail, rail, cls="digits", style=f"text-align: center; color: {color}; "
             f"font-size: {rem(score)}; line-height: {rem(rail)};").text = "{{"+team+"_score}}"
-        box(block, -5, rail+2, rail+10, 17, style=f"text-align: center; color: {color}; font-size: 0.13rem;").text = (
-            "COUNTER-TERRORISTS" if team == "ct" else "TERRORISTS")
-        box(block, -6, rail+20, rail+12, 19, style="text-align: center; color: #aaa; font-size: 0.12rem;").text = "{{"+team+"_alive}}"
+        box(block, -5, rail+2, rail+10, 17, cls="stat",
+            style=f"line-height: 0.17rem; color: {color}; font-size: 0.13rem;").text = "{{"+team+"_name}}"
+        box(block, -6, rail+20, rail+12, 19, cls="stat",
+            style="line-height: 0.19rem; color: #aaa; font-size: 0.12rem;").text = "{{"+team+"_alive}}"
         rows = ET.SubElement(block, "div", {"class":"band rows", "id":"players-table-"+side.upper()})
         wrap = ET.SubElement(rows, "playerrow", {"data-for":"person : "+team+"players"})
         row = ET.SubElement(wrap, "div", {"class":"player"+(" side-t" if team=="t" else ""),
@@ -112,8 +113,8 @@ roundcell {{ display: inline-block; position: relative; width: {rem(float(p.defi
                         src=p.icon(f"file://{{images}}/icons/ui/{key}.svg"))
             elif stat == "ping":
                 box(row, x, 1, w, h, cls="stat", data_if="!person.bot").text = "{{person.ping}}"
-                box(row, x-7, 1, w+14, h, cls="stat localized", token="#SFUI_scoreboard_lbl_bot",
-                    data_if="person.bot", style="font-size: 0.11rem; color: #aaa;").text = "BOT"
+                box(row, x-7, 1, w+14, h, cls="stat",
+                    data_if="person.bot", style="font-size: 0.11rem; color: #aaa;").text = "{{bot_label}}"
             elif stat == "avatar":
                 box(row, x+2, 3, h-4, h-4, src=p.icon(f"file://{{images}}/icons/scoreboard/avatar-{side}.png"))
             elif stat == "name":
