@@ -27,6 +27,8 @@ namespace SourcePanorama
         bool tv, motionBlur, fxaa;
         int numSettings;
         Setting settings[64];
+        int numVideo;
+        Setting video[10];
         Player players[128];
         Item items[64];
     };

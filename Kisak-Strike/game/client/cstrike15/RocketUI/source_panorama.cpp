@@ -58,6 +58,26 @@ static const SettingRange options[] = {
     { "cl_crosshaircolor_r", 0, 255 }, { "cl_crosshaircolor_g", 0, 255 }, { "cl_crosshaircolor_b", 0, 255 }
 };
 
+// Video edits stay in the document until the packaged Apply button is used.
+static const SettingRange videoOptions[] = {
+    { "csm_quality_level", 0, 3 }, { "gpu_mem_level", 0, 3 }, { "cpu_level", 0, 3 },
+    { "gpu_level", 0, 3 }, { "mat_queue_mode", -1, 0 }, { "mat_picmip", -1, 4 },
+    { "mat_forceaniso", 0, 16 }, { "mat_antialias", 0, 8 },
+    { "mat_monitorgamma", 1.6f, 2.6f }, { "cl_showfps", 0, 1 }
+};
+
+static bool VideoValueAllowed( const SettingRange &opt, float value )
+{
+    if( !( value >= opt.low && value <= opt.high ) ) return false;
+    if( !V_strcmp( opt.name, "mat_monitorgamma" ) ) return true;
+    if( value != (int)value ) return false;
+    if( !V_strcmp( opt.name, "mat_antialias" ) )
+        return value == 0 || value == 4 || value == 8;
+    if( !V_strcmp( opt.name, "mat_forceaniso" ) )
+        return value == 0 || value == 1 || value == 2 || value == 4 || value == 8 || value == 16;
+    return true;
+}
+
 static int TeamSeconds( C_CSPlayer *player )
 {
     if( player && player->GetTeamNumber() == TEAM_UNASSIGNED && player->GetForceTeamTime() >= 0 )
@@ -162,6 +182,13 @@ static void ReadSettings( State &state )
     state.shaders = Cvar( "gpu_level" );
     state.queueMode = Cvar( "mat_queue_mode" );
     state.fxaa = Cvar( "mat_software_aa_strength" ) > 0;
+    static_assert( ARRAYSIZE( videoOptions ) <= ARRAYSIZE( state.video ), "Too many video settings" );
+    for( const auto &opt : videoOptions )
+    {
+        if( auto *v = cvar->FindVar( opt.name ) )
+            state.video[state.numVideo++] = { opt.name, v->GetFloat(),
+                clamp( (float)V_atof( v->GetDefault() ), opt.low, opt.high ) };
+    }
     static_assert( ARRAYSIZE( options ) <= ARRAYSIZE( state.settings ), "Too many menu settings" );
     for( const auto &opt : options )
     {
@@ -323,6 +350,23 @@ void Frame()
             {
                 configDirty = false;
                 engine->ClientCmd_Unrestricted( "host_writeconfig" );
+            }
+        }
+        else if( !V_strcmp( a.type, "video" ) )
+        {
+            if( !V_strcmp( a.value, "apply" ) )
+            {
+                engine->ClientCmd_Unrestricted( "mat_savechanges;host_writeconfig" );
+                return;
+            }
+            for( const auto &opt : videoOptions )
+            {
+                if( !V_strcmp( a.value, opt.name ) && VideoValueAllowed( opt, a.number ) )
+                {
+                    if( auto *v = cvar->FindVar( opt.name ) )
+                        v->SetValue( a.number );
+                    return;
+                }
             }
         }
         else if( !V_strcmp( a.type, "setting" ) )

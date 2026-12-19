@@ -37,7 +37,7 @@ static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymen
         return;
     }
     // Restoring a settings tab can update every numeric control at once.
-    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"rebuy",@"autobuy",@"map",@"exit",@"setting",@"bindings",@"background",@"save",@"refresh",@"pause"] containsObject:type])
+    if (pending.count < 96 && [@[@"join",@"close",@"buy",@"rebuy",@"autobuy",@"map",@"exit",@"setting",@"bindings",@"background",@"save",@"refresh",@"video",@"pause"] containsObject:type])
         [pending addObject:body];
 }
 - (void)webView:(WKWebView *)view decidePolicyForNavigationAction:(WKNavigationAction *)action
@@ -99,7 +99,12 @@ static NSString *StateJSON(const State &s)
         settings[String(s.settings[i].name)] = @(s.settings[i].value).stringValue;
         defaults[String(s.settings[i].name)] = @(s.settings[i].defaultValue).stringValue;
     }
-    NSDictionary *data = @{@"settings":settings,@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
+    NSMutableDictionary *video = [NSMutableDictionary dictionary];
+    for (int i=0; i<s.numVideo; ++i) {
+        video[String(s.video[i].name)] = @(s.video[i].value);
+        defaults[String(s.video[i].name)] = @(s.video[i].defaultValue).stringValue;
+    }
+    NSDictionary *data = @{@"video":video,@"settings":settings,@"page":names[s.page],@"language":String(s.language),@"team":@(s.team),
         @"settingDefaults":defaults,@"showLegacyNotice":@(s.page == Home && !homeShown),
         @"background":String(s.background),@"frame":Backbuffer(s),
         @"display":@{@"width":@(s.width),@"height":@(s.height),@"samples":@(s.samples),
