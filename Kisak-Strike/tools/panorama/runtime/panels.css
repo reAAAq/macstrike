@@ -29,7 +29,7 @@ body > [data-panel] { --collapsed:0!important; visibility:visible!important }
 :where([data-flow]) > [data-panel] {left:0;top:0}
 :where(p-image) {width:var(--texture-width,auto);height:var(--texture-height,auto)}
 :where(p-csgoblurtarget) {width:100%;height:100%}
-p-csgoblurtarget {filter:none!important}
+p-csgoblurtarget:not(:has(> p-image)) {filter:none!important}
 :where(p-label) { max-width:100%; white-space:normal; overflow:hidden; }
 :where(p-label:not([text])) { width:fit-content; }
 :where([data-panel] > img) { max-height:100%; max-width:100%; }

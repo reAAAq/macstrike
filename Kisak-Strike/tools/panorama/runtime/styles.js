@@ -72,7 +72,7 @@ const Styles = (() => {
         loaded.add(file);
         const raw=PanoramaSource[file];
         if(!raw)throw Error('Missing style '+file);
-        const source=raw.replace(/url\(\s*['"]?(file:\/\/\{images\}\/[^'")]+)['"]?\s*\)/g,
+        const source=raw.replace(/url\(\s*['"]?file:\/\/\{\}\/videos\/[^)]+\)/g,'none').replace(/url\(\s*['"]?(file:\/\/\{images\}\/[^'")]+)['"]?\s*\)/g,
             (_,s)=>image(s)?'url("'+image(s)+'")':'none').replace(/\/\*[\s\S]*?\*\//g,'').replace(/@define\s+([\w-]+)\s*:\s*([^;]+);/g,
             (_,name,value)=>{definitions.set(name,value.trim());return '';});
         const style=document.createElement('style');
@@ -84,6 +84,28 @@ const Styles = (() => {
         });
         document.head.append(style);
     }
+    // Multiply the colour channels in place. WebKit blocks CSS masks backed by
+    // file:// images, even when the resource is allowed for the image itself.
+    const filters=new Map();
+    function wash(color) {
+        if(!color)return '';
+        if(color==='black')return 'brightness(0)';
+        if(filters.has(color))return filters.get(color);
+        const ctx=document.createElement('canvas').getContext('2d');
+        ctx.fillStyle=color;
+        ctx.fillRect(0,0,1,1);
+        const [r,g,b,a]=Array.from(ctx.getImageData(0,0,1,1).data,x=>x/255);
+        const node=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
+        const svg=node('svg'),filter=node('filter'),matrix=node('feColorMatrix');
+        svg.style.cssText='position:absolute;width:0;height:0;pointer-events:none';
+        filter.id='wash'+filters.size;
+        filter.setAttribute('color-interpolation-filters','sRGB');
+        matrix.setAttribute('values',[r,0,0,0,0, 0,g,0,0,0, 0,0,b,0,0, 0,0,0,a,0].join(' '));
+        filter.append(matrix);svg.append(filter);document.body.append(svg);
+        const url='url(#'+filter.id+')';
+        filters.set(color,url);
+        return url;
+    }
     function layout() {
         const panels=[...document.querySelectorAll('[data-panel]')];
         const computed=panels.map(p=>getComputedStyle(p));
@@ -92,18 +114,9 @@ const Styles = (() => {
         const directions=computed.map(c=>c.display==='flex'?c.getPropertyValue('--flow').trim():'');
         panels.forEach((p,i)=>{
             p.toggleAttribute('data-collapsed',hidden[i]);
-            if(p.img && colors[i] && colors[i]!==p.dataset.wash){
+            if(p.img && colors[i]!==p.dataset.wash){
                 p.dataset.wash=colors[i];
-                const color=colors[i];
-                p.img.style.filter=color==='black'?'brightness(0)':'';
-                if(color!=='black') {
-                    p.img.style.backgroundColor=color;
-                    p.img.style.backgroundImage='url("'+p.img.src+'")';
-                    p.img.style.backgroundSize='100% 100%';
-                    p.img.style.backgroundBlendMode='multiply';
-                    p.img.style.mask='url("'+p.img.src+'") center / contain no-repeat';
-                    p.img.style.objectPosition='9999px 0';
-                }
+                p.img.style.filter=wash(colors[i]);
             }
             const direction=directions[i];
             if(direction && p.dataset.flow!==direction)p.dataset.flow=direction;
