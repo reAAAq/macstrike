@@ -1,6 +1,8 @@
-# CS:GO 从 Hydra 前到 2019 年底
+# CS:GO 从 Hydra 前到 2020 年底
 
 当前范围为[基础竞技和经典死斗](BASIC-MODES.md)，包括[两种模式的专服短测记录](basic-modes-events.csv)。下方历史索引用于查阅。
+
+[2020 年引擎与基础对局核对](GAPS-2020.md)包含[40 个补丁](patch-index-2020.md)、[79 次修订](revisions-2020.csv)和[原生实测记录](../../src/tools/panorama/PORT-2020.md)。
 
 [2019 年引擎与两种模式的缺口](GAPS-2019.md)包括[逐补丁索引](patch-index-2019.csv)、[101 次修订](revisions-2019.csv)、[年末配置专服实测](commands-2019.csv)和[武器数据对照](weapon-changes-2019.csv)。前一轮的模式加载、补人和护甲进度见[原生客户端回归记录](../../src/tools/panorama/PRACTICE.md)。
 
