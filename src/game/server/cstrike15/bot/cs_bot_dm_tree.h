@@ -70,7 +70,7 @@ inline Kind ParseKind( const char *name )
 struct Node
 {
 	Kind kind;
-	int child, next, input, output, against;
+	int child, next, input, output, against, ready;
 	KeyValues *values;
 };
 
@@ -159,6 +159,53 @@ private:
 		node.input = Slot( kv->GetString( "input", kv->GetString( "destination", kv->GetString( "input_location" ) ) ) );
 		node.output = Slot( kv->GetString( "output" ) );
 		node.against = Slot( kv->GetString( "against" ) );
+		node.ready = Slot( kv->GetString( "ready" ) );
+		// A named output must never alias a list being iterated. In-place
+		// filters in the installed scripts omit the output field entirely.
+		if ( node.input >= 0 && node.input == node.output )
+			return -1;
+		switch ( node.kind )
+		{
+		case action_attack:
+			if ( node.ready < 0 )
+				return -1;
+			// fall through
+		case action_choose_bomb_site_area:
+		case action_choose_random_waypoint:
+		case action_flee_area_damage:
+		case decorator_picker_reaction_time:
+		case decorator_memory:
+		case decorator_tag_entity:
+			if ( node.input < 0 || node.output < 0 )
+				return -1;
+			break;
+		case action_aim:
+		case action_combat_positioning:
+		case action_look_at:
+		case action_move_to:
+		case condition_is_empty:
+		case decorator_picker_dedup:
+		case decorator_picker_max_score:
+		case decorator_picker_nearby:
+		case decorator_picker_random_by_distance:
+		case decorator_picker_visible:
+		case decorator_picker_weight_as_distance:
+		case decorator_ranker_dist:
+		case decorator_remove_key:
+		case decorator_set_reaction_time:
+			if ( node.input < 0 )
+				return -1;
+			break;
+		case action_choose_team_spawn_area:
+		case decorator_sensor:
+		case decorator_buy_service:
+		case decorator_random_int:
+			if ( node.output < 0 )
+				return -1;
+			break;
+		default:
+			break;
+		}
 
 		if ( node.kind == parallel || node.kind == selector || node.kind == sequencer )
 		{
@@ -216,6 +263,12 @@ private:
 				return -1;
 			break;
 		}
+		case decorator_tag_entity:
+			if ( !FStrEq( kv->GetString( "operation_type" ), "BT_DECORATOR_TAG_ENTITY_SET" )
+				|| kv->GetFloat( "expiration_time" ) <= 0 || memories == MaxMemories )
+				return -1;
+			expiry[memories++] = Memory{ node.output, kv->GetFloat( "expiration_time" ), 0 };
+			break;
 		case decorator_picker_dedup:
 			if ( node.against < 0 )
 				return -1;
@@ -238,7 +291,7 @@ private:
 		if ( ( kv->FindKey( "input" ) || kv->FindKey( "destination" ) || kv->FindKey( "input_location" ) )
 			&& node.input < 0 )
 			return -1;
-		if ( kv->FindKey( "output" ) && node.output < 0 )
+		if ( ( kv->FindKey( "output" ) && node.output < 0 ) || ( kv->FindKey( "ready" ) && node.ready < 0 ) )
 			return -1;
 		if ( child )
 		{

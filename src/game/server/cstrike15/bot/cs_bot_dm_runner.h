@@ -212,7 +212,7 @@ private:
 		int type = weapon->GetWeaponType();
 		if ( type < WEAPONTYPE_PISTOL || type > WEAPONTYPE_MACHINEGUN )
 			return true;
-		if ( now < state.resume || now < state.nextShot )
+		if ( ( now >= state.burstEnd && now < state.resume ) || now < state.nextShot )
 			return false;
 		char path[32];
 		V_snprintf( path, sizeof( path ), "attack/%d", type );
@@ -223,13 +223,11 @@ private:
 		{
 			const float jitter = fabsf( row->GetFloat( "1" ) );
 			state.burstEnd = now + MAX( 0.0f, row->GetFloat( "0" ) + RandomFloat( -jitter, jitter ) );
+			// Decide cooldown at burst start, even if aim is lost on the last tick.
+			const float cooldownJitter = fabsf( row->GetFloat( "4" ) );
+			state.resume = state.burstEnd + MAX( 0.0f, row->GetFloat( "3" ) + RandomFloat( -cooldownJitter, cooldownJitter ) );
 		}
 		state.nextShot = now + row->GetFloat( "2" );
-		if ( state.burstEnd <= now + g_BotUpdateInterval )
-		{
-			const float jitter = fabsf( row->GetFloat( "4" ) );
-			state.resume = state.burstEnd + MAX( 0.0f, row->GetFloat( "3" ) + RandomFloat( -jitter, jitter ) );
-		}
 		return true;
 	}
 
@@ -247,6 +245,16 @@ private:
 		case selector:
 		case sequencer:
 		{
+			// Keep a chosen patrol waypoint until the native path ends.
+			// Avoid scanning every spawn in the world on each AI tick.
+			if ( n.kind == sequencer && continuing && state.moveNode >= 0 && bot.IsMovingTo() )
+			{
+				const Node &move = tree.nodes[state.moveNode];
+				if ( FStrEq( move.values->GetString( "destination" ), "TargetHuntArea" ) )
+					for ( int i = n.child; i >= 0; i = tree.nodes[i].next )
+						if ( i == state.moveNode )
+							return Running;
+			}
 			// Recheck priority from the left on every tick. A lost branch
 			// cannot resume a stale action_wait after an interruption.
 			Result result = Success;
@@ -319,6 +327,7 @@ private:
 			{
 				out.RemoveAll();
 				out.AddToTail( in[0] );
+				out[0].observed = now;
 			}
 			break;
 		case decorator_remove_key:
@@ -386,8 +395,9 @@ private:
 			if ( !in.Count() )
 				return Failure;
 			bot.SetLookAt( "DM target", in[0].point, PRIORITY_HIGH, 0.3f );
-			if ( n.kind == action_aim && !kv->GetBool( "acquire_only" ) )
-				aimReady = bot.IsLookingAtPosition( in[0].point, skill->GetFloat( "aim_ready_angle_tolerance", 3 ) );
+			if ( n.ready >= 0 && n.ready != n.input && !kv->GetBool( "acquire_only" )
+				&& bot.IsLookingAtPosition( in[0].point, skill->GetFloat( "aim_ready_angle_tolerance", 3 ) ) )
+				state.board[n.ready].AddToTail( in[0] );
 			break;
 		case action_combat_positioning:
 			// AttackState handles dodging and cover for this target.
@@ -399,7 +409,7 @@ private:
 			if ( !in.Count() || !in[0].player )
 				return Failure;
 			decision.enemy = in[0].player;
-			decision.fire = aimReady && CanFire();
+			decision.fire = state.board[n.ready].Count() && state.board[n.ready][0].player == decision.enemy && CanFire();
 			++stats.attack;
 			if ( decision.fire )
 			{
@@ -447,7 +457,6 @@ private:
 	KeyValues *skill;
 	float now;
 	Vector origin;
-	bool aimReady = false;
 	Records empty;
 };
 }
