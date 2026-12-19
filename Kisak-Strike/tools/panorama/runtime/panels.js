@@ -40,6 +40,14 @@ const Host = (() => {
         if(name==='CSGOShowTeamSelectMenu' && args[0]===false)send('close',state.page);
         if(name==='Activated')args[0]?.click();
     }
+    function activate(id) {
+        const p=document.getElementById(id);
+        if(!p || !p.enabled)throw Error('Inactive panel '+id);
+        const r=p.getBoundingClientRect();
+        const target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+        if(!target || !p.contains(target))throw Error('Panel not reachable '+id+' at '+r.x+','+r.y);
+        target.click();
+    }
     function key(name) {
         if(keys.has(name))keys.get(name)();
         else Controls.key(name);
@@ -261,5 +269,5 @@ const Host = (() => {
         Schedule:(s,fn)=>setTimeout(inContext.bind(null,context,fn),s*1000),
         CancelScheduled:clearTimeout.bind(window),Language:()=>state.language||'english'
     });
-    return {state,team,weapon,log,error,send,open,key,load};
+    return {state,team,weapon,log,error,send,open,key,activate,load};
 })();

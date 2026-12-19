@@ -22,9 +22,11 @@ namespace SourcePanorama
     void Frame();
     bool Present( const State &state );
     void Dismiss( Page page );
+    Page Current();
+    void Update( int seconds, int cash );
     bool Poll( Action &action );
     void Snapshot( const char *directory );
-    bool Key( Page page, const char *key );
+    bool Key( Page page, const char *key, bool activate = false );
 #else
     inline bool Show( Page ) { return false; }
     inline void Hide( Page ) {}

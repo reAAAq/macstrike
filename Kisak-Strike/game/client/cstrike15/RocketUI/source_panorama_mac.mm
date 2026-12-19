@@ -6,14 +6,12 @@
 using namespace SourcePanorama;
 static WKWebView *surface;
 static Page active;
+static int previousTime, previousCash;
 static NSMutableArray<NSDictionary *> *pending;
 static NSString *const names[] = { @"", @"mainmenu", @"teamselectmenu", @"buymenu" };
 
 @interface SourcePanelHost : NSObject<WKScriptMessageHandler,WKNavigationDelegate>
 @property(nonatomic,copy) NSURL *entry;
-@end
-
-@interface SourcePanelHost ()
 @end
 @implementation SourcePanelHost
 - (void)userContentController:(WKUserContentController *)sender didReceiveScriptMessage:(WKScriptMessage *)msg
@@ -101,6 +99,8 @@ bool SourcePanorama::Present(const State &s)
         [config.userContentController addScriptMessageHandler:host name:@"panorama"];
         pending = [NSMutableArray array];
         active = s.page;
+        previousTime = s.seconds;
+        previousCash = s.cash;
         NSView *parent = window.contentView;
         surface = [[WKWebView alloc] initWithFrame:parent.bounds configuration:config];
         host.entry = entry;
@@ -130,12 +130,27 @@ bool SourcePanorama::Poll(Action &out)
     }
 }
 
-bool SourcePanorama::Key(Page page, const char *key)
+Page SourcePanorama::Current() { return active; }
+
+void SourcePanorama::Update(int seconds, int cash)
+{
+    if (!surface || surface.loading || (seconds == previousTime && cash == previousCash)) return;
+    previousTime = seconds;
+    previousCash = cash;
+    [surface evaluateJavaScript:[NSString stringWithFormat:@"Controls.update(%d,%d)",seconds,cash]
+              completionHandler:nil];
+}
+
+bool SourcePanorama::Key(Page page, const char *key, bool activate)
 {
     if (!surface || (page != None && active != page)) return false;
     NSData *payload = [NSJSONSerialization dataWithJSONObject:@[String(key)] options:0 error:nil];
     NSString *arg = [[NSString alloc] initWithData:payload encoding:NSUTF8StringEncoding];
-    [surface evaluateJavaScript:[NSString stringWithFormat:@"Host.key(%@[0])",arg] completionHandler:nil];
+    NSString *method = activate ? @"activate" : @"key";
+    [surface evaluateJavaScript:[NSString stringWithFormat:@"Host.%@(%@[0])",method,arg]
+        completionHandler:^(id result, NSError *error) {
+            if (error) fprintf(stderr,"[Panorama] input failed %s\n",error.description.UTF8String);
+        }];
     return true;
 }
 

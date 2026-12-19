@@ -2,6 +2,7 @@
 #include "c_cs_player.h"
 #include "c_cs_playerresource.h"
 #include "filesystem.h"
+#include "cs_gamerules.h"
 #include "legacy_ui.h"
 #include "rkhud_teammenu.h"
 #include "source_panorama.h"
@@ -11,6 +12,13 @@ static ConVar cl_panorama_source( "cl_panorama_source", "1", FCVAR_CLIENTDLL,
 
 namespace SourcePanorama
 {
+static int TeamSeconds( C_CSPlayer *player )
+{
+    if( player && player->GetTeamNumber() == TEAM_UNASSIGNED && player->GetForceTeamTime() >= 0 )
+        return MAX( 0, (int)ceil( player->GetForceTeamTime() - gpGlobals->curtime ) );
+    return -1;
+}
+
 bool Show( Page page )
 {
     if( !cl_panorama_source.GetBool() || !LegacyUI::Enabled() ||
@@ -25,7 +33,10 @@ bool Show( Page page )
         V_strncpy( state.map, engine->GetLevelNameShort(), sizeof( state.map ) );
         state.local = engine->GetLocalPlayer();
         if( auto *local = C_CSPlayer::GetLocalCSPlayer() )
+        {
             state.team = local->GetTeamNumber();
+            state.seconds = TeamSeconds( local );
+        }
         if( auto *gr = GetCSResources() )
         {
             for( int i = 1; i <= gpGlobals->maxClients && state.count < ARRAYSIZE( state.players ); ++i )
@@ -47,8 +58,22 @@ void Hide( Page page ) { Dismiss( page ); }
 
 void Frame()
 {
+    Page page = Current();
+    if( page == None ) return;
+    if( (page == Teams || page == Buy) && engine->IsInGame() )
+    {
+        auto *player = C_CSPlayer::GetLocalCSPlayer();
+        if( page == Teams ) Update( TeamSeconds( player ), 0 );
+        else if( player && CSGameRules() )
+        {
+            const float remaining = CSGameRules()->GetBuyTimeLength() -
+                MAX( 0.f, CSGameRules()->GetRoundElapsedTime() );
+            Update( MAX( 0, (int)ceil( remaining ) ), player->GetAccount() );
+        }
+    }
     Action a{};
     if( !Poll( a ) ) return;
+    Msg( "[Panorama] %s %s\n", a.type, a.value );
     if( a.page == Teams )
     {
         if( !V_strcmp( a.type, "join" ) && strlen( a.value ) == 1 && a.value[0] >= '0' && a.value[0] <= '3' )
@@ -90,6 +115,11 @@ void Frame()
 CON_COMMAND( pano_snapshot, "Save the current source menu as screenshots/source_<page>.tiff" )
 {
     SourcePanorama::Snapshot( engine->GetGameDirectory() );
+}
+CON_COMMAND( pano_activate, "Activate the visible source panel at its center by XML id" )
+{
+    if( args.ArgC() == 2 && strlen( args[1] ) < 96 )
+        SourcePanorama::Key( SourcePanorama::None, args[1], true );
 }
 CON_COMMAND( pano_key, "Send a Panorama key binding to the active source menu" )
 {
