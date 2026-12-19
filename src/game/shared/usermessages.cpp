@@ -32,9 +32,48 @@ CUserMessages::~CUserMessages()
 	m_UserMessageBinderMap.Purge();
 }
 
-// we might wanna move this definition here::
-// template< int msgType, typename PB_OBJECT_TYPE, int32 nExpectedPassthroughInReplay >
-// virtual ::google::protobuf::Message * CUserMessageBinder::BindParams<msgType, PB_OBJECT_TYPE, nExpectedPassthroughInReplay >::Parse( int32 nPassthroughFlags, const void *msg, int size )
+static void TraceUserMessage( int type, const ::google::protobuf::Message &message )
+{
+	Msg( "DispatchUserMessage - %s(%d) bytes: %d\n", message.GetTypeName().c_str(), type, message.ByteSize() );
+	if ( cl_show_usermessage.GetInt() > 1 )
+		Msg( "%s", message.DebugString().c_str() );
+}
+
+// Older demos can carry data for panels that the offline client has not
+// loaded. Decode it only for the existing console diagnostic. A bad optional
+// payload must not change the success of an otherwise unhandled message.
+template <typename Message>
+static void TraceOptionalMessage( int type, int flags, int size, const void *data )
+{
+	extern int CL_GetHltvReplayDelay();
+	if ( !cl_show_usermessage.GetBool() || ( flags && CL_GetHltvReplayDelay() ) )
+		return;
+
+	Message message;
+	if ( size >= 0 && size <= NET_MAX_PAYLOAD && message.ParseFromArray( data, size ) )
+		TraceUserMessage( type, message );
+	else
+		Msg( "CUserMessages: Invalid optional payload for %d\n", type );
+}
+
+static void TraceUnboundMessage( int type, int flags, int size, const void *data )
+{
+	switch ( type )
+	{
+	case CS_UM_RetakeUpdatePlayerCardList:
+		return TraceOptionalMessage<CCSUsrMsg_RetakeUpdatePlayerCardList>( type, flags, size, data );
+	case CS_UM_RetakeUpdatePlayerCardSelection:
+		return TraceOptionalMessage<CCSUsrMsg_RetakeUpdatePlayerCardSelection>( type, flags, size, data );
+	case CS_UM_RoundImpactScoreData:
+		return TraceOptionalMessage<CCSUsrMsg_RoundImpactScoreData>( type, flags, size, data );
+	case CS_UM_CurrentRoundOdds:
+		return TraceOptionalMessage<CCSUsrMsg_CurrentRoundOdds>( type, flags, size, data );
+	case CS_UM_DeepStats:
+		return TraceOptionalMessage<CCSUsrMsg_DeepStats>( type, flags, size, data );
+	default:
+		DevMsg( "CUserMessages::DispatchUserMessage:  Unknown msg type %i\n", type );
+	}
+}
 
 //-----------------------------------------------------------------------------
 bool CUserMessages::DispatchUserMessage( int msg_type, int32 nPassthroughFlags, int size, const void *msg )
@@ -42,7 +81,7 @@ bool CUserMessages::DispatchUserMessage( int msg_type, int32 nPassthroughFlags, 
 	UserMessageHandlerMap_t::IndexType_t index = m_UserMessageBinderMap.Find( msg_type );
 	if ( index == UserMessageHandlerMap_t::InvalidIndex() )
 	{
-		DevMsg( "CUserMessages::DispatchUserMessage:  Unknown msg type %i\n", msg_type );
+		TraceUnboundMessage( msg_type, nPassthroughFlags, size, msg );
 		return true;
 	}
 		
@@ -79,14 +118,8 @@ bool CUserMessages::DispatchUserMessage( int msg_type, int32 nPassthroughFlags, 
 		return false;
 	}
 
-	//handle logging to the console if this is enabled
 	if ( cl_show_usermessage.GetBool() )
-	{
-		Msg("DispatchUserMessage - %s(%d) bytes: %d\n", pMsg->GetTypeName().c_str(), msg_type, pMsg->ByteSize() );
-		//handle message content display if they have it set to a value > 1
-		if( cl_show_usermessage.GetInt() > 1 )
-			Msg("%s", pMsg->DebugString().c_str() );
-	}
+		TraceUserMessage( msg_type, *pMsg );
 
 	bool result = true;
 	FOR_EACH_VEC( m_UserMessageBinderMap.Element( index )[ nSlot ], i )
