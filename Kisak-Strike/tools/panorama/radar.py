@@ -9,14 +9,22 @@ def hudradar(p):
     d = int(p.defines["Radar_VisSize_Round"][:-2])
     outer = int(p.defines["Radar_WithBorderSize_Round"][:-2])
     margin = (outer - d) / 2
-    p.root.set("style", f"left: 0.2rem; top: 0.18rem; width: {rem(outer)}; height: {rem(outer)};")
+    # DashboardLabel precedes the radar. Center the round mask inside the
+    # square map panel, reserving its full footprint even in round mode.
+    p.find("DashboardLabel")
+    panel = p.px("#Radar", "width")
+    inset = (panel - outer) / 2
+    y = p.px(".hud-radar", "margin-top") + p.px("#Radar", "y")
+    p.root.set("style", f"left: 0; top: 0; width: {rem(panel)}; height: {rem(y+panel)};")
+    box(p.root, 25, y-34, panel-12, 32, id="location", cls="digits",
+        style=f"font-size: {rem(p.px('CSGOHudRadar Label', 'font-size'))}; color: #f6f6f6; overflow: hidden;")
+    top = y + inset
     ring = Image.new("RGBA", (outer*3, outer*3))
-    ImageDraw.Draw(ring).ellipse((0, 0, outer*3-1, outer*3-1), fill="#00000060",
-                                 outline="#ffffff66", width=3)
-    box(p.root, 0, 0, outer, outer, src=p.texture("radar_ring.tga", ring))
-    box(p.root, margin, margin, d, d, id="overview")
-    box(p.root, 0, outer+3, outer, 30, id="location", cls="digits",
-        style="text-align: center; font-size: 0.23rem; color: #e3e8aa;")
+    stroke = int(p.px(".Radar__Round--BorderClass", "border-width"))
+    ImageDraw.Draw(ring).ellipse((0, 0, outer*3-1, outer*3-1), fill="#000000a0",
+                                 outline="#ffffff70", width=3*stroke)
+    box(p.root, inset, top, outer, outer, src=p.texture("radar_ring.tga", ring))
+    box(p.root, inset+margin, top+margin, d, d, id="overview")
     atlas = Image.new("RGBA", (8*128, 128))
     for index, key in enumerate(("CTOnMap", "EnemyOnMap", "Selected", "ViewFrustrum",
                                  "BombZoneA", "BombZoneB", "CTOffMap", "EnemyOffMap")):

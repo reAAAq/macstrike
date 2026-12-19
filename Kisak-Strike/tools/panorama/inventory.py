@@ -5,12 +5,12 @@ from panel import binding, box, gradient, rem
 
 
 def hudmoney(p):
-    p.root.set("style", "top: 3.14rem; left: 0.05rem; width: 2.1rem; height: 0.5rem;")
+    p.root.set("style", "top: 3.54rem; left: 0; width: 2.1rem; height: 0.5rem;")
     bg = p.texture("money_bg.tga", gradient(p.rules[".money-text-bg"]["background-color"]))
-    box(p.root, 0, 0, 200, p.px(".money-text-bg", "height"), src=bg,
+    box(p.root, p.px(".money-text-bg", "margin-left"), 0, 200, p.px(".money-text-bg", "height"), src=bg,
         id="MoneyBG", data_style_opacity="bg_alpha")
     font = rem(p.px(".money-text-label", "font-size"))
-    box(p.root, 29, 7, 125, 38, cls="digits ink", style=f"font-size: {font};").text = '${{cash}}'
+    box(p.root, p.px(".money-text-label", "margin-left"), 7, 125, 38, cls="digits ink", style=f"font-size: {font};").text = '${{cash}}'
     buy = p.find("money-text-buy-icon")
     size = p.px(".money-text-buy-icon", "width")
     box(p.root, 147, 9, size, size, src=p.icon(buy.get("src")), data_if="in_buy_zone", cls="ink")
@@ -52,7 +52,7 @@ def hudweaponselection(p):
 
 
 def hudgameicons(p):
-    p.root.set("style", "left: 1.99rem; top: 3.14rem; width: 1.6rem; height: 0.48rem;")
+    p.root.set("style", "left: 1.99rem; top: 3.54rem; width: 1.6rem; height: 0.48rem;")
     images = {node.get("src").split("/")[-1].split(".")[0]: node.get("src")
               for node in p.xml.iter("Image") if node.get("src")}
     box(p.root, 0, 2, 46, 44, src=p.icon(images["c4"]), data_if="carry_bomb", cls="ink")

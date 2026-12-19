@@ -439,7 +439,9 @@ void RkHudInfoBar::SyncPanels( bool visible )
         const bool opening = !panel.document;
         if( !panel.Sync( name, visible ) )
             return;
-        const float target = 3.14f * cl_hud_radar_scale.GetFloat() * LegacyUI::Size();
+        // The 300px map, 40px location row and 20px top margin scale
+        // together. Only the money panel's own -6px inset is independent.
+        const float target = (3.60f * cl_hud_radar_scale.GetFloat() - .06f) * LegacyUI::Size();
         if( target != top || opening )
         {
             top = target;
