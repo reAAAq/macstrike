@@ -444,6 +444,18 @@ void CBaseCSGrenade::DrawTrajectory( float duration )
 			ticks = MIN( ticks, ( int( MAX( 0.0f, fuse ) / ( period * dt ) ) + 1 ) * period );
 	}
 
+	auto traceFlight = [&]( const Vector &start, const Vector &end, trace_t *tr )
+	{
+		unsigned int mask = CBaseCSGrenadeProjectile::FlightMask();
+		UTIL_TraceHull( start, end, -halfSize, halfSize, mask, owner, COLLISION_GROUP_PROJECTILE, tr );
+		if ( tr->startsolid && ( tr->contents & CONTENTS_GRENADECLIP ) )
+		{
+			mask &= ~CONTENTS_GRENADECLIP;
+			UTIL_TraceHull( start, end, -halfSize, halfSize, mask, owner, COLLISION_GROUP_PROJECTILE, tr );
+		}
+		RefineGrenadePlayerHit( start, end, mask, owner, COLLISION_GROUP_PROJECTILE, tr );
+	};
+
 	// PhysicsAddGravityMove integrates average vertical velocity. Trace
 	// without moving an entity or triggering touch, damage or sound events.
 	for ( int tick = 1; tick <= ticks; ++tick )
@@ -452,8 +464,7 @@ void CBaseCSGrenade::DrawTrajectory( float duration )
 		move.z -= 0.5f * gravity * dt * dt;
 		velocity.z -= gravity * dt;
 		trace_t tr;
-		UTIL_TraceHull( pos, pos + move, -halfSize, halfSize, CBaseCSGrenadeProjectile::FlightMask(),
-			owner, COLLISION_GROUP_PROJECTILE, &tr );
+		traceFlight( pos, pos + move, &tr );
 		pos = tr.endpos;
 		if ( tr.DidHit() || tick % stride == 0 || tick == ticks )
 		{
@@ -481,8 +492,7 @@ void CBaseCSGrenade::DrawTrajectory( float duration )
 		}
 
 		const Vector remainder = velocity * ( ( 1.0f - tr.fraction ) * dt );
-		UTIL_TraceHull( pos, pos + remainder, -halfSize, halfSize, CBaseCSGrenadeProjectile::FlightMask(),
-			owner, COLLISION_GROUP_PROJECTILE, &tr );
+		traceFlight( pos, pos + remainder, &tr );
 		pos = tr.endpos;
 	}
 
