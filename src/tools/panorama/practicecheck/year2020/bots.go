@@ -67,3 +67,50 @@ func verifyBots(p demo.Parser) {
 		panic("missing movement or combat in live recording")
 	}
 }
+
+// Observe the loss and recovery of each loadout rather than relying on
+// action counters. A respawn must never be mistaken for a purchase.
+func verifyDecisions(p demo.Parser, allowed bool) {
+	hurt := map[int]bool{}
+	armed := map[int]bool{}
+	empty := map[int]int{}
+	rearmed := map[int]int{}
+	p.RegisterEventHandler(func(e events.PlayerHurt) {
+		if e.Player != nil && e.Player.IsBot && e.HealthDamage == 5 {
+			hurt[e.Player.EntityID] = true
+		}
+	})
+	p.RegisterEventHandler(func(events.Kill) { panic("unexpected death in buy fixture") })
+	p.RegisterEventHandler(func(events.FrameDone) {
+		tick := p.GameState().IngameTick()
+		for _, b := range p.GameState().Participants().Playing() {
+			if !b.IsBot || b.Entity == nil || !b.IsAlive() {
+				continue
+			}
+			id := b.EntityID
+			if len(b.Weapons()) == 0 {
+				if armed[id] && hurt[id] && empty[id] == 0 {
+					empty[id] = tick
+				}
+				continue
+			}
+			armed[id] = true
+			if empty[id] != 0 && rearmed[id] == 0 {
+				rearmed[id] = tick - empty[id]
+			}
+		}
+	})
+	if err := p.ParseToEnd(); err != nil {
+		panic(err)
+	}
+	fmt.Printf("burned=%d disarmed=%d rearmed=%d allowed=%t\n", len(hurt), len(empty), len(rearmed), allowed)
+	if len(hurt) != 8 || len(empty) != 8 || (allowed && len(rearmed) != 8) || (!allowed && len(rearmed) != 0) {
+		panic("unexpected DM weapon recovery")
+	}
+	for _, elapsed := range rearmed {
+		// Allow a small margin for GOTV snapshot spacing.
+		if float64(elapsed)/p.TickRate() < 2.9 {
+			panic("skipped three-second buy wait")
+		}
+	}
+}
