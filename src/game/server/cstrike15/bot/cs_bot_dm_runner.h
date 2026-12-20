@@ -83,6 +83,11 @@ public:
 				state.board[i].RemoveAll();
 		if ( tree.damage >= 0 && bot.GetTimeSinceBurnedByFlames() < 1.0f )
 			state.board[tree.damage].AddToTail( Record( origin, now ) );
+		// BuyState waits 0.25 s before issuing its first purchase. When
+		// action_buy just handed off an empty loadout, do not replace
+		// that state with an attack before it can equip a weapon or fail.
+		if ( state.bought && bot.IsBuying() && !bot.GetActiveCSWeapon() )
+			return;
 		Run( 0 );
 	}
 
