@@ -325,6 +325,29 @@ def check_wire(repo, protoc):
         print(f"{name}: {len(left)} matching schema entries")
 
 
+def check_patch_index(rows):
+    import subprocess
+    import sys
+
+    runner = Path(__file__).with_name("test_csgo_2020.py")
+    names = set(subprocess.check_output([sys.executable, runner, "--list"], text=True).splitlines())
+    index = LEDGER.with_name("patch-index-2020.md").read_text(encoding="utf-8")
+    listed = set()
+    for line in index.splitlines():
+        match = re.match(r"\| \[(1\.37\.\d+\.\d+)\]", line)
+        if not match:
+            continue
+        if line.count("|") != 6 or match[1] in listed:
+            raise ValueError(f"Malformed or duplicate row for {match[1]}")
+        listed.add(match[1])
+        for key in re.findall(r'`([^`]+)`', line.split("|")[-2]):
+            if not any(key + suffix in names for suffix in ("", "64", "128")):
+                raise ValueError(f"Unknown check {key} in {match[1]}")
+    if listed != {row["patch"] for row in rows}:
+        raise ValueError("Patch index differs from the revision ledger")
+    print(f"Checked {len(listed)} patch rows against {len(names)} scheduled checks")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, help="Existing GameTracking-CS2 repository with the pinned commits")
@@ -342,6 +365,7 @@ def main():
             git(repo, "fetch", "-q", "--no-tags", "--filter=blob:none", "origin", TIP)
         rows = revisions(repo)
         if args.interfaces:
+            check_patch_index(rows)
             check_release_deltas(repo)
             check_interfaces(repo)
             check_messages(repo)
