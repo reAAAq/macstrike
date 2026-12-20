@@ -173,6 +173,7 @@ def check_interfaces(repo):
         ping_fix + ":csgo/pak01_dir.txt": "ping_assets",
         TIP + ":" + client: "hud",
         TIP + ":" + GROUPS["events"][0]: "events",
+        TIP + ":csgo/scripts/mod_lessons.txt": "lessons",
     }
     names = {git(repo, "rev-parse", ref).decode().strip(): name for ref, name in files.items()}
     source = Path(__file__).resolve().parents[1] / "src/game"
@@ -204,6 +205,14 @@ def check_interfaces(repo):
     }
     for oid, data in objects(repo, names):
         name = names[oid]
+        if name == "lessons":
+            if not re.search(rb'"bomb_planted"\s*\{[^{}]*"entity1 set"\s*"entity entindex"', data):
+                raise ValueError("Unexpected instructor planted C4 target")
+            continue
+        if name == "events":
+            plant = re.search(rb'"bomb_planted"\s*\{([^{}]*)\}', data)
+            if not plant or re.findall(rb'"(\w+)"\s+"(\w+)"', plant[1]) != [(b"userid", b"short"), (b"site", b"short")]:
+                raise ValueError("Unexpected bomb_planted wire fields")
         if name in expected:
             missing = expected[name] - {line.strip() for line in data.decode(errors="replace").splitlines()}
             if missing:
@@ -225,7 +234,7 @@ def check_interfaces(repo):
             fields = b"CRC:0033df3b91 size:2121" if name == "before" else b"CRC:00f25de3e8 size:1069"
             if not line.endswith(fields):
                 raise ValueError(f"Unexpected {name} C4 entry: {line!r}")
-    print("Checked crosshair, texture streaming, player contrast, Uber Shaders, 45 radio concepts and tokens, 24 slots, wheel marker commands, ping events and icons, world text and C4 history")
+    print("Checked crosshair, texture streaming, player contrast, Uber Shaders, 45 radio concepts and tokens, 24 slots, wheel marker commands, ping events and icons, world text, C4 history and planted bomb lesson")
 
 
 def check_bots(repo, csgo):
