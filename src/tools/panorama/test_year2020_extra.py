@@ -143,6 +143,7 @@ class KillNotices(Scenario):
              "setpos 0 2200 -116", .7)
         send("setang 0 0 0; give weapon_awp", .8)
         send("use weapon_awp", 1.5)
+        send('script ::noticeBot <- Entities.FindByClassname(null,"cs_bot")', .4)
         for shot in ("unscoped", "scoped", "blind", "smoke", "combined"):
             if shot == "blind":
                 # Switch away from auto zoom before the next shot.
@@ -156,6 +157,13 @@ class KillNotices(Scenario):
                 send("-attack2", 4)
                 send("slot1", 1.5)
             send("setang 0 0 0", .3)
+            # bot_place can select a dead player. Wait for this target
+            # to respawn, including when a freeze panel delays the spawn.
+            for _ in range(24):
+                if "notice_hp=100" in send('script printl("notice_hp="+noticeBot.GetHealth())', .35):
+                    break
+            else:
+                raise RuntimeError(f"Target not ready before {shot}")
             send("bot_place t", .7)
             if shot == "scoped":
                 send("+attack2", .12)

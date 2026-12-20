@@ -112,7 +112,11 @@ class Scenario:
         if self.name in ("doors", "defuse", "sky", "hull", "pane"):
             # Only the private test installation receives these binds.
             send("unbindall; cl_mouseenable 0; -forward; -back; -moveleft; -moveright; -attack")
-        if self.name == "doors":
+        # Penetrating shots in the notice test also need exactly one
+        # target. A replacement or a second bot can turn five shots into
+        # five kills on four different ticks and mask a missed shot.
+        single_target = self.name in ("doors", "notices")
+        if single_target:
             # A quota replacement can join dead after restart. bot_place
             # picks the first matching bot regardless of whether it is alive.
             send("mp_give_player_c4 0; mp_limitteams 0; mp_autoteambalance 0; "
@@ -123,10 +127,10 @@ class Scenario:
                  "mp_round_restart_delay 8; sv_spawn_afk_bomb_drop_time 100")
         send("rocket_continue", .8)
         send("jointeam 2" if self.name in ("defuse", "sky", "hull", "pane") else "jointeam 3", 1.5)
-        if self.name == "doors":
+        if single_target:
             send("bot_add_t", 2)
         send("mp_restartgame 1", 3)
-        ready(1 if self.name == "doors" else 9)
+        ready(1 if single_target else 9)
         send("record trace", .7)
         getattr(self, self.name)(send)
         send("stop", 1)
