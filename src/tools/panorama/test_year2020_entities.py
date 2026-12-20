@@ -1,6 +1,7 @@
 """Record real weapon, physics and bombsite changes in isolated Dust II rounds."""
 import argparse
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -52,12 +53,17 @@ class EntityRounds(Scenario):
             xy = "1240 2610" if site == "A" else "-1450 2750"
             send(f"setpos {xy} 340", 1)
             send(f"setpos {xy} 150; mp_give_player_c4 1; give weapon_c4", 1)
-            send("slot5", 1.4)
-            send("+attack", 4.5)
-            send("-attack; slot2; developer 1; setang 89 0 0", 1.3)
+            send("developer 1; slot5", 1.4)
+            lesson = send("+attack", 4.5)
+            lesson += send("-attack; slot2; setang 89 0 0", 1.3)
+            if 'Invalid event field name "entindex"' in lesson:
+                raise RuntimeError("Instructor expected a non-existent bomb_planted field")
             reply = send("player_ping", 1)
             if "icon panorama/equipment_planted_c4.tga" not in reply:
                 raise RuntimeError(f"Missing planted C4 ping at {site}")
+            marker = re.search(r"equipment_planted_c4\.tga, target (\d+)", reply)
+            if not marker or re.findall(r"Instructor planted C4 target (\d+)", lesson) != [marker[1]]:
+                raise RuntimeError(f"Expected one instructor target matching the C4 at {site}")
             print("Planted C4 marker", site, flush=True)
             send("kill", 2)
             send("stop", 1)
