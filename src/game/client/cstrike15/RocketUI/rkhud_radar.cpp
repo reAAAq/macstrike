@@ -323,7 +323,7 @@ float RkHudRadar::Ping::Resolve( int viewerTeam, Vector &world )
             return 0;
         // A picked-up item may be dropped again before the six-second timeout.
         // Never move its old marker to the carrier's subsequent drop location.
-        if( entity->GetOwnerEntity() )
+        if( entity->GetOwnerEntity() && !dynamic_cast<C_PlantedC4 *>( entity ) )
         {
             *this = Ping{};
             return 0;
@@ -383,7 +383,10 @@ void RkHudRadar::FireGameEvent( IGameEvent *event )
     else if( index > gpGlobals->maxClients && index < MAX_EDICTS )
     {
         C_BaseEntity *entity = cl_entitylist->GetBaseEntity( index );
-        if( entity && !entity->IsPlayer() && !entity->IsDormant() && !entity->GetOwnerEntity() )
+        // A planted charge keeps its planter as owner. Unlike a carried
+        // weapon, it is stationary and may be marked by either side.
+        const bool planted = dynamic_cast<C_PlantedC4 *>( entity ) != NULL;
+        if( entity && !entity->IsPlayer() && !entity->IsDormant() && ( planted || !entity->GetOwnerEntity() ) )
         {
             ping.target = entity->GetRefEHandle();
             const Vector world = ping.position;
@@ -394,7 +397,7 @@ void RkHudRadar::FireGameEvent( IGameEvent *event )
             const char *name = NULL;
             if( C_BaseCombatWeapon *weapon = entity->MyCombatWeaponPointer() )
                 name = weapon->GetName();
-            else if( dynamic_cast<C_PlantedC4 *>( entity ) )
+            else if( planted )
                 name = "planted_c4";
             char file[96];
             if( name && LegacyUI::Equipment( name, file, sizeof(file) ) )
