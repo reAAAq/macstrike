@@ -26,6 +26,7 @@
 #include "team.h"
 #include "items.h"
 #include "weapon_c4.h"
+#include "collisionutils.h"
 #include "weapon_parse.h"
 #include "weapon_knife.h"
 #include "movehelper_server.h"
@@ -8536,6 +8537,24 @@ void CCSPlayer::SendTeamPing( bool aboveSender )
 			return;
 		target = hit.m_pEnt ? hit.m_pEnt->entindex() : 0;
 		position = hit.endpos;
+
+		// Planted charges are SOLID_NONE. Pick them against their model
+		// bounds, limiting the segment to the first visible surface.
+		FOR_EACH_VEC( g_PlantedC4s, i )
+		{
+			CPlantedC4 *bomb = g_PlantedC4s[i];
+			if ( !bomb || !bomb->GetModel() || !bomb->IsBombActive() )
+				continue;
+			Vector mins, maxs;
+			modelinfo->GetModelBounds( bomb->GetModel(), mins, maxs );
+			CBaseTrace trace;
+			if ( IntersectRayWithOBB( EyePosition(), position - EyePosition(), bomb->EntityToWorldTransform(),
+				mins, maxs, 0.0f, &trace ) && !trace.startsolid )
+			{
+				target = bomb->entindex();
+				position = trace.endpos;
+			}
+		}
 	}
 
 	IGameEvent *event = gameeventmanager->CreateEvent( "player_ping" );
