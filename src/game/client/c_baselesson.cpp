@@ -11,6 +11,9 @@
 
 #include "hud_locator_target.h"
 #include "c_world.h"
+#if defined( CSTRIKE15 )
+#include "cstrike15/c_plantedc4.h"
+#endif
 #include "iinput.h"
 #include "ammodef.h"
 #include "vprof.h"
@@ -2516,6 +2519,22 @@ bool CScriptedIconLesson::ProcessElement( IGameEvent *event, const LessonElement
 				return false;
 			}
 		}
+#if defined( CSTRIKE15 )
+		// The December instructor script asks for an entity, while
+		// bomb_planted only carries userid and site. Use the local charge
+		// when unambiguous. Do not guess on maps with multiple charges.
+		else if ( event && !Q_stricmp( pParamName, "entindex" ) && !Q_stricmp( event->GetName(), "bomb_planted" ) )
+		{
+			if ( g_PlantedC4s.Count() != 1 || !g_PlantedC4s[0]->IsBombActive() || g_PlantedC4s[0]->IsDormant() )
+			{
+				if ( !pLessonElement->bOptionalParam && g_PlantedC4s.Count() <= 1 )
+					GetGameInstructor().WaitForPlantedC4( this, event );
+				return pLessonElement->bOptionalParam;
+			}
+			eventParam_BaseEntity = g_PlantedC4s[0];
+			DevMsg( "Instructor planted C4 target %d\n", eventParam_BaseEntity->entindex() );
+		}
+#endif
 		else if ( pLessonElement->bOptionalParam )
 		{
 			// We don't want to interpret this and not finding the param is still ok

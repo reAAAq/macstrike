@@ -26,6 +26,7 @@
 
 #if defined( CSTRIKE15 )
 #include "cs_gamerules.h"
+#include "c_plantedc4.h"
 #include "matchmaking/cstrike15/imatchext_cstrike15.h"
 #endif
 
@@ -340,6 +341,9 @@ void C_GameInstructor::Shutdown( void )
 
 	WriteSaveData();
 
+#if defined( CSTRIKE15 )
+	m_pendingPlantLesson = NULL;
+#endif
 	// Clear out all the lessons
 	for ( int i = 0; i < m_Lessons.Count(); ++i )
 	{
@@ -372,6 +376,20 @@ void C_GameInstructor::UpdateHiddenByOtherElements( void )
 	m_bHiddenDueToOtherElements = bHidden;
 }
 
+#if defined( CSTRIKE15 )
+void C_GameInstructor::WaitForPlantedC4( CScriptedIconLesson *lesson, IGameEvent *event )
+{
+	// Only retain a root owned by this instructor. Opportunities can
+	// close between the event and the first snapshot containing the C4.
+	if ( !m_Lessons.HasElement( lesson ) )
+		return;
+	m_pendingPlantLesson = lesson;
+	m_plantTime = gpGlobals->curtime;
+	m_plantUser = event->GetInt( "userid" );
+	m_plantSite = event->GetInt( "site" );
+}
+#endif
+
 void C_GameInstructor::Update( float frametime )
 {
 	ACTIVE_SPLITSCREEN_PLAYER_GUARD( m_nSplitScreenSlot );
@@ -389,6 +407,28 @@ void C_GameInstructor::Update( float frametime )
 		// Don't update if disabled or hidden
 		return;
 	}
+
+#if defined( CSTRIKE15 )
+	if ( m_pendingPlantLesson )
+	{
+		const float age = gpGlobals->curtime - m_plantTime;
+		if ( age < 0 || age > 1.0f || g_PlantedC4s.Count() > 1 )
+			m_pendingPlantLesson = NULL;
+		else if ( g_PlantedC4s.Count() == 1 && g_PlantedC4s[0]->IsBombActive() && !g_PlantedC4s[0]->IsDormant() )
+		{
+			// Retry just this lesson, without re-firing a game event.
+			CScriptedIconLesson *lesson = m_pendingPlantLesson;
+			m_pendingPlantLesson = NULL;
+			if ( IGameEvent *plant = gameeventmanager->CreateEvent( "bomb_planted", true ) )
+			{
+				plant->SetInt( "userid", m_plantUser );
+				plant->SetInt( "site", m_plantSite );
+				lesson->FireGameEvent( plant );
+				gameeventmanager->FreeEvent( plant );
+			}
+		}
+	}
+#endif
 
 	if ( gameinstructor_find_errors.GetBool() )
 	{
@@ -537,6 +577,9 @@ void C_GameInstructor::FireGameEvent( IGameEvent *event )
 	}
 	else if ( Q_strcmp( name, "round_start" ) == 0 )
 	{
+#if defined( CSTRIKE15 )
+		m_pendingPlantLesson = NULL;
+#endif
 		if ( gameinstructor_verbose.GetInt() > 0 )
 		{
 			ConColorMsg( CBaseLesson::m_rgbaVerboseHeader, "GAME INSTRUCTOR: " );

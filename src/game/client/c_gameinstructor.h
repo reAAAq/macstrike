@@ -12,6 +12,7 @@
 #include "vgui_controls/PHandle.h"
 
 class CBaseLesson;
+class CScriptedIconLesson;
 
 
 struct LessonGroupConVarToggle_t
@@ -50,6 +51,9 @@ public:
 	virtual void FireGameEvent( IGameEvent *event );
 
 	void DefineLesson( CBaseLesson *pLesson );
+#if defined( CSTRIKE15 )
+	void WaitForPlantedC4( CScriptedIconLesson *lesson, IGameEvent *event );
+#endif
 
 	const CBaseLesson * GetLesson( const char *pchLessonName );
 	bool IsLessonOfSameTypeOpen( const CBaseLesson *pLesson ) const;
@@ -95,6 +99,11 @@ private:
 	void InitLessonPrerequisites( void );
 
 private:
+#if defined( CSTRIKE15 )
+	CScriptedIconLesson *m_pendingPlantLesson = NULL;
+	float m_plantTime = 0;
+	int m_plantUser = 0, m_plantSite = 0;
+#endif
 	CUtlVector < CBaseLesson* >	m_Lessons;
 	CUtlVector < CBaseLesson* >	m_OpenOpportunities;
 
