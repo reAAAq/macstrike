@@ -27,7 +27,7 @@ def connect(process, port):
     raise RuntimeError(f"Could not connect to the test client (exit={process.poll()})")
 
 
-def exercise_practice(mode, send, ready, wait_for, snapshot, game, output):
+def exercise_practice(mode, send, ready, wait_for, snapshot, game, output, year2020):
     """Enter the installed play menu with no quota override and retain a POV demo."""
     send("pano_activate MainMenuNavBarPlay", 1)
     wait_for("layout layout/mainmenu_play.xml")
@@ -55,6 +55,13 @@ def exercise_practice(mode, send, ready, wait_for, snapshot, game, output):
         if f'"{key}" = "{value}"' not in reply:
             raise RuntimeError(f"Expected {key} = {value} in {mode}, see console.log")
 
+    # Legacy offline practice also fills to ten. Its competitive freeze
+    # camera only lasts two seconds, so the bot count alone is ambiguous.
+    freeze = 3 if year2020 and mode == "competitive" else 2
+    match = re.search(r'"spec_freeze_time"\s*=\s*"([^"]+)"', send("spec_freeze_time", 1))
+    if not match or float(match[1]) != freeze:
+        raise RuntimeError(f"Expected {freeze}s freeze camera for {mode}, year2020={year2020}")
+    print(f"Practice {mode} year2020={year2020} freeze={freeze}s bots=9", flush=True)
     send("record practice", 1)
     if mode == "competitive":
         send("cl_buywheel_nomousecentering 1; cl_buywheel_nonumberpurchasing 0")
@@ -121,7 +128,7 @@ def exercise_practice(mode, send, ready, wait_for, snapshot, game, output):
     shutil.copyfile(demo, output / f"{mode}.dem")
 
 
-def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, active_seconds=12, practice=None, scenario=None):
+def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, active_seconds=12, practice=None, scenario=None, year2020=False):
     def send(command, delay=.5):
         sock.sendall((command + "\r\n").encode())
         end = time.monotonic() + delay
@@ -249,7 +256,7 @@ def exercise(sock, game, output, log, demo, source_ui=False, benchmark=False, ac
             snapshot("mainmenu", "welcome")
         send("pano_activate Button1", .6)
         if practice:
-            exercise_practice(practice, send, ready, wait_for, snapshot, game, output)
+            exercise_practice(practice, send, ready, wait_for, snapshot, game, output, year2020)
             sock.sendall(b"quit\r\n")
             return
         snapshot("mainmenu")
@@ -496,7 +503,7 @@ def isolated_game(source, output):
         yield game
 
 
-def run(source, output, demo=False, source_ui=False, present=None, desktop=False, active_seconds=12, practice=None, scenario=None):
+def run(source, output, demo=False, source_ui=False, present=None, desktop=False, active_seconds=12, practice=None, scenario=None, year2020=False):
     source_ui = source_ui or bool(present) or bool(practice)
     source, output = source.resolve(), output.resolve()
     if not (source / "csgo/rocketui/panorama/catalog.json").is_file():
@@ -519,6 +526,8 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
                "-netconpassword", password, "-language", "schinese", "-port", str(game_port),
                "-clientport", str(game_port + 1), "+con_enable", "1", "+sv_lan", "1",
                "+bot_join_after_player", "0", "+cl_panorama_source", "1" if source_ui else "0"]
+        if year2020:
+            cmd.append("-macstrike2020")
         if getattr(scenario, "movie_audio", False):
             # Exercise real mixing without playing test sounds on the user's device.
             cmd.remove("-nosound")
@@ -547,7 +556,7 @@ def run(source, output, demo=False, source_ui=False, present=None, desktop=False
                     sock.sendall(f"PASS {password}\r\n".encode())
                     if present:
                         print(f"Isolated PID {process.pid}", flush=True)
-                    exercise(sock, game, output, log, demo, source_ui, bool(present), active_seconds, practice, scenario)
+                    exercise(sock, game, output, log, demo, source_ui, bool(present), active_seconds, practice, scenario, year2020)
                 if process.wait(timeout=30):
                     raise RuntimeError(f"Client exited with {process.returncode}")
             finally:
@@ -609,12 +618,16 @@ if __name__ == "__main__":
     mode.add_argument("--demo", action="store_true", help="Also record, pause and resume a local demo")
     mode.add_argument("--present", choices=["prefetch", "display-link"],
                       help="Measure two Mirage turn samples with the selected Metal presentation mode")
+    parser.add_argument("--year2020", action="store_true", help="Use the year-end profile with --practice")
     parser.add_argument("--desktop", action="store_true", help="Use desktop fullscreen with --present")
     parser.add_argument("--active-seconds", type=int, default=12,
                         help="Duration of the active-bot sample with --present (default 12)")
     args = parser.parse_args()
     if args.active_seconds < 1 or (args.active_seconds != 12 and not args.present):
         parser.error("--active-seconds requires --present and a positive duration")
+    if args.year2020 and not args.practice:
+        parser.error("--year2020 requires --practice")
     if args.desktop and not args.present:
         parser.error("--desktop requires --present")
-    run(args.game, args.output, args.demo, args.source, args.present, args.desktop, args.active_seconds, args.practice)
+    run(args.game, args.output, args.demo, args.source, args.present, args.desktop, args.active_seconds, args.practice,
+        year2020=args.year2020)
