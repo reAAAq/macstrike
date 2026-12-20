@@ -54,7 +54,11 @@ class EntityRounds(Scenario):
             send(f"setpos {xy} 150; mp_give_player_c4 1; give weapon_c4", 1)
             send("slot5", 1.4)
             send("+attack", 4.5)
-            send("-attack; slot2", 1.3)
+            send("-attack; slot2; developer 1; setang 89 0 0", 1.3)
+            reply = send("player_ping", 1)
+            if "icon panorama/equipment_planted_c4.tga" not in reply:
+                raise RuntimeError(f"Missing planted C4 ping at {site}")
+            print("Planted C4 marker", site, flush=True)
             send("kill", 2)
             send("stop", 1)
             path = output / f"stage{site}.dem"

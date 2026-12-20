@@ -43,6 +43,7 @@ func main() {
 		panic("expected Dust II")
 	}
 	var planted, ordinal string
+	var chargeID, markedID, markers int
 	var explosion, burn, delay, landingHealth, deaths int
 	rebought, recharged := false, false
 	tasers, cooldown, heavy := 0, 0, false
@@ -56,8 +57,14 @@ func main() {
 			switch name {
 			case "CCSPlayerResource":
 				c.OnEntityCreated(func(ent st.Entity) { resources = ent })
+			case "CPlayerPing":
+				c.OnEntityCreated(func(ent st.Entity) {
+					markers++
+					markedID = ent.PropertyValueMust("m_hPingedEntity").IntVal & 2047
+				})
 			case "CPlantedC4":
 				c.OnEntityCreated(func(ent st.Entity) {
+					chargeID = ent.ID()
 					ordinal += string(rune('A' + ent.PropertyValueMust("m_nBombSite").IntVal))
 				})
 			case "CInferno":
@@ -174,6 +181,9 @@ func main() {
 		panic(err)
 	}
 	fmt.Printf("plant=%s/%s hp=%d death=%d lifetime=%t/%t reset=%t bought=%t HE=%d delay=%d inferno=%d Zeus=%.3f count=%d rebought=%t recharged=%t heavy=%t/%d dropped=%v\n", planted, ordinal, landingHealth, deaths, lifetime, ended, reset, bought, explosion, delay, burn, fired, tasers, rebought, recharged, heavy, cooldown, dropped)
+	if markers != 1 || chargeID == 0 || markedID != chargeID {
+		panic(fmt.Sprintf("wrong planted C4 target: markers=%d target=%d bomb=%d", markers, markedID, chargeID))
+	}
 	if planted != site || ordinal != site || deaths != 1 || !reset || !bought || !lifetime || !ended {
 		panic("plant, purchase or lifetime regression")
 	}
