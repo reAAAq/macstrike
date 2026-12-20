@@ -32,6 +32,12 @@ func verifyNotices(p demo.Parser) {
 		distance float64
 	}
 	var got []notice
+	var shots []int
+	p.RegisterEventHandler(func(e events.WeaponFire) {
+		if e.Shooter != nil && !e.Shooter.IsBot && e.Weapon != nil && e.Weapon.Type == common.EqAWP {
+			shots = append(shots, p.GameState().IngameTick())
+		}
+	})
 	origins := make(map[death]r3.Vector)
 	p.RegisterEventHandler(func(events.DataTablesParsed) {
 		p.ServerClasses().FindByName("CCSRagdoll").OnEntityCreated(func(ent st.Entity) {
@@ -69,10 +75,16 @@ func verifyNotices(p demo.Parser) {
 	if err := p.ParseToEnd(); err != nil {
 		panic(err)
 	}
+	if len(shots) != len(want) {
+		panic(fmt.Sprintf("expected five AWP shots, got %d", len(shots)))
+	}
 	if len(got) != len(want) || smokes != 1 || flashes != 2 {
 		panic(fmt.Sprintf("expected 5 kills, 2 flashbangs and 1 smoke, got %d, %d, %d", len(got), flashes, smokes))
 	}
 	for i, entry := range got {
+		if entry.tick != shots[i] || (i > 0 && entry.victim != got[i-1].victim) {
+			panic(fmt.Sprintf("shot %d did not kill the same target on the firing tick", i+1))
+		}
 		origin, ok := origins[entry.death]
 		metres := entry.shooter.Distance(origin) * 0.0254
 		fmt.Printf("kill %d: %+v, event %.3fm, positions %.3fm\n", i+1, entry.flags, entry.distance, metres)
